@@ -103,17 +103,19 @@ class RequestHelper {
     final fullUrl = "${baseUrl?.replaceAll(RegExp(r'/+$'), '')}/process";
 
     var sessionId = await SharedPreference.getLocalStorage("session_id");
-    var sessionSecret = await SharedPreference.getLocalStorage("session_secret");
+    var sessionSecret = await SharedPreference.getLocalStorage(
+      "session_secret",
+    );
 
     Logger.info("Process", "📡 Request to: $fullUrl");
     final sortedParams = Utils.deepSortObject(params);
     Logger.debug("Process", "🔄 Parameters (sorted): $sortedParams");
 
     final bodyString = jsonEncode(sortedParams);
-    final hmacKey = utf8.encode(await sessionSecret);
-    final hmacMessage = utf8.encode(bodyString);
-    final hmac = Hmac(sha256, hmacKey);
-    final signature = hmac.convert(hmacMessage).toString();
+    final hmacKey = await sessionSecret;
+    final hmacMessage = bodyString;
+
+    final signature = Crypto.generateHMAC(hmacMessage, hmacKey);
 
     Logger.debug("Process", "🔏 HMAC message: $bodyString");
     Logger.debug("Process", "🔑 HMAC key: $sessionSecret");

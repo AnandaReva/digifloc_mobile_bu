@@ -12,7 +12,6 @@ import "package:digifloc_mobile_service/utils/sharedfPreference.dart";
 import "package:flutter/material.dart";
 import "package:provider/provider.dart";
 
-
 class PondPageUI extends StatelessWidget {
   const PondPageUI({super.key});
 
@@ -54,8 +53,14 @@ class _HomePageContent extends StatelessWidget {
                 value: logic.orderBy,
                 decoration: const InputDecoration(labelText: 'Pengurutan'),
                 items: const [
-                  DropdownMenuItem(value: 'last_tstamp', child: Text('Waktu terakhir')),
-                  DropdownMenuItem(value: 'create_tstamp', child: Text('Tanggal dibuat')),
+                  DropdownMenuItem(
+                    value: 'last_tstamp',
+                    child: Text('Waktu terakhir'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'create_tstamp',
+                    child: Text('Tanggal dibuat'),
+                  ),
                   DropdownMenuItem(value: 'name', child: Text('Nama')),
                 ],
                 onChanged: (val) => logic.updateOrderBy(val ?? 'last_tstamp'),
@@ -64,7 +69,8 @@ class _HomePageContent extends StatelessWidget {
             const SizedBox(width: 8),
             IconButton(
               onPressed: () => logic.updateSortType(
-                  logic.sortType == 'asc' ? 'desc' : 'asc'),
+                logic.sortType == 'asc' ? 'desc' : 'asc',
+              ),
               icon: Icon(
                 logic.sortType == 'asc'
                     ? Icons.arrow_upward
@@ -75,42 +81,54 @@ class _HomePageContent extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-      // =================== Province & City ===================
-Row(
-  children: [
-    // Provinsi
-    Expanded(
-      child: DropdownButtonFormField<int>(
-        value: logic.provinceFilter,
-        decoration: const InputDecoration(labelText: 'Provinsi'),
-        isExpanded: true,
-        items: logic.availableProvincies.map<DropdownMenuItem<int>>((p) {
-          return DropdownMenuItem<int>(value: p['id'] as int, child: Text(p['name']));
-        }).toList(),
-        onChanged: logic.isFetchingAvailableProvinces ? null : (val) {
-          if (val != null) {
-            logic.selectProvince(val);
-          }
-        },
-      ),
-    ),
-    const SizedBox(width: 8),
-    // Kota
-    Expanded(
-      child: DropdownButtonFormField<int>(
-        value: logic.cityFilter,
-        decoration: const InputDecoration(labelText: 'Kota'),
-        isExpanded: true,
-        items: logic.availableCities.map<DropdownMenuItem<int>>((c) {
-          return DropdownMenuItem<int>(value: c['id'] as int, child: Text(c['name']));
-        }).toList(),
-        onChanged: logic.availableCities.isEmpty ? null : (val) {
-          logic.updateCityFilter(val);
-        },
-      ),
-    ),
-  ],
-),
+        // =================== Province & City ===================
+        Row(
+          children: [
+            // Provinsi
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                value: logic.provinceFilter,
+                decoration: const InputDecoration(labelText: 'Provinsi'),
+                isExpanded: true,
+                items: logic.availableProvincies.map<DropdownMenuItem<int>>((
+                  p,
+                ) {
+                  return DropdownMenuItem<int>(
+                    value: p['id'] as int,
+                    child: Text(p['name']),
+                  );
+                }).toList(),
+                onChanged: logic.isFetchingAvailableProvinces
+                    ? null
+                    : (val) {
+                        if (val != null) {
+                          logic.selectProvince(val);
+                        }
+                      },
+              ),
+            ),
+            const SizedBox(width: 8),
+            // Kota
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                value: logic.cityFilter,
+                decoration: const InputDecoration(labelText: 'Kota'),
+                isExpanded: true,
+                items: logic.availableCities.map<DropdownMenuItem<int>>((c) {
+                  return DropdownMenuItem<int>(
+                    value: c['id'] as int,
+                    child: Text(c['name']),
+                  );
+                }).toList(),
+                onChanged: logic.availableCities.isEmpty
+                    ? null
+                    : (val) {
+                        logic.updateCityFilter(val);
+                      },
+              ),
+            ),
+          ],
+        ),
 
         // =================== Search Field ===================
         Row(
@@ -144,7 +162,8 @@ Row(
           child: NotificationListener<ScrollNotification>(
             onNotification: (scrollInfo) {
               if (!logic.isFetchingponds &&
-                  scrollInfo.metrics.pixels == scrollInfo.metrics.maxScrollExtent) {
+                  scrollInfo.metrics.pixels ==
+                      scrollInfo.metrics.maxScrollExtent) {
                 logic.loadMorePonds();
               }
               return false;
@@ -158,7 +177,9 @@ Row(
                   margin: const EdgeInsets.symmetric(vertical: 6),
                   child: ListTile(
                     title: Text(pond['name'] ?? '-'),
-                    subtitle: Text("Status: ${pond['status'] == 1 ? 'Aktif' : 'Tidak Aktif'}"),
+                    subtitle: Text(
+                      "Status: ${pond['status'] == 1 ? 'Aktif' : 'Tidak Aktif'}",
+                    ),
                     onTap: () => logic._toPondDetailPage(pond['pond_id']),
                   ),
                 );
@@ -170,7 +191,6 @@ Row(
     );
   }
 }
-
 
 class PondPageLogic extends ChangeNotifier {
   // ========================== State ==========================
@@ -193,26 +213,19 @@ class PondPageLogic extends ChangeNotifier {
 
   int? currProvinceId = 0;
 
-
   bool isFetchingAvailableProvinces = false;
   bool isFerchingAvailableCities = false;
 
-
-    List<Map<String, dynamic>> availableProvincies = [];
-    List<Map<String, dynamic>> availableCities = [];
-
-
-
-
+  List<Map<String, dynamic>> availableProvincies = [];
+  List<Map<String, dynamic>> availableCities = [];
 
   // ===================== Public Interface ====================
 
   void init() async {
-  Logger.debug("init", "Initialize PondPageLogic");
-  await _getAvailableProvinceList(); // Load provinsi dulu
-  _searchPonds();
-}
-
+    Logger.debug("init", "Initialize PondPageLogic");
+    await _getAvailableProvinceList(); // Load provinsi dulu
+    _searchPonds();
+  }
 
   void updateSortType(String newSortType) {
     sortType = newSortType;
@@ -228,8 +241,11 @@ class PondPageLogic extends ChangeNotifier {
 
   void updateProvinceFilter(int? newProvinceFilter) {
     provinceFilter = newProvinceFilter;
-    Logger.debug("updateProvinceFilter", "Province filter updated: $provinceFilter");
-    _searchPonds();
+    Logger.debug(
+      "updateProvinceFilter",
+      "Province filter updated: $provinceFilter",
+    );
+    // _searchPonds();
   }
 
   void updateCityFilter(int? newCityFilter) {
@@ -263,8 +279,7 @@ class PondPageLogic extends ChangeNotifier {
     }
   }
 
-
-   void _toHomePage() {
+  void _toHomePage() {
     final router = GlobalVar.router;
     Logger.debug("_toHomePage", "Navigating to hoempage");
     if (router != null) {
@@ -274,154 +289,165 @@ class PondPageLogic extends ChangeNotifier {
     }
   }
 
+  void selectProvince(int selectedId) async {
+    provinceFilter = selectedId;
+    cityFilter = null; // Reset kota
+    availableCities = [];
+    notifyListeners();
 
-
- void selectProvince(int selectedId) async {
-  provinceFilter = selectedId;
-  cityFilter = null; // Reset kota
-  availableCities = [];
-  notifyListeners();
-
-  Logger.debug("selectProvince", "Selected province id: $provinceFilter");
-  await _getAvailableCityList(); // Fetch kota berdasarkan provinsi
-  _searchPonds();
-}
-
-
-Future<int> getOrganizationId() async {
-  final userDataRaw = await SharedPreference.getLocalStorage("user_data");
-
-  if (userDataRaw != null) {
-    Map<String, dynamic> userData;
-
-    if (userDataRaw is String) {
-      userData = jsonDecode(userDataRaw);
-    } else {
-      userData = Map<String, dynamic>.from(userDataRaw);
-    }
-
-    if (userData['organization_id'] != null) {
-      return int.tryParse(userData['organization_id'].toString()) ?? 0;
-    }
+    Logger.debug("selectProvince", "Selected province id: $provinceFilter");
+    await _getAvailableCityList(); // Fetch kota berdasarkan provinsi
+    // _searchPonds();
   }
 
-  Logger.error("getOrganizationId", "organization_id not found in user_data");
-  return 0;
-}
+  Future<int> getOrganizationId() async {
+    final userDataRaw = await SharedPreference.getLocalStorage("user_data");
+
+    if (userDataRaw != null) {
+      Map<String, dynamic> userData;
+
+      if (userDataRaw is String) {
+        userData = jsonDecode(userDataRaw);
+      } else {
+        userData = Map<String, dynamic>.from(userDataRaw);
+      }
+
+      if (userData['organization_id'] != null) {
+        return int.tryParse(userData['organization_id'].toString()) ?? 0;
+      }
+    }
+
+    Logger.error("getOrganizationId", "organization_id not found in user_data");
+    return 0;
+  }
 
   // ===================== Business Logic =======================
 
-  Future<void> _searchPonds() async {
+  void _searchPonds() async {
+    Logger.debug(
+      "_searchPonds",
+      "Initiating search with params: "
+          "filter: '$filter', "
+          "province: $provinceFilter, "
+          "city: $cityFilter, "
+          "orderBy: $orderBy, "
+          "sortType: $sortType",
+    );
     resetScroll();
     await loadMorePonds();
   }
 
   Future<void> loadMorePonds() async {
-    if (lastFetchedPage >= totalPages || isFetchingponds) {
-      Logger.debug("loadMorePonds", "No more data or still fetching");
+    if (isFetchingponds) {
+      Logger.debug("loadMorePonds", "Still fetching, skipping");
+      return;
+    }
+
+    // Perbaiki logika paginasi
+    if (totalPages > 0 && lastFetchedPage >= totalPages) {
+      Logger.debug("loadMorePonds", "Reached max pages: $totalPages");
       return;
     }
 
     final nextPage = lastFetchedPage + 1;
-    final success = await _getPondList(nextPage);
+    Logger.debug("loadMorePonds", "Loading page $nextPage");
 
+    final success = await _getPondList(nextPage);
     if (success) {
       lastFetchedPage = nextPage;
-      Logger.debug("loadMorePonds", "Page $lastFetchedPage loaded");
-    } else {
-      Logger.debug("loadMorePonds", "Failed to load page $nextPage");
     }
   }
 
   // ===================== API =======================
 
+  Future<bool> _getAvailableProvinceList() async {
+    final orgId = await getOrganizationId();
+    isFetchingAvailableProvinces = true;
+    notifyListeners();
 
-  
-Future<bool> _getAvailableProvinceList() async {
-      final orgId = await getOrganizationId();
-  isFetchingAvailableProvinces = true;
-  notifyListeners();
+    try {
+      final params = {"organization_id": orgId};
 
+      Logger.debug(
+        "_getAvailableProvinceList",
+        "Fetching with params: $params",
+      );
 
-  try {
-    final params = {
-      "organization_id": orgId,
-    };
+      final response = await RequestHelper.mainProcess(
+        processName: "get_available_province_list",
+        params: params,
+      );
 
-    Logger.debug("_getAvailableProvinceList", "Fetching with params: $params");
+      final errorCode = response['error_code'];
+      final payload = response['payload'];
 
-    final response = await RequestHelper.mainProcess(
-      processName: "get_available_province_list",
-      params: params,
-    );
+      if (response["status"] != "success" || int.parse(errorCode) != 000) {
+        Logger.debug(
+          "_getAvailableProvinceList",
+          "Error: ${response['error_message']}",
+        );
+        return false;
+      }
 
-    final errorCode = response['error_code'];
-    final payload = response['payload'];
-
-    if (response["status"] != "success" || int.parse(errorCode) != 000) {
-      Logger.debug("_getAvailableProvinceList", "Error: ${response['error_message']}");
+      availableProvincies = List<Map<String, dynamic>>.from(
+        payload['province_list'],
+      );
+      notifyListeners();
+      return true;
+    } catch (e) {
+      Logger.debug("_getAvailableProvinceList", "Exception: $e");
       return false;
+    } finally {
+      isFetchingAvailableProvinces = false;
+      notifyListeners();
     }
-
-    availableProvincies = List<Map<String, dynamic>>.from(payload['province_list']);
-    notifyListeners();
-    return true;
-  } catch (e) {
-    Logger.debug("_getAvailableProvinceList", "Exception: $e");
-    return false;
-  } finally {
-    isFetchingAvailableProvinces = false;
-    notifyListeners();
   }
-}
-Future<bool> _getAvailableCityList() async {
-     final orgId = await getOrganizationId();
 
-  if (provinceFilter == null) return false;
+  Future<bool> _getAvailableCityList() async {
+    final orgId = await getOrganizationId();
 
-  isFerchingAvailableCities = true;
-  notifyListeners();
+    if (provinceFilter == null || orgId <= 0) return false;
 
+    isFerchingAvailableCities = true;
+    notifyListeners();
 
+    try {
+      final params = {"organization_id": orgId, "province_id": provinceFilter};
 
-  try {
-    final params = {
-      "organization_id": orgId,
-      "province_id": provinceFilter,
-    };
+      Logger.debug("_getAvailableCityList", "Fetching with params: $params");
 
-    Logger.debug("_getAvailableCityList", "Fetching with params: $params");
+      final response = await RequestHelper.mainProcess(
+        processName: "get_available_city_list",
+        params: params,
+      );
 
-    final response = await RequestHelper.mainProcess(
-      processName: "get_available_city_list",
-      params: params,
-    );
+      final errorCode = response['error_code'];
+      final payload = response['payload'];
 
-    final errorCode = response['error_code'];
-    final payload = response['payload'];
+      if (response["status"] != "success" || int.parse(errorCode) != 000) {
+        Logger.debug(
+          "_getAvailableCityList",
+          "Error: ${response['error_message']}",
+        );
+        return false;
+      }
 
-    if (response["status"] != "success" || int.parse(errorCode) != 000) {
-      Logger.debug("_getAvailableCityList", "Error: ${response['error_message']}");
+      availableCities = List<Map<String, dynamic>>.from(payload['city_list']);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      Logger.debug("_getAvailableCityList", "Exception: $e");
       return false;
+    } finally {
+      isFerchingAvailableCities = false;
+      notifyListeners();
     }
-
-    availableCities = List<Map<String, dynamic>>.from(payload['city_list']);
-    notifyListeners();
-    return true;
-  } catch (e) {
-    Logger.debug("_getAvailableCityList", "Exception: $e");
-    return false;
-  } finally {
-    isFerchingAvailableCities = false;
-    notifyListeners();
   }
-}
-
-
-
 
   Future<bool> _getPondList(int pageNumber) async {
-    if (isFetchingponds) return false;
+    final orgId = await getOrganizationId();
+
+    if (isFetchingponds || orgId <= 0) return false;
 
     isFetchingponds = true;
     notifyListeners();
@@ -435,6 +461,7 @@ Future<bool> _getAvailableCityList() async {
         "page_size": pageSize,
         "province_id": provinceFilter,
         "city_id": cityFilter,
+        "organization_id": orgId,
       };
 
       Logger.debug("_getPondList", "Fetching ponds with params: $params");
@@ -454,7 +481,7 @@ Future<bool> _getAvailableCityList() async {
         return false;
       }
 
-      final List newPonds = payload["ponds"] ?? [];
+      final List newPonds = payload["pond_list"] ?? [];
 
       for (var pond in newPonds) {
         if (!ponds.any((d) => d['pond_id'] == pond['pond_id'])) {
@@ -465,7 +492,10 @@ Future<bool> _getAvailableCityList() async {
       totalPages = (payload["total_data"] / pageSize).ceil();
       currentPage = pageNumber;
 
-      Logger.debug("_getPondList", "Page $pageNumber loaded. Total pages: $totalPages");
+      Logger.debug(
+        "_getPondList",
+        "Page $pageNumber loaded. Total pages: $totalPages",
+      );
       notifyListeners();
       return true;
     } catch (e) {
