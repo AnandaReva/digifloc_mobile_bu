@@ -40,33 +40,138 @@ class _HomePageContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ===================== Controls =====================
+        // ===================== Controls & Search =====================
         Row(
           children: [
-            IconButton(
-              onPressed: logic._toHomePage,
-              icon: const Icon(Icons.arrow_back),
-            ),
-            SizedBox(height: 10),
             Expanded(
               child: DropdownButtonFormField<String>(
                 value: logic.orderBy,
-                decoration: const InputDecoration(labelText: 'Pengurutan'),
+                decoration: InputDecoration(
+                  labelText: 'Urut',
+                  filled: true,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.black,
+                ), // teks item
                 items: const [
                   DropdownMenuItem(
                     value: 'last_tstamp',
-                    child: Text('Waktu terakhir'),
+                    child: Text(
+                      'Waktu terakhir',
+                      style: TextStyle(color: Colors.black),
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'create_tstamp',
-                    child: Text('Tanggal dibuat'),
+                    child: Text(
+                      'Tanggal dibuat',
+                      style: TextStyle(color: Colors.black),
+                    ),
                   ),
-                  DropdownMenuItem(value: 'name', child: Text('Nama')),
+                  DropdownMenuItem(
+                    value: 'name',
+                    child: Text('Nama', style: TextStyle(color: Colors.black)),
+                  ),
                 ],
                 onChanged: (val) => logic.updateOrderBy(val ?? 'last_tstamp'),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
+
+            // === Provinsi ===
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                value: logic.provinceFilter,
+                decoration: InputDecoration(
+                  labelText: 'Provinsi',
+                  filled: true,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                style: const TextStyle(fontSize: 12, color: Colors.black),
+                items: [
+                  const DropdownMenuItem<int>(
+                    value: 0,
+                    child: Text(
+                      'Semua Provinsi',
+                      style: TextStyle(color: Colors.black),
+                    ),
+                  ),
+                  ...logic.availableProvincies.map((prov) {
+                    return DropdownMenuItem<int>(
+                      value: prov['id'],
+                      child: Text(
+                        prov['name'] ?? 'Unknown',
+                        style: const TextStyle(color: Colors.black),
+                      ),
+                    );
+                  }).toList(),
+                ],
+                onChanged: (val) {
+                  if (val != null) logic.selectProvince(val);
+                },
+              ),
+            ),
+            const SizedBox(width: 6),
+
+            // === Kota ===
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                value: logic.cityFilter,
+                decoration: InputDecoration(
+                  labelText: 'Kota',
+                  filled: true,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                style: const TextStyle(fontSize: 12, color: Colors.black),
+                items: [
+                  const DropdownMenuItem<int>(
+                    value: 0,
+                    child: Text(
+                      'Semua Kota',
+                      style: TextStyle(color: Colors.black),
+                    ),
+                  ),
+                  ...logic.availableCities.map((city) {
+                    return DropdownMenuItem<int>(
+                      value: city['id'],
+                      child: Text(
+                        city['name'] ?? 'Unknown',
+                        style: const TextStyle(color: Colors.black),
+                      ),
+                    );
+                  }).toList(),
+                ],
+                onChanged: (logic.availableProvincies.length > 0)
+                    ? (val) {
+                        if (val != null) logic.updateCityFilter(val);
+                      }
+                    : null,
+              ),
+            ),
+
             IconButton(
               onPressed: () => logic.updateSortType(
                 logic.sortType == 'asc' ? 'desc' : 'asc',
@@ -75,89 +180,47 @@ class _HomePageContent extends StatelessWidget {
                 logic.sortType == 'asc'
                     ? Icons.arrow_upward
                     : Icons.arrow_downward,
+                color: Colors.blueAccent,
               ),
               tooltip: 'Urutan: ${logic.sortType.toUpperCase()}',
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        // =================== Province & City ===================
-        Row(
-          children: [
-            // Provinsi
-            Expanded(
-              child: DropdownButtonFormField<int>(
-                value: logic.provinceFilter,
-                decoration: const InputDecoration(labelText: 'Provinsi'),
-                isExpanded: true,
-                items: logic.availableProvincies.map<DropdownMenuItem<int>>((
-                  p,
-                ) {
-                  return DropdownMenuItem<int>(
-                    value: p['id'] as int,
-                    child: Text(p['name']),
-                  );
-                }).toList(),
-                onChanged: logic.isFetchingAvailableProvinces
-                    ? null
-                    : (val) {
-                        if (val != null) {
-                          logic.selectProvince(val);
-                        }
-                      },
-              ),
-            ),
-            const SizedBox(width: 8),
-            // Kota
-            Expanded(
-              child: DropdownButtonFormField<int>(
-                value: logic.cityFilter,
-                decoration: const InputDecoration(labelText: 'Kota'),
-                isExpanded: true,
-                items: logic.availableCities.map<DropdownMenuItem<int>>((c) {
-                  return DropdownMenuItem<int>(
-                    value: c['id'] as int,
-                    child: Text(c['name']),
-                  );
-                }).toList(),
-                onChanged: logic.availableCities.isEmpty
-                    ? null
-                    : (val) {
-                        logic.updateCityFilter(val);
-                      },
-              ),
-            ),
-          ],
-        ),
+        const SizedBox(height: 12),
 
-        // =================== Search Field ===================
+        // === Row 2: Search Bar ===
         Row(
           children: [
             Expanded(
               child: TextFormField(
-                decoration: const InputDecoration(
+                initialValue: logic.filter,
+                decoration: InputDecoration(
                   labelText: 'Search',
-                  hintText: 'Masukkan Nama pond',
-                  border: OutlineInputBorder(),
+                  hintText: 'Search...',
+                  border: const OutlineInputBorder(),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                 ),
                 onChanged: (val) {
-                  if (val.length <= 30) {
-                    logic.updateFilter(val);
-                  }
+                  if (val.length <= 30) logic.updateFilter(val);
                 },
               ),
             ),
             const SizedBox(width: 8),
+            // Tombol Search
             IconButton(
-              onPressed: () => logic.updateFilter(logic.filter),
               icon: const Icon(Icons.search),
-              tooltip: 'Cari',
+              tooltip: 'Cari kolam',
+              onPressed: () {
+                logic._searchPonds();
+              },
             ),
           ],
         ),
-        const SizedBox(height: 16),
-
         // =================== List ===================
+        Text("Total data: ${logic.ponds.length}/ ${logic.totalData}"),
         Expanded(
           child: NotificationListener<ScrollNotification>(
             onNotification: (scrollInfo) {
@@ -172,20 +235,113 @@ class _HomePageContent extends StatelessWidget {
               itemCount: logic.ponds.length,
               itemBuilder: (context, index) {
                 final pond = logic.ponds[index];
-                return Card(
-                  elevation: 2,
-                  margin: const EdgeInsets.symmetric(vertical: 6),
-                  child: ListTile(
-                    title: Text(pond['name'] ?? '-'),
-                    subtitle: Text(
-                      "Status: ${pond['status'] == 1 ? 'Aktif' : 'Tidak Aktif'}",
+                final isActive = pond['pond_feed_status'] == 1;
+                final feedWeight = pond['pond_current_feed_weight'] ?? 0;
+                final temperature = pond['tempertaure'] ?? 0;
+                final ph = pond['ph'] ?? 0;
+
+                return InkWell(
+                  onTap: () {
+                    logic._toPondDetailPage(
+                     pond["pond_id"],
+                    ); // Pastikan pond berisi data yang dibutuhkan
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Card(
+                    elevation: 2,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    onTap: () => logic._toPondDetailPage(pond['pond_id']),
+                    margin: const EdgeInsets.symmetric(
+                      vertical: 8,
+                      horizontal: 12,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Row for pond name and status
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                pond['pond_name'] ?? 'Nama Kolam',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isActive ? Colors.cyan : Colors.grey,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  isActive ? 'Aktif' : 'Nonaktif',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          // Row for feed weight, temperature, pH
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              _infoColumn(
+                                icon: Icons.set_meal_outlined,
+                                color: Colors.redAccent,
+                                label: '$feedWeight kg',
+                              ),
+                              _infoColumn(
+                                icon: Icons.thermostat_outlined,
+                                color: Colors.cyan,
+                                label: '$temperature°C',
+                              ),
+                              _infoColumn(
+                                icon: Icons.opacity_outlined,
+                                color: Colors.red,
+                                label: '$ph',
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 );
               },
             ),
           ),
+        ),
+      ],
+    );
+  }
+
+  // Tambahkan fungsi widget kecil ini untuk kolom info
+  Widget _infoColumn({
+    required IconData icon,
+    required Color color,
+    required String label,
+  }) {
+    return Column(
+      children: [
+        CircleAvatar(
+          backgroundColor: color.withOpacity(0.1),
+          child: Icon(icon, color: color),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
         ),
       ],
     );
@@ -203,6 +359,7 @@ class PondPageLogic extends ChangeNotifier {
   int pageSize = 10;
   int currentPage = 1;
   int totalPages = 0;
+  int totalData = 0;
   int lastFetchedPage = 0;
 
   bool isFetchingponds = false;
@@ -223,7 +380,7 @@ class PondPageLogic extends ChangeNotifier {
 
   void init() async {
     Logger.debug("init", "Initialize PondPageLogic");
-    await _getAvailableProvinceList(); // Load provinsi dulu
+    await _getAvailableProvinceList();
     _searchPonds();
   }
 
@@ -257,7 +414,7 @@ class PondPageLogic extends ChangeNotifier {
   void updateFilter(String newFilter) {
     filter = newFilter;
     Logger.debug("updateFilter", "Text filter updated: $filter");
-    _searchPonds();
+    // _searchPonds();
   }
 
   void resetScroll() {
@@ -269,7 +426,7 @@ class PondPageLogic extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _toPondDetailPage(String pondId) {
+  void _toPondDetailPage(int pondId) {
     final router = GlobalVar.router;
     Logger.debug("_toPondDetailPage", "Navigating to pond ID: $pondId");
     if (router != null) {
@@ -481,6 +638,15 @@ class PondPageLogic extends ChangeNotifier {
         return false;
       }
 
+      /*  Process - ✅ Response: {error_code: 000000, error_message: , payload: {
+      
+      
+      
+      organization_id: 1, pond_list: [{pond_id: 11, pond_name: Kolam K, pond_feed_status: 0, last_activity_timestamp: 0, pond_feed_capacity_weight: 0, pond_current_feed_weight: 0, last_sensor_timestamp: 0, tempertaure: 0, ph: 0}, {pond_id: 17, pond_name: Kolam Q, pond_feed_status: 0, last_activity_timestamp: 0, pond_feed_capacity_weight: 0, pond_current_feed_weight: 0, last_sensor_timestamp: 0, tempertaure: 0, ph: 0}, {pond_id: 12, pond_name: Kolam L, pond_feed_status: 0, last_activity_timestamp: 0, pond_feed_capacity_weight: 0, pond_current_feed_weight: 0, last_sensor_timestamp: 0, tempertaure: 0, ph: 0}, {pond_id: 10, pond_name: Kolam J, pond_feed_status: 0, last_activity_timestamp: 0, pond_feed_capacity_weight: 0, pond_current_feed_weight: 0, last_sensor_timestamp: 0, tempertaure: 0, ph: 0}, {pond_id: 18, pond_name: Kolam R, pond_feed_status: 0, last_activity_timestamp: 0, pond_feed_cap
+I/flutter (21761): [2025-08-03 19:57:43.832] - DigiFloc - DEBUG - 0.2.1 - _getPondList - Response: {error_code: 000000, error_message: , payload: {organization_id: 1, pond_list: [{pond_id: 11, pond_name: Kolam K, pond_feed_status: 0, last_activity_timestamp: 0, pond_feed_capacity_weight: 0, pond_current_feed_weight: 0, last_sensor_timestamp: 0, tempertaure: 0, ph: 0}, {pond_id: 17, pond_name: Kolam Q, pond_feed_status: 0, last_activity_timestamp: 0, pond_feed_capacity_weight: 0, pond_current_feed_weight: 0, last_sensor_timestamp: 0, tempertaure: 0, ph: 0}, {pond_id: 12, pond_name: Kolam L, pond_feed_status: 0, last_activity_timestamp: 0, pond_feed_capacity_weight: 0, pond_current_feed_weight: 0, last_sensor_timestamp: 0, tempertaure: 0, ph: 0}, {pond_id: 10, pond_name: Kolam J, pond_feed_status: 0, last_activity_timestamp: 0, pond_feed_capacity_weight: 0, pond_current_feed_weight: 0, last_sensor_timestamp: 0, tempertaure: 0, ph: 0}, {pond_id: 18, pond_name: Kolam R, pond_feed_status: 0, last_activity_timestamp: 0, pond_feed_ca
+I/flutter (21761): [2025-08-03 19:57:43.832] - DigiFloc - DEBUG - 0.2.1 - _getPondList - Page 1 loaded. Total pages: 3 */
+
+      totalData = payload["total_data"];
       final List newPonds = payload["pond_list"] ?? [];
 
       for (var pond in newPonds) {
