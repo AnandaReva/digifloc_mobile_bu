@@ -3,21 +3,15 @@ import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/utils/sharedfPreference.dart';
 import 'package:flutter/material.dart';
 
-
-
-
 class LogoutUI extends StatelessWidget {
   const LogoutUI({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton.icon(
-      icon: const Icon(Icons.logout),
-      label: const Text("Logout"),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.red,
-        foregroundColor: Colors.white,
-      ),
+    return IconButton(
+      icon: const Icon(Icons.logout), // Gambar pintu terbuka
+      tooltip: "Logout",
+      color: Colors.redAccent,
       onPressed: () async {
         final confirm = await showDialog<bool>(
           context: context,

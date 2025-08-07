@@ -49,7 +49,7 @@ class HomePageLogic {
  void  _toPondPage(){
   final router = GlobalVar.router;
     if (router != null) {
-      router.go("/pond-page");
+      router.go("/pond-list-page");
     } else {
       Logger.error("HomePageLogic", "Router not initialized.");
     }

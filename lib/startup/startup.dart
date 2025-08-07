@@ -8,7 +8,7 @@ class StartUp {
   // env cehck
   static bool envCheck() {
     final appKey = Utils.getEnv("APP_KEY") ?? '';
-    final baseAuthUrl = Utils.getEnv("BASE_AUTH_URL") ?? '';
+    final baseAuthUrl = Utils.getEnv("BASE_SSO_URL") ?? '';
     final baseProcessUrl = Utils.getEnv("BASE_MAIN_URL") ?? '';
 
     var hasMissingEnv = false;
@@ -18,7 +18,7 @@ class StartUp {
       hasMissingEnv = true;
     }
     if (baseAuthUrl.isEmpty) {
-      Logger.error("StartUp", "❌ BASE_AUTH_URL is missing.");
+      Logger.error("StartUp", "❌ BASE_MAIN_URL is missing.");
       hasMissingEnv = true;
     }
     if (baseProcessUrl.isEmpty) {
@@ -27,7 +27,7 @@ class StartUp {
     }
 
     Logger.debug("StartUp", "APP_KEY: $appKey");
-    Logger.debug("StartUp", "BASE_AUTH_URL: $baseAuthUrl");
+    Logger.debug("StartUp", "BASE_SSO_URL: $baseAuthUrl");
     Logger.debug("StartUp", "BASE_PROCESS_URL: $baseProcessUrl");
 
     return !hasMissingEnv;

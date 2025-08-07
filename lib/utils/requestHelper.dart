@@ -9,9 +9,9 @@ import 'package:digifloc_mobile_service/utils/utils.dart';
 import 'package:digifloc_mobile_service/components/auth/logout.dart';
 
 class RequestHelper {
-  // Retrieve BASE_AUTH_URL from environment
+  // Retrieve BASE_SSO_URL from environment
   static String? getBaseAuthURL() {
-    final baseUrl = Utils.getEnv("BASE_AUTH_URL", required: true);
+    final baseUrl = Utils.getEnv("BASE_SSO_URL", required: true);
     Logger.debug("RequestHelper.getBaseAuthURL", "BaseAuthURL: $baseUrl");
     return baseUrl;
   }
@@ -107,9 +107,9 @@ class RequestHelper {
       "session_secret",
     );
 
-    Logger.info("Process", "📡 Request to: $fullUrl");
+    Logger.info("mainProcess", "📡 Request to: $fullUrl");
     final sortedParams = Utils.deepSortObject(params);
-    Logger.debug("Process", "🔄 Parameters (sorted): $sortedParams");
+    Logger.debug("mainProcess", "🔄 Parameters (sorted): $sortedParams");
 
     final bodyString = jsonEncode(sortedParams);
     final hmacKey = await sessionSecret;
@@ -117,9 +117,9 @@ class RequestHelper {
 
     final signature = Crypto.generateHMAC(hmacMessage, hmacKey);
 
-    Logger.debug("Process", "🔏 HMAC message: $bodyString");
-    Logger.debug("Process", "🔑 HMAC key: $sessionSecret");
-    Logger.debug("Process", "🧾 Signature: $signature");
+    Logger.debug("mainProcess", "🔏 HMAC message: $bodyString");
+    Logger.debug("mainProcess", "🔑 HMAC key: $sessionSecret");
+    Logger.debug("mainProcess", "🧾 Signature: $signature");
 
     try {
       final response = await http.post(
@@ -134,7 +134,7 @@ class RequestHelper {
       );
 
       final data = jsonDecode(response.body);
-      Logger.debug("Process", "✅ Response: $data");
+      Logger.debug("mainProcess", "✅ Response: $data");
 
       final errorCode = data["error_code"] ?? "999999";
       final errorMessage = data["error_message"] ?? "Unknown error";
@@ -142,7 +142,7 @@ class RequestHelper {
 
       if (errorCode == "401") {
         Logger.warning(
-          "Process",
+          "mainProcess",
           "⚠️ Unauthorized. Triggering logout procedure...",
         );
         onUnauthorized?.call();

@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:digifloc_mobile_service/components/pond/pondPage.dart';
+import 'package:digifloc_mobile_service/components/pond/pondDetailPage.dart';
+import 'package:digifloc_mobile_service/components/pond/pondListPage.dart';
 import 'package:flutter/services.dart';
 import 'package:digifloc_mobile_service/components/auth/login.dart';
 import 'package:digifloc_mobile_service/components/auth/verifyResetPassword.dart';
@@ -70,18 +71,17 @@ Future<void> main() async {
         path: '/reset-password-verify',
         builder: (context, state) => VerifyResetPasswordUI(),
       ),
-       GoRoute(
-        path: '/home-page',
-        builder: (context, state) => HomePageUI(),
-      ), GoRoute(
-        path: '/pond-page',
-        builder: (context, state) => PondPageUI(),
+      GoRoute(path: '/home-page', builder: (context, state) => HomePageUI()),
+      GoRoute(
+        path: '/pond-list-page',
+        builder: (context, state) => PondListPageui(),
       ),
 
-      //    GoRoute(
-      //   path: '/pond-detail/:id',
-      //   builder: (context, state) => ,
-      // ),
+      GoRoute(
+        path: '/pond-detail',
+        builder: (context, state) =>
+            PondDetailPage(pondId: GlobalVar.currPondId),
+      ),
     ],
   );
 
@@ -116,9 +116,6 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-
-
-
 
 // Deep link handler
 void _handleIncomingUri(Uri? uri, GoRouter router) {

@@ -12,30 +12,30 @@ import "package:digifloc_mobile_service/utils/sharedfPreference.dart";
 import "package:flutter/material.dart";
 import "package:provider/provider.dart";
 
-class PondPageUI extends StatelessWidget {
-  const PondPageUI({super.key});
+class PondListPageui extends StatelessWidget {
+  const PondListPageui({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => PondPageLogic()..init(),
+      create: (_) => PondListPageLogic()..init(),
       child: Scaffold(
         appBar: AppBarUI(),
         body: const Padding(
           padding: EdgeInsets.all(16),
-          child: _HomePageContent(),
+          child: PondListPageUIContent(),
         ),
       ),
     );
   }
 }
 
-class _HomePageContent extends StatelessWidget {
-  const _HomePageContent();
+class PondListPageUIContent extends StatelessWidget {
+  const PondListPageUIContent({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final logic = Provider.of<PondPageLogic>(context);
+    final _logic = Provider.of<PondListPageLogic>(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -43,9 +43,22 @@ class _HomePageContent extends StatelessWidget {
         // ===================== Controls & Search =====================
         Row(
           children: [
+            IconButton(
+              onPressed: _logic._toHomePage,
+              icon: const Icon(Icons.arrow_back),
+              style: TextButton.styleFrom(
+                backgroundColor: Colors.blue,
+                foregroundColor: Colors.white,
+              ),
+            ),
+          ],
+        ),
+
+        Row(
+          children: [
             Expanded(
               child: DropdownButtonFormField<String>(
-                value: logic.orderBy,
+                value: _logic.orderBy,
                 decoration: InputDecoration(
                   labelText: 'Urut',
                   filled: true,
@@ -64,125 +77,124 @@ class _HomePageContent extends StatelessWidget {
                 ), // teks item
                 items: const [
                   DropdownMenuItem(
-                    value: 'last_tstamp',
+                    value: 'timestamp',
                     child: Text(
                       'Waktu terakhir',
                       style: TextStyle(color: Colors.black),
                     ),
                   ),
-                  DropdownMenuItem(
-                    value: 'create_tstamp',
-                    child: Text(
-                      'Tanggal dibuat',
-                      style: TextStyle(color: Colors.black),
-                    ),
-                  ),
+                  // DropdownMenuItem(
+                  //   value: 'create_timestamp',
+                  //   child: Text(
+                  //     'Tanggal dibuat',
+                  //     style: TextStyle(color: Colors.black),
+                  //   ),
+                  // ),
                   DropdownMenuItem(
                     value: 'name',
                     child: Text('Nama', style: TextStyle(color: Colors.black)),
                   ),
                 ],
-                onChanged: (val) => logic.updateOrderBy(val ?? 'last_tstamp'),
+                onChanged: (val) => _logic.updateOrderBy(val ?? 'tstamo'),
               ),
             ),
             const SizedBox(width: 6),
 
             // === Provinsi ===
-            Expanded(
-              child: DropdownButtonFormField<int>(
-                value: logic.provinceFilter,
-                decoration: InputDecoration(
-                  labelText: 'Provinsi',
-                  filled: true,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                style: const TextStyle(fontSize: 12, color: Colors.black),
-                items: [
-                  const DropdownMenuItem<int>(
-                    value: 0,
-                    child: Text(
-                      'Semua Provinsi',
-                      style: TextStyle(color: Colors.black),
-                    ),
-                  ),
-                  ...logic.availableProvincies.map((prov) {
-                    return DropdownMenuItem<int>(
-                      value: prov['id'],
-                      child: Text(
-                        prov['name'] ?? 'Unknown',
-                        style: const TextStyle(color: Colors.black),
-                      ),
-                    );
-                  }).toList(),
-                ],
-                onChanged: (val) {
-                  if (val != null) logic.selectProvince(val);
-                },
-              ),
-            ),
+            // Expanded(
+            //   child: DropdownButtonFormField<int>(
+            //     value: _logic.provinceFilter,
+            //     decoration: InputDecoration(
+            //       labelText: 'Provinsi',
+            //       filled: true,
+            //       isDense: true,
+            //       contentPadding: const EdgeInsets.symmetric(
+            //         horizontal: 10,
+            //         vertical: 8,
+            //       ),
+            //       border: OutlineInputBorder(
+            //         borderRadius: BorderRadius.circular(8),
+            //       ),
+            //     ),
+            //     style: const TextStyle(fontSize: 12, color: Colors.black),
+            //     items: [
+            //       const DropdownMenuItem<int>(
+            //         value: 0,
+            //         child: Text(
+            //           'Semua Provinsi',
+            //           style: TextStyle(color: Colors.black),
+            //         ),
+            //       ),
+            //       ..._logic.availableProvincies.map((prov) {
+            //         return DropdownMenuItem<int>(
+            //           value: prov['id'],
+            //           child: Text(
+            //             prov['name'] ?? 'Unknown',
+            //             style: const TextStyle(color: Colors.black),
+            //           ),
+            //         );
+            //       }),
+            //     ],
+            //     onChanged: (val) {
+            //       if (val != null) _logic.selectProvince(val);
+            //     },
+            //   ),
+            // ),
             const SizedBox(width: 6),
 
             // === Kota ===
-            Expanded(
-              child: DropdownButtonFormField<int>(
-                value: logic.cityFilter,
-                decoration: InputDecoration(
-                  labelText: 'Kota',
-                  filled: true,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                style: const TextStyle(fontSize: 12, color: Colors.black),
-                items: [
-                  const DropdownMenuItem<int>(
-                    value: 0,
-                    child: Text(
-                      'Semua Kota',
-                      style: TextStyle(color: Colors.black),
-                    ),
-                  ),
-                  ...logic.availableCities.map((city) {
-                    return DropdownMenuItem<int>(
-                      value: city['id'],
-                      child: Text(
-                        city['name'] ?? 'Unknown',
-                        style: const TextStyle(color: Colors.black),
-                      ),
-                    );
-                  }).toList(),
-                ],
-                onChanged: (logic.availableProvincies.length > 0)
-                    ? (val) {
-                        if (val != null) logic.updateCityFilter(val);
-                      }
-                    : null,
-              ),
-            ),
-
+            // Expanded(
+            //   child: DropdownButtonFormField<int>(
+            //     value: _logic.cityFilter,
+            //     decoration: InputDecoration(
+            //       labelText: 'Kota',
+            //       filled: true,
+            //       isDense: true,
+            //       contentPadding: const EdgeInsets.symmetric(
+            //         horizontal: 10,
+            //         vertical: 8,
+            //       ),
+            //       border: OutlineInputBorder(
+            //         borderRadius: BorderRadius.circular(8),
+            //       ),
+            //     ),
+            //     style: const TextStyle(fontSize: 12, color: Colors.black),
+            //     items: [
+            //       const DropdownMenuItem<int>(
+            //         value: 0,
+            //         child: Text(
+            //           'Semua Kota',
+            //           style: TextStyle(color: Colors.black),
+            //         ),
+            //       ),
+            //       ..._logic.availableCities.map((city) {
+            //         return DropdownMenuItem<int>(
+            //           value: city['id'],
+            //           child: Text(
+            //             city['name'] ?? 'Unknown',
+            //             style: const TextStyle(color: Colors.black),
+            //           ),
+            //         );
+            //       }),
+            //     ],
+            //     onChanged: (_logic.availableProvincies.isNotEmpty)
+            //         ? (val) {
+            //             if (val != null) _logic.updateCityFilter(val);
+            //           }
+            //         : null,
+            //   ),
+            // ),
             IconButton(
-              onPressed: () => logic.updateSortType(
-                logic.sortType == 'asc' ? 'desc' : 'asc',
+              onPressed: () => _logic.updateSortType(
+                _logic.sortType == 'asc' ? 'desc' : 'asc',
               ),
               icon: Icon(
-                logic.sortType == 'asc'
+                _logic.sortType == 'asc'
                     ? Icons.arrow_upward
                     : Icons.arrow_downward,
                 color: Colors.blueAccent,
               ),
-              tooltip: 'Urutan: ${logic.sortType.toUpperCase()}',
+              tooltip: 'Urutan: ${_logic.sortType.toUpperCase()}',
             ),
           ],
         ),
@@ -193,7 +205,7 @@ class _HomePageContent extends StatelessWidget {
           children: [
             Expanded(
               child: TextFormField(
-                initialValue: logic.filter,
+                initialValue: _logic.filter,
                 decoration: InputDecoration(
                   labelText: 'Search',
                   hintText: 'Search...',
@@ -204,7 +216,7 @@ class _HomePageContent extends StatelessWidget {
                   ),
                 ),
                 onChanged: (val) {
-                  if (val.length <= 30) logic.updateFilter(val);
+                  if (val.length <= 30) _logic.updateFilter(val);
                 },
               ),
             ),
@@ -214,37 +226,35 @@ class _HomePageContent extends StatelessWidget {
               icon: const Icon(Icons.search),
               tooltip: 'Cari kolam',
               onPressed: () {
-                logic._searchPonds();
+                _logic._searchPonds();
               },
             ),
           ],
         ),
         // =================== List ===================
-        Text("Total data: ${logic.ponds.length}/ ${logic.totalData}"),
+        Text("Total data: ${_logic.ponds.length}/ ${_logic.totalData}"),
         Expanded(
           child: NotificationListener<ScrollNotification>(
             onNotification: (scrollInfo) {
-              if (!logic.isFetchingponds &&
+              if (!_logic.isFetchingponds &&
                   scrollInfo.metrics.pixels ==
                       scrollInfo.metrics.maxScrollExtent) {
-                logic.loadMorePonds();
+                _logic.loadMorePonds();
               }
               return false;
             },
             child: ListView.builder(
-              itemCount: logic.ponds.length,
+              itemCount: _logic.ponds.length,
               itemBuilder: (context, index) {
-                final pond = logic.ponds[index];
-                final isActive = pond['pond_feed_status'] == 1;
+                final pond = _logic.ponds[index];
+                final isActive = pond['pond_status'] == 1;
                 final feedWeight = pond['pond_current_feed_weight'] ?? 0;
                 final temperature = pond['tempertaure'] ?? 0;
                 final ph = pond['ph'] ?? 0;
 
                 return InkWell(
                   onTap: () {
-                    logic._toPondDetailPage(
-                     pond["pond_id"],
-                    ); // Pastikan pond berisi data yang dibutuhkan
+                    _logic._toPondDetailPage(pond["pond_id"]);
                   },
                   borderRadius: BorderRadius.circular(12),
                   child: Card(
@@ -291,25 +301,66 @@ class _HomePageContent extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          // Row for feed weight, temperature, pH
+
+                          const SizedBox(height: 16),
+
+                          // Nilai Feed, Temperature, pH
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              _infoColumn(
-                                icon: Icons.set_meal_outlined,
-                                color: Colors.redAccent,
-                                label: '$feedWeight kg',
+                              Column(
+                                children: [
+                                  Icon(
+                                    Icons.set_meal,
+                                    color: isActive ? Colors.red : Colors.grey,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    "${pond['feed_weight'] ?? 0} kg",
+                                    style: TextStyle(
+                                      color: isActive
+                                          ? Colors.black
+                                          : Colors.grey,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              _infoColumn(
-                                icon: Icons.thermostat_outlined,
-                                color: Colors.cyan,
-                                label: '$temperature°C',
+                              Column(
+                                children: [
+                                  Icon(
+                                    Icons.thermostat,
+                                    color: isActive ? Colors.cyan : Colors.grey,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    "${isActive ? pond['temperature'] ?? 0 : 0}° C",
+                                    style: TextStyle(
+                                      color: isActive
+                                          ? Colors.black
+                                          : Colors.grey,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              _infoColumn(
-                                icon: Icons.opacity_outlined,
-                                color: Colors.red,
-                                label: '$ph',
+                              Column(
+                                children: [
+                                  Icon(
+                                    Icons.water_drop,
+                                    color: isActive ? Colors.red : Colors.grey,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    "${isActive ? pond['ph'] ?? 0 : 0}",
+                                    style: TextStyle(
+                                      color: isActive
+                                          ? Colors.black
+                                          : Colors.grey,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -335,6 +386,7 @@ class _HomePageContent extends StatelessWidget {
     return Column(
       children: [
         CircleAvatar(
+          // ignore: deprecated_member_use
           backgroundColor: color.withOpacity(0.1),
           child: Icon(icon, color: color),
         ),
@@ -348,11 +400,11 @@ class _HomePageContent extends StatelessWidget {
   }
 }
 
-class PondPageLogic extends ChangeNotifier {
+class PondListPageLogic extends ChangeNotifier {
   // ========================== State ==========================
   String filter = "";
   String sortType = "desc"; // 'desc' atau 'asc'
-  String orderBy = "last_tstamp"; // Misalnya: 'last_tstamp', 'status'
+  String orderBy = "timestamp"; //  'last_timestamp', 'name'
   int? provinceFilter;
   int? cityFilter;
 
@@ -376,24 +428,46 @@ class PondPageLogic extends ChangeNotifier {
   List<Map<String, dynamic>> availableProvincies = [];
   List<Map<String, dynamic>> availableCities = [];
 
+  bool _isDisposed = false;
+
   // ===================== Public Interface ====================
 
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+
+  void safeNotifyListeners() {
+    try {
+      notifyListeners();
+    } catch (e, stackTrace) {
+      Logger.error(
+        "safeNotifyListeners",
+        "Error calling notifyListeners: $e\n$stackTrace",
+      );
+    }
+  }
+
   void init() async {
-    Logger.debug("init", "Initialize PondPageLogic");
-    await _getAvailableProvinceList();
+    Logger.debug("PondListPageLogic - init", "Initialize PondListPageLogic");
+    //  await _getAvailableProvinceList();
     _searchPonds();
   }
 
   void updateSortType(String newSortType) {
     sortType = newSortType;
-    Logger.debug("updateSortType", "New sortType: $sortType");
-    _searchPonds();
+    Logger.debug(
+      "PondListPageLogic - updateSortType",
+      "New sortType: $sortType",
+    );
+    // _searchPonds();
   }
 
   void updateOrderBy(String newOrderBy) {
     orderBy = newOrderBy;
-    Logger.debug("updateOrderBy", "New orderBy: $orderBy");
-    _searchPonds();
+    Logger.debug("PondListPageLogic - updateOrderBy", "New orderBy: $orderBy");
+    //  _searchPonds();
   }
 
   void updateProvinceFilter(int? newProvinceFilter) {
@@ -407,42 +481,60 @@ class PondPageLogic extends ChangeNotifier {
 
   void updateCityFilter(int? newCityFilter) {
     cityFilter = newCityFilter;
-    Logger.debug("updateCityFilter", "City filter updated: $cityFilter");
+    Logger.debug(
+      "PondListPageLogic - updateCityFilter",
+      "City filter updated: $cityFilter",
+    );
     _searchPonds();
   }
 
   void updateFilter(String newFilter) {
     filter = newFilter;
-    Logger.debug("updateFilter", "Text filter updated: $filter");
+    Logger.debug(
+      "PondListPageLogic - updateFilter",
+      "Text filter updated: $filter",
+    );
     // _searchPonds();
   }
 
   void resetScroll() {
-    Logger.debug("resetScroll", "Resetting scroll & pond data");
+    Logger.debug(
+      "PondListPageLogic - resetScroll",
+      "Resetting scroll & pond data",
+    );
     ponds.clear();
     lastFetchedPage = 0;
     currentPage = 1;
     totalPages = 0;
-    notifyListeners();
+    safeNotifyListeners();
   }
 
   void _toPondDetailPage(int pondId) {
+    Logger.debug(
+      "PondListPageLogic - _toPondDetailPage",
+      "Navigating to pond ID: $pondId",
+    );
+
+    GlobalVar.currPondId = pondId;
+
     final router = GlobalVar.router;
-    Logger.debug("_toPondDetailPage", "Navigating to pond ID: $pondId");
     if (router != null) {
-      //router.go("/pond");
+      router.go("/pond-detail");
     } else {
-      Logger.debug("_toPondDetailPage", "Router not initialized");
+      Logger.debug(
+        "PondListPageLogic - _toPondDetailPage",
+        "Router not initialized",
+      );
     }
   }
 
   void _toHomePage() {
     final router = GlobalVar.router;
-    Logger.debug("_toHomePage", "Navigating to hoempage");
+    Logger.debug("PondListPageLogic - _toHomePage", "Navigating to hoempage");
     if (router != null) {
       router.go("/home-page");
     } else {
-      Logger.debug("_toHomePage", "Router not initialized");
+      Logger.debug("PondListPageLogic - _toHomePage", "Router not initialized");
     }
   }
 
@@ -450,9 +542,12 @@ class PondPageLogic extends ChangeNotifier {
     provinceFilter = selectedId;
     cityFilter = null; // Reset kota
     availableCities = [];
-    notifyListeners();
+    safeNotifyListeners();
 
-    Logger.debug("selectProvince", "Selected province id: $provinceFilter");
+    Logger.debug(
+      "PondListPageLogic - selectProvince",
+      "Selected province id: $provinceFilter",
+    );
     await _getAvailableCityList(); // Fetch kota berdasarkan provinsi
     // _searchPonds();
   }
@@ -474,7 +569,10 @@ class PondPageLogic extends ChangeNotifier {
       }
     }
 
-    Logger.error("getOrganizationId", "organization_id not found in user_data");
+    Logger.error(
+      "PondListPageLogic - getOrganizationId",
+      "organization_id not found in user_data",
+    );
     return 0;
   }
 
@@ -496,18 +594,24 @@ class PondPageLogic extends ChangeNotifier {
 
   Future<void> loadMorePonds() async {
     if (isFetchingponds) {
-      Logger.debug("loadMorePonds", "Still fetching, skipping");
+      Logger.debug(
+        "PondListPageLogic - loadMorePonds",
+        "Still fetching, skipping",
+      );
       return;
     }
 
     // Perbaiki logika paginasi
     if (totalPages > 0 && lastFetchedPage >= totalPages) {
-      Logger.debug("loadMorePonds", "Reached max pages: $totalPages");
+      Logger.debug(
+        "PondListPageLogic -loadMorePonds",
+        "Reached max pages: $totalPages",
+      );
       return;
     }
 
     final nextPage = lastFetchedPage + 1;
-    Logger.debug("loadMorePonds", "Loading page $nextPage");
+    Logger.debug("PondListPageLogic - loadMorePonds", "Loading page $nextPage");
 
     final success = await _getPondList(nextPage);
     if (success) {
@@ -520,13 +624,13 @@ class PondPageLogic extends ChangeNotifier {
   Future<bool> _getAvailableProvinceList() async {
     final orgId = await getOrganizationId();
     isFetchingAvailableProvinces = true;
-    notifyListeners();
+    safeNotifyListeners();
 
     try {
       final params = {"organization_id": orgId};
 
       Logger.debug(
-        "_getAvailableProvinceList",
+        "PondListPageLogic -_getAvailableProvinceList",
         "Fetching with params: $params",
       );
 
@@ -549,14 +653,14 @@ class PondPageLogic extends ChangeNotifier {
       availableProvincies = List<Map<String, dynamic>>.from(
         payload['province_list'],
       );
-      notifyListeners();
+      safeNotifyListeners();
       return true;
     } catch (e) {
       Logger.debug("_getAvailableProvinceList", "Exception: $e");
       return false;
     } finally {
       isFetchingAvailableProvinces = false;
-      notifyListeners();
+      safeNotifyListeners();
     }
   }
 
@@ -566,12 +670,15 @@ class PondPageLogic extends ChangeNotifier {
     if (provinceFilter == null || orgId <= 0) return false;
 
     isFerchingAvailableCities = true;
-    notifyListeners();
+    safeNotifyListeners();
 
     try {
       final params = {"organization_id": orgId, "province_id": provinceFilter};
 
-      Logger.debug("_getAvailableCityList", "Fetching with params: $params");
+      Logger.debug(
+        "PondListPageLogic - _getAvailableCityList",
+        "Fetching with params: $params",
+      );
 
       final response = await RequestHelper.mainProcess(
         processName: "get_available_city_list",
@@ -590,14 +697,17 @@ class PondPageLogic extends ChangeNotifier {
       }
 
       availableCities = List<Map<String, dynamic>>.from(payload['city_list']);
-      notifyListeners();
+      safeNotifyListeners();
       return true;
     } catch (e) {
-      Logger.debug("_getAvailableCityList", "Exception: $e");
+      Logger.debug(
+        "PondListPageLogic - _getAvailableCityList",
+        "Exception: $e",
+      );
       return false;
     } finally {
       isFerchingAvailableCities = false;
-      notifyListeners();
+      safeNotifyListeners();
     }
   }
 
@@ -607,7 +717,7 @@ class PondPageLogic extends ChangeNotifier {
     if (isFetchingponds || orgId <= 0) return false;
 
     isFetchingponds = true;
-    notifyListeners();
+    safeNotifyListeners();
 
     try {
       final params = {
@@ -621,20 +731,26 @@ class PondPageLogic extends ChangeNotifier {
         "organization_id": orgId,
       };
 
-      Logger.debug("_getPondList", "Fetching ponds with params: $params");
+      Logger.debug(
+        "PondListPageLogic -_getPondList",
+        "Fetching ponds with params: $params",
+      );
 
       final response = await RequestHelper.mainProcess(
         processName: "get_pond_list",
         params: params,
       );
 
-      Logger.debug("_getPondList", "Response: $response");
+      Logger.debug("PondListPageLogic -_getPondList", "Response: $response");
 
       final errorCode = response['error_code'];
       final payload = response['payload'];
 
       if (response["status"] != "success" || int.parse(errorCode) != 000) {
-        Logger.debug("_getPondList", "Error: ${response['error_message']}");
+        Logger.debug(
+          "PondListPageLogic - _getPondList",
+          "Error: ${response['error_message']}",
+        );
         return false;
       }
 
@@ -659,13 +775,13 @@ I/flutter (21761): [2025-08-03 19:57:43.832] - DigiFloc - DEBUG - 0.2.1 - _getPo
       currentPage = pageNumber;
 
       Logger.debug(
-        "_getPondList",
+        "PondListPageLogic - _getPondList",
         "Page $pageNumber loaded. Total pages: $totalPages",
       );
-      notifyListeners();
+      safeNotifyListeners();
       return true;
     } catch (e) {
-      Logger.debug("_getPondList", "Exception: $e");
+      Logger.debug("PondListPageLogic - _getPondList", "Exception: $e");
       return false;
     } finally {
       isFetchingponds = false;

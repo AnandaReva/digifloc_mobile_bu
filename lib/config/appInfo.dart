@@ -8,7 +8,7 @@ class AppInfo {
 
   const AppInfo._internal()
       : _appName = "DigiFloc",
-        _appVersion = "0.2.2"; // release,feature,commit
+        _appVersion = "0.2.3"; // release,feature,commit
 
 /*      feature list :
         1 Auth
@@ -21,6 +21,7 @@ class AppInfo {
 
         2. Pond
           - Pond list @hunter killer
+          - Pond detail @hunter killer
 
 
 */
