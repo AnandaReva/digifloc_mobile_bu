@@ -21,6 +21,7 @@ class PondListPageui extends StatelessWidget {
       create: (_) => PondListPageLogic()..init(),
       child: Scaffold(
         appBar: AppBarUI(),
+        backgroundColor: GlobalVar.backgroundColor,
         body: const Padding(
           padding: EdgeInsets.all(16),
           child: PondListPageUIContent(),
@@ -41,18 +42,6 @@ class PondListPageUIContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // ===================== Controls & Search =====================
-        Row(
-          children: [
-            IconButton(
-              onPressed: _logic._toHomePage,
-              icon: const Icon(Icons.arrow_back),
-              style: TextButton.styleFrom(
-                backgroundColor: Colors.blue,
-                foregroundColor: Colors.white,
-              ),
-            ),
-          ],
-        ),
 
         Row(
           children: [
@@ -60,15 +49,20 @@ class PondListPageUIContent extends StatelessWidget {
               child: DropdownButtonFormField<String>(
                 value: _logic.orderBy,
                 decoration: InputDecoration(
-                  labelText: 'Urut',
+                  // labelText: 'Urut',
                   filled: true,
+                  fillColor: Colors.white,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
+                    horizontal: 12,
+                    vertical: 10,
                   ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(15),
+                    borderSide: const BorderSide(
+                      color: Colors.green,
+                      width: 2.0,
+                    ),
                   ),
                 ),
                 style: const TextStyle(
@@ -80,7 +74,7 @@ class PondListPageUIContent extends StatelessWidget {
                     value: 'timestamp',
                     child: Text(
                       'Waktu terakhir',
-                      style: TextStyle(color: Colors.black),
+                      style: TextStyle(fontSize: 15, color: Colors.black),
                     ),
                   ),
                   // DropdownMenuItem(
@@ -207,7 +201,7 @@ class PondListPageUIContent extends StatelessWidget {
               child: TextFormField(
                 initialValue: _logic.filter,
                 decoration: InputDecoration(
-                  labelText: 'Search',
+                  // labelText: 'Search',
                   hintText: 'Search...',
                   border: const OutlineInputBorder(),
                   contentPadding: const EdgeInsets.symmetric(
@@ -254,13 +248,15 @@ class PondListPageUIContent extends StatelessWidget {
 
                 return InkWell(
                   onTap: () {
+
                     _logic._toPondDetailPage(pond["pond_id"]);
                   },
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(15),
                   child: Card(
-                    elevation: 2,
+                    elevation: 3,
+                    color: const Color.fromARGB(240, 255, 255, 255),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(15),
                     ),
                     margin: const EdgeInsets.symmetric(
                       vertical: 8,
@@ -461,6 +457,7 @@ class PondListPageLogic extends ChangeNotifier {
       "PondListPageLogic - updateSortType",
       "New sortType: $sortType",
     );
+    safeNotifyListeners();
     // _searchPonds();
   }
 
@@ -519,7 +516,7 @@ class PondListPageLogic extends ChangeNotifier {
 
     final router = GlobalVar.router;
     if (router != null) {
-      router.go("/pond-detail");
+      router.push("/pond-detail");
     } else {
       Logger.debug(
         "PondListPageLogic - _toPondDetailPage",

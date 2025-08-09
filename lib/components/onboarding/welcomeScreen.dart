@@ -1,3 +1,4 @@
+import 'package:digifloc_mobile_service/config/appInfo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -78,7 +79,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Column(
+                      //APP VERSION
                       children: [
+                        Text(
+                        'v${AppInfo.getAppVersion}',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                          fontSize: 15,
+                          color: Colors.black,
+                        ),
+                      ),
+
                         // DigiFloc title
                         const Text(
                           'DigiFloc',
@@ -155,4 +166,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       ),
     );
   }
+}
+
+class AppVersion {
+  final String _appVersion = AppInfo.getAppVersion;
+
+  String get appVersion => _appVersion;
 }

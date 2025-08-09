@@ -50,7 +50,7 @@ class LoginLogic {
 
     final router = GlobalVar.router;
     if (router != null) {
-      router.go("/home-page");
+      router.go("/pond-list-page");
     }
   }
 

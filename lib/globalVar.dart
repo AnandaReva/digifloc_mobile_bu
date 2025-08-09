@@ -31,12 +31,14 @@ class GlobalVar {
   // !!!NOTE: Semua warna-warna, ukuran font dll taruh disini , statc saja tidak perlu setter geter
   //====================== UI CONST ========================//
 
+  
+
   // --- WARNA UTAMA ---
-  static const Color primaryColor = Color(0xFF00C6CD); // Cyan
-  static const Color secondaryColor = Color(0xFF34A853); // Hijau Google
+  static const Color primaryColor = Color(0xFF33A6E2); // Biru Google
+  static const Color secondaryColor = Color(0xFF007CB5); // Biru tua
   static const Color dangerColor = Color(0xFFEA4335); // Merah Google
   static const Color warningColor = Color(0xFFFBBC05); // Kuning Google
-  static const Color backgroundColor = Color(0xFFF5F5F5); // Abu-abu terang
+  static const Color backgroundColor = Color(0xFFFFFFFF);
   static const Color textPrimary = Color(0xFF202124); // Hitam gelap
   static const Color textSecondary = Color(0xFF5F6368); // Abu teks
 
@@ -46,6 +48,8 @@ class GlobalVar {
   static const double fontSizeMedium = 16.0;
   static const double fontSizeLarge = 20.0;
   static const double fontSizeTitle = 24.0;
+
+  // --- FONT TY
 
   // --- PADDING & MARGIN ---
   static const double paddingSmall = 8.0;
@@ -57,6 +61,8 @@ class GlobalVar {
   static const double radiusSmall = 6.0;
   static const double radiusRegular = 10.0;
   static const double radiusLarge = 16.0;
+
+  static var appVersion;
 
   static void clearGlobalVar() {
     // _router = null;

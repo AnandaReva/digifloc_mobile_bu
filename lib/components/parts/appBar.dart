@@ -42,40 +42,35 @@ class _AppBarUIState extends State<AppBarUI> {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      backgroundColor: Colors.blue,
+      backgroundColor: GlobalVar.primaryColor,
       automaticallyImplyLeading: false,
-      title: SizedBox(
-        width: double.infinity,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // Center version
-            Text(
-              'v${logic.appVersion}',
-              style: const TextStyle(
-                fontSize: 15,
-                color: Colors.white70,
-              ),
-            ),
-            // Left name
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                fullName,
+      // leading: const LogoutUI(),
+      title: Row(
+        children: [
+          const LogoutUI(),
+          const SizedBox(width: 16), // Atur jarak ini
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "Halo, $fullName",
                 style: const TextStyle(
                   fontSize: 18,
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-            ),
-          ],
-        ),
+              Text(
+                'v${logic.appVersion}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.white70,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
-      actions: const [
-        LogoutUI(),
-        SizedBox(width: 12),
-      ],
     );
   }
 }

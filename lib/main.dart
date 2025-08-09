@@ -6,7 +6,7 @@ import 'package:digifloc_mobile_service/components/pond/pondListPage.dart';
 import 'package:flutter/services.dart';
 import 'package:digifloc_mobile_service/components/auth/login.dart';
 import 'package:digifloc_mobile_service/components/auth/verifyResetPassword.dart';
-import 'package:digifloc_mobile_service/components/dashboard/homePage.dart';
+// import 'package:digifloc_mobile_service/components/dashboard/homePage.dart';
 import 'package:digifloc_mobile_service/components/auth/resetPassword.dart';
 import 'package:digifloc_mobile_service/components/onboarding/welcomeScreen.dart';
 
@@ -55,14 +55,14 @@ Future<void> main() async {
 
   // Router init
   final router = GoRouter(
-    initialLocation: isAuthenticated ? '/dashboard' : '/welcome',
+    initialLocation: isAuthenticated ? '/pond-list-page' : '/welcome',
     routes: [
       GoRoute(
         path: '/welcome',
         builder: (context, state) => const WelcomeScreen(),
       ),
       GoRoute(path: '/login', builder: (context, state) => LoginScreenUI()),
-      GoRoute(path: '/dashboard', builder: (context, state) => HomePageUI()),
+      // GoRoute(path: '/dashboard', builder: (context, state) => HomePageUI()),
       GoRoute(
         path: '/reset-password',
         builder: (context, state) => ResetPasswordScreenUI(),
@@ -71,7 +71,7 @@ Future<void> main() async {
         path: '/reset-password-verify',
         builder: (context, state) => VerifyResetPasswordUI(),
       ),
-      GoRoute(path: '/home-page', builder: (context, state) => HomePageUI()),
+      // GoRoute(path: '/home-page', builder: (context, state) => HomePageUI()),
       GoRoute(
         path: '/pond-list-page',
         builder: (context, state) => PondListPageui(),

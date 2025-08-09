@@ -1,6 +1,7 @@
 // lib/components/auth/login.dart
 
 
+import "package:digifloc_mobile_service/config/appInfo.dart";
 import "package:digifloc_mobile_service/globalVar.dart";
 import "package:digifloc_mobile_service/logger/logger.dart";
 import "package:digifloc_mobile_service/business/auth/loginLogic.dart";
@@ -339,4 +340,10 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
       ),
     );
   }
+}
+
+class AppVersion {
+  final String _appVersion = AppInfo.getAppVersion;
+
+  String get appVersion => _appVersion;
 }
