@@ -86,7 +86,7 @@ class PondListPageUIContent extends StatelessWidget {
                   // ),
                   DropdownMenuItem(
                     value: 'name',
-                    child: Text('Nama', style: TextStyle(color: Colors.black)),
+                    child: Text('Nama', style: TextStyle(fontSize: 15, color: Colors.black)),
                   ),
                 ],
                 onChanged: (val) => _logic.updateOrderBy(val ?? 'tstamo'),
@@ -201,9 +201,16 @@ class PondListPageUIContent extends StatelessWidget {
               child: TextFormField(
                 initialValue: _logic.filter,
                 decoration: InputDecoration(
-                  // labelText: 'Search',
-                  hintText: 'Search...',
-                  border: const OutlineInputBorder(),
+                  // labelText: 'Search', 
+                  hintText: 'Cari kolam',
+                  
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                    borderSide: const BorderSide(
+                      color: Colors.green,
+                      width: 5.0,
+                    ),
+                  ),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 10,
@@ -284,7 +291,7 @@ class PondListPageUIContent extends StatelessWidget {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: isActive ? Colors.cyan : Colors.grey,
+                                  color: isActive ? GlobalVar.primaryColor : GlobalVar.nonActiveColor,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
@@ -308,7 +315,7 @@ class PondListPageUIContent extends StatelessWidget {
                                 children: [
                                   Icon(
                                     Icons.set_meal,
-                                    color: isActive ? Colors.red : Colors.grey,
+                                    color: isActive ? GlobalVar.dangerColor : Colors.grey,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(

@@ -41,6 +41,7 @@ class GlobalVar {
   static const Color backgroundColor = Color(0xFFFFFFFF);
   static const Color textPrimary = Color(0xFF202124); // Hitam gelap
   static const Color textSecondary = Color(0xFF5F6368); // Abu teks
+  static const Color nonActiveColor = Color.fromRGBO(158, 158, 158, 1); // Abu teks lebih terang
 
   // --- UKURAN FONT ---
   static const double fontSizeSmall = 12.0;
@@ -61,6 +62,12 @@ class GlobalVar {
   static const double radiusSmall = 6.0;
   static const double radiusRegular = 10.0;
   static const double radiusLarge = 16.0;
+
+  // --- sensor limit ---
+  static const int phUpperLimit = 14;
+  static const int phLowerLimit = 0;
+  static const int temperatureUpperLimit = 10;
+  static const int temperatureLowerLimit = -10;
 
   static var appVersion;
 

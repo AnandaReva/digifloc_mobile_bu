@@ -156,7 +156,7 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: const BorderSide(
-                            color: Color(0xFF00C6CD),
+                            color: GlobalVar.primaryColor,
                             width: 2,
                           ),
                         ),
@@ -218,8 +218,8 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF00C6CD),
+                          borderSide: BorderSide(
+                            color: GlobarVar.primaryColor,
                             width: 2,
                           ),
                         ),
@@ -340,6 +340,14 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
       ),
     );
   }
+}
+
+class GlobarVar {
+  static const Color primaryColor = GlobalVar.primaryColor;
+  static const Color textPrimary = GlobalVar.textPrimary;
+  static const double fontSizeLarge = GlobalVar.fontSizeLarge;
+
+  // Add other static variables as needed
 }
 
 class AppVersion {

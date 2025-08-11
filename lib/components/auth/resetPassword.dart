@@ -1,3 +1,4 @@
+import "package:digifloc_mobile_service/components/auth/login.dart";
 import "package:digifloc_mobile_service/globalVar.dart";
 import "package:digifloc_mobile_service/logger/logger.dart";
 import "package:digifloc_mobile_service/business/auth/resetPasswordLogic.dart";
@@ -163,7 +164,7 @@ class _ResetPasswordScreenUIState extends State<ResetPasswordScreenUI> {
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: const BorderSide(
-                            color: Color(0xFF00C6CD),
+                            color: GlobarVar.primaryColor,
                             width: 2,
                           ),
                         ),
