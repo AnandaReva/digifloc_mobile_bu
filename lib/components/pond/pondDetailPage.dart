@@ -2,7 +2,8 @@ import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:digifloc_mobile_service/utils/requestHelper.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart'; // Tambahkan ini
+import 'package:intl/intl.dart';
+import 'package:digifloc_mobile_service/components/parts/feedScheduleList.dart';
 import 'package:provider/provider.dart';
 
 // =================================================================
@@ -13,13 +14,19 @@ class PondDetailPage extends StatelessWidget {
   PondDetailPage({super.key, required this.pondId});
 
   @override
-
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => PondDetailPageLogic()..init(pondId),
       builder: (context, child) {
-        final logic = Provider.of<PondDetailPageLogic>(context, listen: false);
-        final pondName = logic.pondData?['name'] ?? 'Detail Kolam';
+        final logic = Provider.of<PondDetailPageLogic>(context);
+
+        if (logic.isInitLoading) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        final pondName = logic.pondDetailData?['name'] ?? "-";
 
         return Scaffold(
           appBar: AppBar(
@@ -31,16 +38,11 @@ class PondDetailPage extends StatelessWidget {
               onPressed: () => logic._toPondListPage(),
             ),
             actions: [
-              IconButton(
-                icon: const Icon(Icons.more_vert),
-                onPressed: () {
-                  // TODO: Implement more options logic
-                },
-              ),
+              IconButton(icon: const Icon(Icons.more_vert), onPressed: () {}),
             ],
           ),
-          body: Padding(
-            padding: const EdgeInsets.all(16),
+          body: const Padding(
+            padding: EdgeInsets.all(16),
             child: PondDetailPageUI(),
           ),
           backgroundColor: Colors.grey[200],
@@ -58,14 +60,13 @@ class PondDetailPageUI extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logic = Provider.of<PondDetailPageLogic>(context);
-    final pond = logic.pondData;
+    final logic = Provider.of<PondDetailPageLogic>(context, listen: true);
 
-    if (logic.isFetchingDetailPond) {
+    if (logic.isInitLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (pond == null) {
+    if (logic.pondDetailData == null) {
       return const Center(child: Text("Data tidak tersedia"));
     }
 
@@ -73,13 +74,13 @@ class PondDetailPageUI extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _DigiFeedCard(pond: pond),
+          _DigiFeedCard(pond: logic.pondDetailData!),
           const SizedBox(height: 16),
-          _ScheduleCard(pond: pond),
+          ScheduleListUI(),
           const SizedBox(height: 16),
-          _SensorActivityCard(pond: pond),
+          _SensorActivityCard(pond: logic.pondDetailData!),
           const SizedBox(height: 16),
-          _CultivationCycleCard(pond: pond),
+          _CultivationCycleCard(pond: logic.pondDetailData!),
           const SizedBox(height: 16),
           _FeedSettingsCard(),
         ],
@@ -93,7 +94,11 @@ class PondDetailPageUI extends StatelessWidget {
 // =================================================================
 
 // --- Card Helper ---
-Widget _buildCard({required String title, String? subtitle, required Widget child}) {
+Widget _buildCard({
+  required String title,
+  String? subtitle,
+  required Widget child,
+}) {
   return Card(
     elevation: 2,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -102,7 +107,10 @@ Widget _buildCard({required String title, String? subtitle, required Widget chil
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(
+            title,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
           if (subtitle != null) ...[
             const SizedBox(height: 4),
             Text(subtitle, style: TextStyle(color: Colors.grey[600])),
@@ -122,9 +130,27 @@ class _DigiFeedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final feedData = pond['feed'];
-    final currentWeight = feedData?['current_weight'];
-    final status = feedData?['status'] ?? 'normal';
+    final logic = Provider.of<PondDetailPageLogic>(context);
+
+    // Kalau masih init loading, tampilkan spinner
+    if (logic.isInitLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    // Kalau data feed belum ada juga, tampilkan placeholder
+    if (logic.feedDetailData == null) {
+      return _buildCard(
+        title: 'DigiFeed',
+        child: const Center(child: Text('Data feed belum tersedia')),
+      );
+    }
+
+    final currentFeedWeight =
+        logic.feedDetailData!['current_feed_weight'] ?? '-';
+    final feedCapacity = logic.feedDetailData!['feed_capacity'] ?? '-';
+    final feedDispenseWeight =
+        logic.feedDetailData!['feed_dispense_weight'] ?? '-';
+    final status = logic.feedDetailData!['status'] ?? '1';
     final isWarning = status == 'warning';
 
     return _buildCard(
@@ -132,29 +158,63 @@ class _DigiFeedCard extends StatelessWidget {
       child: Column(
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
                 Icons.feed_outlined,
                 color: isWarning ? Colors.red : GlobalVar.primaryColor,
-                size: 40,
+                size: 36,
               ),
-              const SizedBox(width: 16),
-              const Text('Estimasi Sisa Pakan', style: TextStyle(fontSize: 16)),
-              const Spacer(),
-              Text(
-                '${currentWeight?.toString() ?? '-'} kg',
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Estimasi Sisa Pakan
+                    Text(
+                      'Estimasi Sisa Pakan',
+                      style: const TextStyle(fontSize: 14),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '$currentFeedWeight kg',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    // Kapasitas Pakan
+                    Text(
+                      'Kapasitas Pakan',
+                      style: const TextStyle(fontSize: 14),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '$feedCapacity kg',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
           const SizedBox(height: 16),
           ElevatedButton(
-            onPressed: () { /* TODO: Implementasi Berikan Pakan */ },
+            onPressed: () {
+              /* TODO: Implementasi Berikan Pakan */
+            },
             style: ElevatedButton.styleFrom(
               backgroundColor: GlobalVar.primaryColor,
               foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 48),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             child: const Text('Berikan Pakan Sekarang'),
           ),
@@ -165,7 +225,7 @@ class _DigiFeedCard extends StatelessWidget {
 }
 
 // --- Schedule Card ---
-class _ScheduleCard extends StatelessWidget {
+/* class _ScheduleCard extends StatelessWidget {
   final Map<String, dynamic> pond;
   const _ScheduleCard({required this.pond});
 
@@ -185,18 +245,24 @@ class _ScheduleCard extends StatelessWidget {
             children: [
               Switch(
                 value: isActive,
-                onChanged: (val) { /* TODO: Implementasi toggle jadwal */ },
+                onChanged: (val) {
+                  /* TODO: Implementasi toggle jadwal */
+                },
                 activeColor: GlobalVar.primaryColor,
               ),
             ],
           ),
           ElevatedButton(
-            onPressed: () { /* TODO: Implementasi Tambah Jadwal */ },
+            onPressed: () {
+              /* TODO: Implementasi Tambah Jadwal */
+            },
             style: ElevatedButton.styleFrom(
               backgroundColor: GlobalVar.primaryColor,
               foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 48),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             child: const Text('Tambah Jadwal Pakan'),
           ),
@@ -225,21 +291,29 @@ class _ScheduleCard extends StatelessWidget {
           ],
         ),
         // Spacer row
-        const TableRow(children: [SizedBox(height: 8), SizedBox(), SizedBox(), SizedBox()]),
+        const TableRow(
+          children: [SizedBox(height: 8), SizedBox(), SizedBox(), SizedBox()],
+        ),
         ...schedules.map((schedule) {
           return TableRow(
             children: [
               Text(schedule['time'] ?? '-'),
               Text('${schedule['weight'] ?? 0} kg'),
-              IconButton(onPressed: () {}, icon: const Icon(Icons.edit, size: 20)),
-              IconButton(onPressed: () {}, icon: const Icon(Icons.delete, size: 20)),
+              IconButton(
+                onPressed: () {},
+                icon: const Icon(Icons.edit, size: 20),
+              ),
+              IconButton(
+                onPressed: () {},
+                icon: const Icon(Icons.delete, size: 20),
+              ),
             ],
           );
         }).toList(),
       ],
     );
   }
-}
+} */
 
 // --- Sensor Activity Card ---
 class _SensorActivityCard extends StatelessWidget {
@@ -318,11 +392,23 @@ class _SensorInfo extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(value, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               if (unit.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 4.0),
-                  child: Text(unit, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  child: Text(
+                    unit,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -347,12 +433,16 @@ class _CultivationCycleCard extends StatelessWidget {
         title: 'Siklus Budidaya',
         subtitle: 'Siklus belum dibuat',
         child: ElevatedButton(
-          onPressed: () { /* TODO: Implementasi Mulai Siklus */ },
+          onPressed: () {
+            /* TODO: Implementasi Mulai Siklus */
+          },
           style: ElevatedButton.styleFrom(
             backgroundColor: GlobalVar.primaryColor,
             foregroundColor: Colors.white,
             minimumSize: const Size(double.infinity, 48),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
           ),
           child: const Text('Mulai Siklus'),
         ),
@@ -385,12 +475,16 @@ class _CultivationCycleCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           ElevatedButton(
-            onPressed: () { /* TODO: Implementasi Hentikan Siklus */ },
+            onPressed: () {
+              /* TODO: Implementasi Hentikan Siklus */
+            },
             style: ElevatedButton.styleFrom(
               backgroundColor: GlobalVar.primaryColor,
               foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 48),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             child: const Text('Hentikan Siklus'),
           ),
@@ -405,14 +499,23 @@ class _CycleDateInfo extends StatelessWidget {
   final String date;
   final bool alignRight;
 
-  const _CycleDateInfo({required this.label, required this.date, this.alignRight = false});
+  const _CycleDateInfo({
+    required this.label,
+    required this.date,
+    this.alignRight = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: alignRight ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      crossAxisAlignment: alignRight
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
         Text(date, style: TextStyle(color: Colors.grey[600])),
       ],
     );
@@ -452,12 +555,18 @@ class _FeedSettingsCard extends StatelessWidget {
   }
 }
 
+/* LOGGGGGGGG NYA JANGAN DIHAPUSS!!!!!!!!!
+ */
+
 // =================================================================
 // LOGIC LAYER (State Management)
 // =================================================================
+
 class PondDetailPageLogic extends ChangeNotifier {
-  Map<String, dynamic>? pondData;
-  bool isFetchingDetailPond = false;
+  Map<String, dynamic>? pondDetailData;
+  Map<String, dynamic>? feedDetailData;
+
+  bool isInitLoading = false;
 
   void _toPondListPage() {
     final router = GlobalVar.router;
@@ -467,15 +576,18 @@ class PondDetailPageLogic extends ChangeNotifier {
   }
 
   void init(int pondId) async {
-    await _getPondDetail(pondId);
-  }
+    if (pondId <= 0) return;
 
-  Future<bool> _getPondDetail(int pondIdParam) async {
-    if (pondIdParam <= 0) return false;
-
-    isFetchingDetailPond = true;
+    isInitLoading = true;
     notifyListeners();
 
+    await Future.wait([_getPondDetail(pondId), _getFeedDetail(pondId)]);
+
+    isInitLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> _getPondDetail(int pondIdParam) async {
     try {
       final params = {"pond_id": pondIdParam};
       final response = await RequestHelper.mainProcess(
@@ -486,20 +598,40 @@ class PondDetailPageLogic extends ChangeNotifier {
       final errorCode = response['error_code'];
       final payload = response['payload'];
 
-      if (payload == null || payload["status"] != "success" || errorCode != "000000") {
+      if (payload != null &&
+          payload["status"] == "success" &&
+          errorCode == "000000") {
+        pondDetailData = Map<String, dynamic>.from(payload['pond_detail']);
+        Logger.debug("_getPondDetail - pondDetailData: ", pondDetailData);
+      } else {
         Logger.debug("_getPondDetail", "Error: ${response['error_message']}");
-        return false;
       }
-
-      pondData = Map<String, dynamic>.from(payload['pond_detail']);
-      notifyListeners();
-      return true;
     } catch (e) {
-      Logger.debug("PondDetailPageLogic - _getPondDetail", "Exception: $e");
-      return false;
-    } finally {
-      isFetchingDetailPond = false;
-      notifyListeners();
+      Logger.debug("_getPondDetail", "Exception: $e");
+    }
+  }
+
+  Future<void> _getFeedDetail(int pondIdParam) async {
+    try {
+      final params = {"pond_id": pondIdParam};
+      final response = await RequestHelper.mainProcess(
+        processName: "get_feed_detail",
+        params: params,
+      );
+
+      final errorCode = response['error_code'];
+      final payload = response['payload'];
+
+      if (payload != null &&
+          payload["status"] == "success" &&
+          errorCode == "000000") {
+        feedDetailData = Map<String, dynamic>.from(payload['feed_detail']);
+        Logger.debug("_getFeedDetail - feedDetailData: ", feedDetailData);
+      } else {
+        Logger.debug("_getFeedDetail", "Error: ${response['error_message']}");
+      }
+    } catch (e) {
+      Logger.debug("_getFeedDetail", "Exception: $e");
     }
   }
 }
@@ -510,38 +642,24 @@ process: get_pond_detail
 params: { "pond_id" : 12 }
 
 //response
-payload: {
-  "error_code": "000000",
-  "error_message": "",
-  "payload": {
+ "payload": {
     "status": "success",
     "pond_detail": {
-      "id": 1234,
-      "name": "Kolam Lele Timur",
+      "id": 123,
+      "name": "Kolam Lele Pak Budi",
       "status": 1,
-      "feed": {
-        "current_weight": 7.0,
-        "status": "normal"
-      },
-      "schedule": {
-        "is_active": true,
-        "details": [
-          {"id": 1, "time": "06:00", "weight": 3.0},
-          {"id": 2, "time": "12:00", "weight": 3.0},
-          {"id": 3, "time": "18:00", "weight": 0.0}
-        ]
-      },
-      "data": {
-        "temperature": 28.0,
-        "ph": 7.2,
-        "temperature_status": "normal",
-        "ph_status": "normal"
-      },
-      "cycle": {
-        "start_date": "2025-02-01T00:00:00Z",
-        "now_date": "2025-03-29T00:00:00Z"
-      }
+      "address": "Jl. Ikan Hias No. 7",
+      "last_timestamp": 1723260000,
+      "data": "{\"type\": \"lele\", \"volume\": 5000}",
+      "province": "Jawa Barat",
+      "city": "Bandung",
+      "feed_id": 45,
+      "feed_capacity": 200.5,
+      "feed_current_weight": 150.3,
+      "feed_dispense_weight": 5.0,
+      "schedule_id": 78,
+      "schedule_count": 3,
+      "scheduled_feed_weight": 15.0
     }
   }
-}
 */
