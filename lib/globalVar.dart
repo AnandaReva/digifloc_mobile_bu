@@ -63,13 +63,16 @@ class GlobalVar {
   static const double radiusRegular = 10.0;
   static const double radiusLarge = 16.0;
 
-  // --- sensor limit ---
-  static const int phUpperLimit = 14;
-  static const int phLowerLimit = 0;
-  static const int temperatureUpperLimit = 10;
-  static const int temperatureLowerLimit = -10;
+  // --- sensor limit for warning ---
+  static const double phUpperLimit = 8.5;
+  static const double phLowerLimit = 6.5;
+  static const double temperatureUpperLimit = 36.0;
+  static const double temperatureLowerLimit = 26.0;
+  static const double feedCapacityLowerLimit = 2.0;
 
   static var appVersion;
+
+
 
   static void clearGlobalVar() {
     // _router = null;

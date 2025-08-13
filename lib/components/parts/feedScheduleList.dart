@@ -21,11 +21,12 @@ class ScheduleListUI extends StatelessWidget {
       create: (_) => FeedListLogic()..init(),
       child: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.blue.shade50, Colors.green.shade50],
-          ),
+          // gradient: LinearGradient(
+          //   begin: Alignment.topCenter,
+          //   end: Alignment.bottomCenter,
+          //   colors: [Colors.blue.shade50, Colors.green.shade50],
+          // ),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(12),
         ),
         child: const Padding(

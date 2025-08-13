@@ -352,9 +352,11 @@ class PondListPageUIContent extends StatelessWidget {
                                 children: [
                                   Icon(
                                     Icons.set_meal,
-                                    color: isActive
-                                        ? GlobalVar.dangerColor
-                                        : Colors.grey,
+                                  color: !isActive
+                                      ? GlobalVar.nonActiveColor
+                                      : feedWeight < GlobalVar.feedCapacityLowerLimit
+                                          ? GlobalVar.dangerColor
+                                          : GlobalVar.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -372,7 +374,12 @@ class PondListPageUIContent extends StatelessWidget {
                                 children: [
                                   Icon(
                                     Icons.thermostat,
-                                    color: isActive ? Colors.cyan : Colors.grey,
+                                    color: !isActive
+                                      ? GlobalVar.nonActiveColor
+                                      : temperature < GlobalVar.temperatureLowerLimit ||
+                                          temperature > GlobalVar.temperatureUpperLimit
+                                          ? GlobalVar.dangerColor
+                                          : GlobalVar.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -389,8 +396,13 @@ class PondListPageUIContent extends StatelessWidget {
                               Column(
                                 children: [
                                   Icon(
-                                    Icons.water_drop,
-                                    color: isActive ? Colors.red : Colors.grey,
+                                    Icons.water_drop_outlined,
+                                    color: !isActive
+                                      ? GlobalVar.nonActiveColor
+                                      : ph < GlobalVar.phLowerLimit ||
+                                          ph > GlobalVar.phUpperLimit
+                                          ? GlobalVar.dangerColor
+                                          : GlobalVar.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(

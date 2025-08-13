@@ -1,3 +1,4 @@
+import 'package:digifloc_mobile_service/components/parts/digiFeedInfo.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:digifloc_mobile_service/utils/requestHelper.dart';
@@ -32,14 +33,17 @@ class PondDetailPage extends StatelessWidget {
           appBar: AppBar(
             backgroundColor: GlobalVar.primaryColor,
             foregroundColor: Colors.white,
-            title: Text(pondName),
+            
+            title: Text(pondName, style: const TextStyle(fontWeight: FontWeight.w600)),
+            centerTitle: true,
             leading: IconButton(
               icon: const Icon(Icons.arrow_back),
               onPressed: () => logic._toPondListPage(),
             ),
-            actions: [
-              IconButton(icon: const Icon(Icons.more_vert), onPressed: () {}),
-            ],
+            // Icon opsi
+            // actions: [
+            //   IconButton(icon: const Icon(Icons.more_vert), onPressed: () {}),
+            // ],
           ),
           body: const Padding(
             padding: EdgeInsets.all(16),
@@ -51,6 +55,7 @@ class PondDetailPage extends StatelessWidget {
     );
   }
 }
+
 
 // =================================================================
 // UI LAYER (Tampilan)
@@ -74,7 +79,11 @@ class PondDetailPageUI extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _DigiFeedCard(pond: logic.pondDetailData!),
+          DigiFeedInfo(
+            isInitLoading: logic.isInitLoading,
+            feedDetailData: logic.feedDetailData,
+            onGiveFeedNowPressed: () => logic._giveFeedNow(),
+          ),
           const SizedBox(height: 16),
           ScheduleListUI(),
           const SizedBox(height: 16),
@@ -109,7 +118,7 @@ Widget _buildCard({
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 4),
@@ -121,107 +130,6 @@ Widget _buildCard({
       ),
     ),
   );
-}
-
-// --- DigiFeed Card ---
-class _DigiFeedCard extends StatelessWidget {
-  final Map<String, dynamic> pond;
-  const _DigiFeedCard({required this.pond});
-
-  @override
-  Widget build(BuildContext context) {
-    final logic = Provider.of<PondDetailPageLogic>(context);
-
-    // Kalau masih init loading, tampilkan spinner
-    if (logic.isInitLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    // Kalau data feed belum ada juga, tampilkan placeholder
-    if (logic.feedDetailData == null) {
-      return _buildCard(
-        title: 'DigiFeed',
-        child: const Center(child: Text('Data feed belum tersedia')),
-      );
-    }
-
-    final currentFeedWeight =
-        logic.feedDetailData!['current_feed_weight'] ?? '-';
-    final feedCapacity = logic.feedDetailData!['feed_capacity'] ?? '-';
-    final feedDispenseWeight =
-        logic.feedDetailData!['feed_dispense_weight'] ?? '-';
-    final status = logic.feedDetailData!['status'] ?? '1';
-    final isWarning = status == 'warning';
-
-    return _buildCard(
-      title: 'DigiFeed',
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.feed_outlined,
-                color: isWarning ? Colors.red : GlobalVar.primaryColor,
-                size: 36,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Estimasi Sisa Pakan
-                    Text(
-                      'Estimasi Sisa Pakan',
-                      style: const TextStyle(fontSize: 14),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      '$currentFeedWeight kg',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Kapasitas Pakan
-                    Text(
-                      'Kapasitas Pakan',
-                      style: const TextStyle(fontSize: 14),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      '$feedCapacity kg',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: () {
-              /* TODO: Implementasi Berikan Pakan */
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: GlobalVar.primaryColor,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(double.infinity, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: const Text('Berikan Pakan Sekarang'),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 // --- Schedule Card ---
@@ -573,6 +481,11 @@ class PondDetailPageLogic extends ChangeNotifier {
     if (router != null) {
       router.go("/pond-list-page");
     }
+  }
+
+  void _giveFeedNow() {
+    Logger.debug("PondDetailPageLogic: _giveFeedNow() called.");
+    // TODO: Tambahkan logika untuk memberikan pakan
   }
 
   void init(int pondId) async {
