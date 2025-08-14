@@ -8,7 +8,7 @@ class AppInfo {
 
   const AppInfo._internal()
       : _appName = "DigiFloc",
-        _appVersion = "0.4.0"; // release,feature,commit
+        _appVersion = "0.5.0"; // release,feature,commit
 
 /*      feature list :
         1 Auth
@@ -25,7 +25,8 @@ class AppInfo {
 
         3.  Schedule
           - Schedule list @hunter killer
-          - 
+          - delete schedule @somad
+          - add schedule @miwk
 
 
 */
