@@ -6,7 +6,7 @@ import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/utils/sharedfPreference.dart';
 
 class AppBarUI extends StatefulWidget implements PreferredSizeWidget {
-  const AppBarUI({Key? key}) : super(key: key);
+  const AppBarUI({super.key});
 
   @override
   _AppBarUIState createState() => _AppBarUIState();

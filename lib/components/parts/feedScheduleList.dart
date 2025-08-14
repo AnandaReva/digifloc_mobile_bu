@@ -43,7 +43,7 @@ class ScheduleListUIContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final _logic = Provider.of<FeedListLogic>(context);
+    final logic = Provider.of<FeedListLogic>(context);
     final theme = Theme.of(context);
 
     return Column(
@@ -62,7 +62,7 @@ class ScheduleListUIContent extends StatelessWidget {
             ),
             IconButton(
               icon: Icon(Icons.add, color: theme.primaryColor),
-              onPressed: _logic._addScheduleData,
+              onPressed: logic._addScheduleData,
               tooltip: 'Tambah jadwal',
             ),
           ],
@@ -75,7 +75,7 @@ class ScheduleListUIContent extends StatelessWidget {
             Expanded(
               flex: 3,
               child: DropdownButtonFormField<String>(
-                value: _logic.orderBy,
+                value: logic.orderBy,
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: Colors.white,
@@ -116,16 +116,16 @@ class ScheduleListUIContent extends StatelessWidget {
                     ),
                   ),
                 ],
-                onChanged: (val) => _logic.updateOrderBy(val ?? 'schedule'),
+                onChanged: (val) => logic.updateOrderBy(val ?? 'schedule'),
               ),
             ),
             const SizedBox(width: 8),
             IconButton(
-              onPressed: () => _logic.updateSortType(
-                _logic.sortType == 'asc' ? 'desc' : 'asc',
+              onPressed: () => logic.updateSortType(
+                logic.sortType == 'asc' ? 'desc' : 'asc',
               ),
               icon: Icon(
-                _logic.sortType == 'asc'
+                logic.sortType == 'asc'
                     ? Icons.arrow_upward
                     : Icons.arrow_downward,
                 color: theme.primaryColor,
@@ -139,7 +139,7 @@ class ScheduleListUIContent extends StatelessWidget {
                 padding: const EdgeInsets.all(12),
               ),
 
-              tooltip: 'Urutan: ${_logic.sortType == 'asc' ? 'Naik' : 'Turun'}',
+              tooltip: 'Urutan: ${logic.sortType == 'asc' ? 'Naik' : 'Turun'}',
             ),
 
             /*   IconButton(
@@ -157,13 +157,13 @@ class ScheduleListUIContent extends StatelessWidget {
           children: [
             Chip(
               label: Text(
-                'Jumlah data: ${_logic.schedules.length} / ${_logic.totalData}',
+                'Jumlah data: ${logic.schedules.length} / ${logic.totalData}',
                 style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
               ),
               backgroundColor: theme.primaryColor,
             ),
             Text(
-              'Halaman ${_logic.currentPage}/${_logic.totalPages}',
+              'Halaman ${logic.currentPage}/${logic.totalPages}',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: Colors.grey.shade600,
               ),
@@ -179,14 +179,14 @@ class ScheduleListUIContent extends StatelessWidget {
           ),
           child: NotificationListener<ScrollNotification>(
             onNotification: (scrollInfo) {
-              if (!_logic.isFetchingSchedules &&
+              if (!logic.isFetchingSchedules &&
                   scrollInfo.metrics.pixels >=
                       scrollInfo.metrics.maxScrollExtent - 200) {
-                _logic.loadMoreschedules();
+                logic.loadMoreschedules();
               }
               return false;
             },
-            child: _logic.schedules.isEmpty && !_logic.isFetchingSchedules
+            child: logic.schedules.isEmpty && !logic.isFetchingSchedules
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -210,17 +210,17 @@ class ScheduleListUIContent extends StatelessWidget {
                     shrinkWrap: true,
                     physics: const AlwaysScrollableScrollPhysics(),
                     itemCount:
-                        _logic.schedules.length +
-                        (_logic.isFetchingSchedules ? 1 : 0),
+                        logic.schedules.length +
+                        (logic.isFetchingSchedules ? 1 : 0),
                     itemBuilder: (context, index) {
-                      if (index >= _logic.schedules.length) {
+                      if (index >= logic.schedules.length) {
                         return const Padding(
                           padding: EdgeInsets.all(16),
                           child: Center(child: CircularProgressIndicator()),
                         );
                       }
 
-                      final schedule = _logic.schedules[index];
+                      final schedule = logic.schedules[index];
                       final scheduleTime = schedule['schedule'] ?? 0;
                       final scheduleFeedWeight =
                           schedule['schedule_feed_weight'] ?? 0;
@@ -295,8 +295,8 @@ class ScheduleListUIContent extends StatelessWidget {
                                             ),
                                             tooltip: 'Hapus jadwal',
                                             onPressed: () {
-                                              _logic._deleteScheduleData(
-                                                schedule["id"],
+                                              logic._deleteScheduleData(
+                                                schedule["id"],context
                                               ); // sesuaikan ID
                                             },
                                           ),
@@ -524,7 +524,69 @@ class FeedListLogic extends ChangeNotifier {
 
   Future<void> _addScheduleData() async {}
 
-  Future<void> _deleteScheduleData(int scheduleIdParam) async {
-    Logger.debug("deleteScheduleData - scheduleIdParam: ", scheduleIdParam);
+  Future<void> _deleteScheduleData(int scheduleId, BuildContext context) async {
+    // Logger.debug("deleteScheduleData - scheduleIdParam: ", scheduleIdParam);
+    final bool? isConfirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Konfirmasi Hapus'),
+          content: const Text('Apakah Anda yakin ingin menghapus jadwal ini? Aksi ini tidak dapat dibatalkan.'),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Hapus'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (isConfirmed == null || !isConfirmed) {
+      Logger.debug("deleteScheduleData", "User cancelled delete operation.");
+      return;
+    }
+
+    try {
+      const String processName = 'delete_schedule_data';
+
+      final params = {
+        "schedule_id": scheduleId,
+        "pond_id": GlobalVar.currPondId,
+      };
+
+      Logger.debug("FeedListLogic - deleteScheduleData", "Sending params: $params");
+
+      final response = await RequestHelper.mainProcess(
+        processName: processName,
+        params: params,
+      );
+      
+      Logger.debug("FeedListLogic - deleteScheduleData", "Response: $response");
+
+      if (response['payload'] != null && response['payload']['status'] == "success") {
+        Logger.info("FeedListLogic - deleteScheduleData", "Schedule deleted successfully.");
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Jadwal berhasil dihapus.'), backgroundColor: Colors.green),
+        );
+        await _searchschedules();
+      } else {
+        Logger.error("FeedListLogic - deleteScheduleData", "Error: ${response['error_message'] ?? 'Unknown error'}");
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menghapus: ${response['error_message']}'), backgroundColor: Colors.red),
+        );
+      }
+    } catch (e) {
+      Logger.error("FeedListLogic - deleteScheduleData", "Exception: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Terjadi kesalahan: $e'), backgroundColor: Colors.red),
+      );
+    }
   }
+
 }

@@ -12,7 +12,7 @@ import 'package:provider/provider.dart';
 // =================================================================
 class PondDetailPage extends StatelessWidget {
   final int pondId;
-  PondDetailPage({super.key, required this.pondId});
+  const PondDetailPage({super.key, required this.pondId});
 
   @override
   Widget build(BuildContext context) {

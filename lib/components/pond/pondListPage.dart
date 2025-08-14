@@ -36,7 +36,7 @@ class PondListPageUIContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final _logic = Provider.of<PondListPageLogic>(context);
+    final logic = Provider.of<PondListPageLogic>(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,7 +46,7 @@ class PondListPageUIContent extends StatelessWidget {
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
-                value: _logic.orderBy,
+                value: logic.orderBy,
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: Colors.white,
@@ -80,13 +80,13 @@ class PondListPageUIContent extends StatelessWidget {
                     child: Text('Nama', style: TextStyle(fontSize: 12)),
                   ),
                 ],
-                onChanged: (val) => _logic.updateOrderBy(val ?? 'timestamp'),
+                onChanged: (val) => logic.updateOrderBy(val ?? 'timestamp'),
               ),
             ),
 
             Expanded(
               child: DropdownButtonFormField<String>(
-                value: _logic.status?.toString() ?? '',
+                value: logic.status?.toString() ?? '',
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: Colors.white,
@@ -120,9 +120,9 @@ class PondListPageUIContent extends StatelessWidget {
                 ],
                 onChanged: (val) {
                   if (val == null || val.isEmpty) {
-                    _logic.updateStatus(null);
+                    logic.updateStatus(null);
                   } else {
-                    _logic.updateStatus(int.parse(val));
+                    logic.updateStatus(int.parse(val));
                   }
                 },
               ),
@@ -215,16 +215,16 @@ class PondListPageUIContent extends StatelessWidget {
             //   ),
             // ),
             IconButton(
-              onPressed: () => _logic.updateSortType(
-                _logic.sortType == 'asc' ? 'desc' : 'asc',
+              onPressed: () => logic.updateSortType(
+                logic.sortType == 'asc' ? 'desc' : 'asc',
               ),
               icon: Icon(
-                _logic.sortType == 'asc'
+                logic.sortType == 'asc'
                     ? Icons.arrow_upward
                     : Icons.arrow_downward,
                 color: Colors.blueAccent,
               ),
-              tooltip: 'Urutan: ${_logic.sortType.toUpperCase()}',
+              tooltip: 'Urutan: ${logic.sortType.toUpperCase()}',
             ),
           ],
         ),
@@ -235,7 +235,7 @@ class PondListPageUIContent extends StatelessWidget {
           children: [
             Expanded(
               child: TextFormField(
-                initialValue: _logic.filter,
+                initialValue: logic.filter,
                 decoration: InputDecoration(
                   // labelText: 'Search',
                   hintText: 'Cari kolam',
@@ -253,7 +253,7 @@ class PondListPageUIContent extends StatelessWidget {
                   ),
                 ),
                 onChanged: (val) {
-                  if (val.length <= 30) _logic.updateFilter(val);
+                  if (val.length <= 30) logic.updateFilter(val);
                 },
               ),
             ),
@@ -263,27 +263,27 @@ class PondListPageUIContent extends StatelessWidget {
               icon: const Icon(Icons.search),
               tooltip: 'Cari kolam',
               onPressed: () {
-                _logic._searchPonds();
+                logic._searchPonds();
               },
             ),
           ],
         ),
         // =================== List ===================
-        Text("Total data: ${_logic.ponds.length}/ ${_logic.totalData}"),
+        Text("Total data: ${logic.ponds.length}/ ${logic.totalData}"),
         Expanded(
           child: NotificationListener<ScrollNotification>(
             onNotification: (scrollInfo) {
-              if (!_logic.isFetchingponds &&
+              if (!logic.isFetchingponds &&
                   scrollInfo.metrics.pixels ==
                       scrollInfo.metrics.maxScrollExtent) {
-                _logic.loadMorePonds();
+                logic.loadMorePonds();
               }
               return false;
             },
             child: ListView.builder(
-              itemCount: _logic.ponds.length,
+              itemCount: logic.ponds.length,
               itemBuilder: (context, index) {
-                final pond = _logic.ponds[index];
+                final pond = logic.ponds[index];
                 final isActive = pond['st'] == 1;
                 final feedWeight = pond['current_feed_weight'] ?? 0;
                 final temperature = pond['temperature'] ?? 0;
@@ -291,7 +291,7 @@ class PondListPageUIContent extends StatelessWidget {
 
                 return InkWell(
                   onTap: () {
-                    _logic._toPondDetailPage(pond["id"]);
+                    logic._toPondDetailPage(pond["id"]);
                   },
                   borderRadius: BorderRadius.circular(15),
                   child: Card(
