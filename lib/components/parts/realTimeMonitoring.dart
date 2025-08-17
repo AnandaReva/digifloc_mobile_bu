@@ -147,7 +147,7 @@ class _RealTImeMonitoringUIContentState
                             Text(
                               sensor["value"],
                               style: const TextStyle(
-                                fontSize: 28,
+                                fontSize: 14,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -157,7 +157,7 @@ class _RealTImeMonitoringUIContentState
                                 child: Text(
                                   sensor["unit"],
                                   style: const TextStyle(
-                                    fontSize: 16,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -282,15 +282,59 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
     }
   }
 
-  void _handleWsMessage(dynamic message) {
-    try {
-      final decoded = json.decode(message);
-      if (decoded["type"] == "sensor_data") {
+void _handleWsMessage(dynamic message) {
+  try {
+    final decoded = json.decode(message);
+
+    switch (decoded["type"]) {
+      case "sensor_data":
         currSensorData = decoded["payload"] ?? {};
         notifyListeners();
-      }
-    } catch (e) {
-      Logger.error("RealTimeMonitoringLogic", "Failed to parse message: $e");
+        break;
+
+      case "subscribe_response":
+        final status = decoded["payload"]?["status"];
+        if (status != "success") {
+          Logger.error(
+            "RealTimeMonitoringLogic",
+            "Failed to subscribe: ${decoded["payload"]?["desc"]}",
+          );
+          _disconnectWs();
+        }
+        break;
+
+      case "message":
+        final payload = decoded["payload"];
+        final dataStr = payload?["data"];
+        if (dataStr != null) {
+          final sensorJson = json.decode(dataStr); // decode string JSON
+          currSensorData = sensorJson;
+          notifyListeners();
+          Logger.debug("RealTimeMonitoringLogic", "Parsed sensor data: $currSensorData");
+        }
+        break;
+
+      default:
+        Logger.debug(
+          "RealTimeMonitoringLogic",
+          "Unhandled WS message type: ${decoded["type"]}",
+        );
+    }
+  } catch (e) {
+    Logger.error("RealTimeMonitoringLogic", "Failed to parse message: $e");
+  }
+}
+
+  void _disconnectWs() {
+    _isConnected = false;
+    notifyListeners();
+
+    if (_channel != null) {
+      _unsubscribe(GlobalVar.currPondId);
+      Future.delayed(const Duration(milliseconds: 300), () {
+        _channel?.sink.close();
+        _channel = null;
+      });
     }
   }
 
