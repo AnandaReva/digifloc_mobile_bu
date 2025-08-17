@@ -1,7 +1,6 @@
 // lib/globalVar.dart
-
-import 'dart:ui';
-
+import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class GlobalVar {
@@ -10,60 +9,68 @@ class GlobalVar {
   GlobalVar._internal();
 
   //====================== DATA INSTANCE ========================//
-  // !!NOTE: Data intance hanndle dengan hati2 gunakan setter getter
-
   static GoRouter? _router;
+  static WebSocket? _ws;
 
-  // Getter & Setter
-  static String _resetToken = "";
-  static String get resetToken => _resetToken;
+  //====================== POPUP GLOBAL VAR ========================//
+  static String? _status;
+  static String? _errorMessage;
+  static String? _errorCode;
+  static bool _visible = false;
 
-  static set resetToken(String value) => _resetToken = value;
+  static String? get status => _status;
+  static set status(String? value) => _status = value;
 
+  static String? get errorMessage => _errorMessage;
+  static set errorMessage(String? value) => _errorMessage = value;
+
+  static String? get errorCode => _errorCode;
+  static set errorCode(String? value) => _errorCode = value;
+
+  static bool get visible => _visible;
+  static set visible(bool value) => _visible = value;
+
+  //====================== ROUTER & WS ========================//
   static GoRouter? get router => _router;
   static set router(GoRouter? value) => _router = value;
 
+  static WebSocket? get ws => _ws;
+  static set ws(WebSocket? value) => _ws = value;
+
+  //====================== TOKEN & DATA ========================//
+  static String _resetToken = "";
+  static String get resetToken => _resetToken;
+  static set resetToken(String value) => _resetToken = value;
+
   static int _currPondId = 0;
   static int get currPondId => _currPondId;
-
   static set currPondId(int value) => _currPondId = value;
 
-  // !!!NOTE: Semua warna-warna, ukuran font dll taruh disini , statc saja tidak perlu setter geter
   //====================== UI CONST ========================//
-
-  
-
-  // --- WARNA UTAMA ---
-  static const Color primaryColor = Color(0xFF33A6E2); // Biru Google
-  static const Color secondaryColor = Color(0xFF007CB5); // Biru tua
-  static const Color dangerColor = Color(0xFFEA4335); // Merah Google
-  static const Color warningColor = Color(0xFFFBBC05); // Kuning Google
+  static const Color primaryColor = Color(0xFF33A6E2);
+  static const Color secondaryColor = Color(0xFF007CB5);
+  static const Color dangerColor = Color(0xFFEA4335);
+  static const Color warningColor = Color(0xFFFBBC05);
   static const Color backgroundColor = Color(0xFFFFFFFF);
-  static const Color textPrimary = Color(0xFF202124); // Hitam gelap
-  static const Color textSecondary = Color(0xFF5F6368); // Abu teks
-  static const Color nonActiveColor = Color.fromRGBO(158, 158, 158, 1); // Abu teks lebih terang
+  static const Color textPrimary = Color(0xFF202124);
+  static const Color textSecondary = Color(0xFF5F6368);
+  static const Color nonActiveColor = Color.fromRGBO(158, 158, 158, 1);
 
-  // --- UKURAN FONT ---
   static const double fontSizeSmall = 12.0;
   static const double fontSizeRegular = 14.0;
   static const double fontSizeMedium = 16.0;
   static const double fontSizeLarge = 20.0;
   static const double fontSizeTitle = 24.0;
 
-  // --- FONT TY
-
-  // --- PADDING & MARGIN ---
   static const double paddingSmall = 8.0;
   static const double paddingRegular = 12.0;
   static const double paddingLarge = 16.0;
   static const double paddingXL = 24.0;
 
-  // --- BORDER RADIUS ---
   static const double radiusSmall = 6.0;
   static const double radiusRegular = 10.0;
   static const double radiusLarge = 16.0;
 
-  // --- sensor limit for warning ---
   static const double phUpperLimit = 8.5;
   static const double phLowerLimit = 6.5;
   static const double temperatureUpperLimit = 36.0;
@@ -72,12 +79,13 @@ class GlobalVar {
 
   static var appVersion;
 
-
-
   static void clearGlobalVar() {
-    // _router = null;
     _resetToken = "";
     _currPondId = 0;
+    _status = null;
+    _errorMessage = null;
+    _errorCode = null;
+    _visible = false;
   }
 }
 

@@ -83,8 +83,16 @@ class ScheduleListUIContent extends StatelessWidget {
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 300),
           child: logic.isAddingSchedule
-              ? _AddScheduleForm(key: const ValueKey('addForm'), logic: logic, theme: theme)
-              : _ScheduleListView(key: const ValueKey('listView'), logic: logic, theme: theme),
+              ? _AddScheduleForm(
+                  key: const ValueKey('addForm'),
+                  logic: logic,
+                  theme: theme,
+                )
+              : _ScheduleListView(
+                  key: const ValueKey('listView'),
+                  logic: logic,
+                  theme: theme,
+                ),
         ),
       ],
     );
@@ -124,7 +132,9 @@ class _AddScheduleForm extends StatelessWidget {
               logic.selectedTime?.format(context) ?? 'Pilih Waktu',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: logic.selectedTime != null ? theme.primaryColor : Colors.grey,
+                color: logic.selectedTime != null
+                    ? theme.primaryColor
+                    : Colors.grey,
               ),
             ),
             onTap: () => _selectTime(context),
@@ -139,16 +149,26 @@ class _AddScheduleForm extends StatelessWidget {
               hintText: 'Contoh: 1.5',
               suffixText: 'Kg',
               prefixIcon: Icon(Icons.scale_outlined, color: theme.primaryColor),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              helperText: logic.weightController.text.isNotEmpty && logic.roundedWeight != null
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              helperText:
+                  logic.weightController.text.isNotEmpty &&
+                      logic.roundedWeight != null
                   ? 'Akan dibulatkan menjadi ${logic.roundedWeight!.toStringAsFixed(1)} Kg'
                   : 'Kelipatan berdasarkan ${logic.dispenseWeight} Kg',
-              helperStyle: TextStyle(color: theme.primaryColor.withOpacity(0.8)),
+              helperStyle: TextStyle(
+                color: theme.primaryColor.withOpacity(0.8),
+              ),
             ),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             validator: (value) {
-              if (value == null || value.isEmpty) return 'Berat pakan tidak boleh kosong.';
-              if (double.tryParse(value) == null) return 'Masukkan angka yang valid.';
+              if (value == null || value.isEmpty) {
+                return 'Berat pakan tidak boleh kosong.';
+              }
+              if (double.tryParse(value) == null) {
+                return 'Masukkan angka yang valid.';
+              }
               if (double.parse(value) <= 0) return 'Berat harus lebih dari 0.';
               return null;
             },
@@ -161,8 +181,13 @@ class _AddScheduleForm extends StatelessWidget {
             decoration: InputDecoration(
               labelText: 'Deskripsi (Opsional)',
               hintText: 'Contoh: Pakan pagi tambahan',
-              prefixIcon: Icon(Icons.description_outlined, color: theme.primaryColor),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              prefixIcon: Icon(
+                Icons.description_outlined,
+                color: theme.primaryColor,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           ),
           const SizedBox(height: 24),
@@ -177,9 +202,18 @@ class _AddScheduleForm extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
-                onPressed: logic.isSubmitting ? null : () => logic.submitSchedule(context),
+                onPressed: logic.isSubmitting
+                    ? null
+                    : () => logic.submitSchedule(context),
                 icon: logic.isSubmitting
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2.5,
+                        ),
+                      )
                     : const Icon(Icons.save),
                 label: const Text('Simpan'),
                 style: ElevatedButton.styleFrom(
@@ -197,7 +231,11 @@ class _AddScheduleForm extends StatelessWidget {
 
 // Widget untuk Daftar Jadwal (kode yang sudah ada, dipindahkan ke sini)
 class _ScheduleListView extends StatelessWidget {
-  const _ScheduleListView({super.key, required this.logic, required this.theme});
+  const _ScheduleListView({
+    super.key,
+    required this.logic,
+    required this.theme,
+  });
 
   final FeedListLogic logic;
   final ThemeData theme;
@@ -363,19 +401,13 @@ class _ScheduleListView extends StatelessWidget {
                       }
 
                       final schedule = logic.schedules[index];
-                      final scheduleTime = schedule['schedule'] ?? 0;
+                      final scheduleTime = schedule['schedule'] ?? "";
                       final scheduleFeedWeight =
                           schedule['schedule_feed_weight'] ?? 0;
                       final scheduleDescription =
                           schedule['description'] ?? "Tidak ada deskripsi";
 
-                      // Format timestamp to readable time
-                      final formattedTime = DateFormat('HH:mm').format(
-                        DateTime.fromMillisecondsSinceEpoch(
-                          scheduleTime * 1000,
-                        ),
-                      );
-
+            
                       return Container(
                         margin: const EdgeInsets.only(bottom: 12),
                         child: Material(
@@ -397,7 +429,7 @@ class _ScheduleListView extends StatelessWidget {
                                         MainAxisAlignment.spaceBetween,
                                     children: [
                                       Text(
-                                        formattedTime,
+                                        scheduleTime,
                                         style: theme.textTheme.titleMedium
                                             ?.copyWith(
                                               fontWeight: FontWeight.bold,
@@ -438,7 +470,8 @@ class _ScheduleListView extends StatelessWidget {
                                             tooltip: 'Hapus jadwal',
                                             onPressed: () {
                                               logic._deleteScheduleData(
-                                                schedule["id"],context
+                                                schedule["id"],
+                                                context,
                                               ); // sesuaikan ID
                                             },
                                           ),
@@ -483,12 +516,12 @@ class FeedListLogic extends ChangeNotifier {
   List<Map<String, dynamic>> schedules = [];
 
   // ========================== State Form Tambah Jadwal ==========================
-  bool isAddingSchedule = false;      // Mengontrol tampilan form vs. daftar
-  bool isFetchingFeedDetail = false;  // Loading saat mengambil dispense_weight
-  bool isSubmitting = false;          // Loading saat menyimpan jadwal baru
+  bool isAddingSchedule = false; // Mengontrol tampilan form vs. daftar
+  bool isFetchingFeedDetail = false; // Loading saat mengambil dispense_weight
+  bool isSubmitting = false; // Loading saat menyimpan jadwal baru
 
-  double? dispenseWeight;             // Menyimpan dispense_weight dari API
-  double? roundedWeight;              // Menyimpan hasil pembulatan untuk UI & submit
+  double? dispenseWeight; // Menyimpan dispense_weight dari API
+  double? roundedWeight; // Menyimpan hasil pembulatan untuk UI & submit
 
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   final TextEditingController weightController = TextEditingController();
@@ -503,9 +536,7 @@ class FeedListLogic extends ChangeNotifier {
     weightController.addListener(_onWeightChanged);
   }
 
-
   // ===================== Public Interface (Kontrol UI) ====================
-
 
   @override
   void dispose() {
@@ -547,14 +578,20 @@ class FeedListLogic extends ChangeNotifier {
     safeNotifyListeners();
 
     try {
-      Logger.debug("FeedListLogic - showAddForm", "Memulai pengambilan detail pakan.");
+      Logger.debug(
+        "FeedListLogic - showAddForm",
+        "Memulai pengambilan detail pakan.",
+      );
       final success = await _fetchFeedDetail();
 
       if (success) {
         _initFormState(); // Reset semua field form
         isAddingSchedule = true;
       } else {
-        Logger.error("FeedListLogic - showAddForm", "Gagal memuat detail pakan, form tidak ditampilkan.");
+        Logger.error(
+          "FeedListLogic - showAddForm",
+          "Gagal memuat detail pakan, form tidak ditampilkan.",
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Gagal memuat data dispenser. Coba lagi.'),
@@ -576,14 +613,22 @@ class FeedListLogic extends ChangeNotifier {
         params: {"pond_id": GlobalVar.currPondId},
       );
 
-      if (response['status'] == 'success' && response['payload']?['feed_detail'] != null) {
-        dispenseWeight = response['payload']['feed_detail']['dispense_weight']?.toDouble();
+      if (response['status'] == 'success' &&
+          response['payload']?['feed_detail'] != null) {
+        dispenseWeight = response['payload']['feed_detail']['dispense_weight']
+            ?.toDouble();
         if (dispenseWeight != null) {
-          Logger.info("FeedListLogic - _fetchFeedDetail", "Detail pakan berhasil didapat. Dispense weight: $dispenseWeight");
+          Logger.info(
+            "FeedListLogic - _fetchFeedDetail",
+            "Detail pakan berhasil didapat. Dispense weight: $dispenseWeight",
+          );
           return true;
         }
       }
-      Logger.error("FeedListLogic - _fetchFeedDetail", "Error: ${response['error_message'] ?? 'Format payload tidak valid'}");
+      Logger.error(
+        "FeedListLogic - _fetchFeedDetail",
+        "Error: ${response['error_message'] ?? 'Format payload tidak valid'}",
+      );
       return false;
     } catch (e) {
       Logger.error("FeedListLogic - _fetchFeedDetail", "Exception: $e");
@@ -613,7 +658,10 @@ class FeedListLogic extends ChangeNotifier {
     if (!formKey.currentState!.validate()) return;
     if (selectedTime == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Waktu jadwal harus dipilih.'), backgroundColor: Colors.orange),
+        const SnackBar(
+          content: Text('Waktu jadwal harus dipilih.'),
+          backgroundColor: Colors.orange,
+        ),
       );
       return;
     }
@@ -622,44 +670,69 @@ class FeedListLogic extends ChangeNotifier {
     isSubmitting = true;
     safeNotifyListeners();
 
+    final success = await AddScheduleData();
+
+    // Feedback ke user
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Jadwal berhasil disimpan.'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      Navigator.pop(context); // Tutup form jika berhasil
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal menyimpan jadwal.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+
+    isSubmitting = false;
+    safeNotifyListeners();
+  }
+
+  Future<bool> AddScheduleData() async {
+    // Siapkan parameter
+    final params = {
+      "unit_id": GlobalVar.currPondId,
+      "schedule": selectedTime!.hour * 60 + selectedTime!.minute,
+      "schedule_feed_weight": roundedWeight,
+      "description": descriptionController.text,
+    };
+
+    // Log parameter sebelum request
+    Logger.debug("AddScheduleData - params: $params");
+
     try {
-      final params = {
-        "unit_id": GlobalVar.currPondId,
-        "schedule": selectedTime!.hour * 60 + selectedTime!.minute,
-        "schedule_feed_weight": roundedWeight, // Menggunakan nilai yang sudah dibulatkan
-        "description": descriptionController.text,
-      };
-
-      // Logger.info()
-
-      Logger.debug("FeedListLogic - submitSchedule", "Mengirim data jadwal baru: $params");
-
       final response = await RequestHelper.mainProcess(
         processName: "add_schedule_data",
         params: params,
       );
 
-      if (response['payload']?['status'] == 'success') {
-        Logger.info("FeedListLogic - submitSchedule", "Jadwal baru berhasil ditambahkan. ID: ${response['payload']['new_schdule_id']}");
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Jadwal berhasil ditambahkan.'), backgroundColor: Colors.green),
+      // Log response apapun hasilnya
+      Logger.debug("AddScheduleData - response: $response");
+
+      // Cek status dari response
+      if (response['status'] == 'success') {
+        Logger.info(
+          "AddScheduleData",
+          "Schedule successfully added. ID: ${response['payload']?['new_schedule_id'] ?? '-'}",
         );
-        isAddingSchedule = false;
-        await _searchschedules(); // Refresh daftar
+        return true;
       } else {
-        Logger.error("FeedListLogic - submitSchedule", "Gagal menyimpan: ${response['error_message']}");
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal menyimpan: ${response['error_message']}'), backgroundColor: Colors.red),
+        Logger.error(
+          "AddScheduleData",
+          "Failed to add schedule: ${response['error_message'] ?? 'Invalid payload format'}",
         );
+        return false;
       }
-    } catch (e) {
-      Logger.error("FeedListLogic - submitSchedule", "Exception: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Terjadi kesalahan: $e'), backgroundColor: Colors.red),
-      );
-    } finally {
-      isSubmitting = false;
-      safeNotifyListeners();
+    } catch (e, stack) {
+      Logger.error("AddScheduleData", "Exception: $e");
+      Logger.debug("AddScheduleData", "Stack trace: $stack");
+      return false;
     }
   }
 
@@ -699,7 +772,8 @@ class FeedListLogic extends ChangeNotifier {
   }
 
   Future<void> loadMoreschedules() async {
-    if (isFetchingSchedules || (totalPages > 0 && lastFetchedPage >= totalPages)) {
+    if (isFetchingSchedules ||
+        (totalPages > 0 && lastFetchedPage >= totalPages)) {
       return;
     }
     final nextPage = lastFetchedPage + 1;
@@ -715,12 +789,20 @@ class FeedListLogic extends ChangeNotifier {
     safeNotifyListeners();
     try {
       final params = {
-        "unit_id": GlobalVar.currPondId, "order_by": orderBy, "sort_type": sortType,
-        "page_number": pageNumber, "page_size": pageSize,
+        "unit_id": GlobalVar.currPondId,
+        "order_by": orderBy,
+        "sort_type": sortType,
+        "page_number": pageNumber,
+        "page_size": pageSize,
       };
-      final response = await RequestHelper.mainProcess(processName: "get_schedule_list", params: params);
+      final response = await RequestHelper.mainProcess(
+        processName: "get_schedule_list",
+        params: params,
+      );
       final errorCode = response['error_code'];
-      if (response["status"] != "success" || int.parse(errorCode) != 000) return false;
+      if (response["status"] != "success" || int.parse(errorCode) != 000) {
+        return false;
+      }
 
       final payload = response['payload'];
       totalData = payload["total_data"];
@@ -740,7 +822,7 @@ class FeedListLogic extends ChangeNotifier {
       safeNotifyListeners();
     }
   }
-  
+
   Future<void> _deleteScheduleData(int scheduleId, BuildContext context) async {
     // Logger.debug("deleteScheduleData - scheduleIdParam: ", scheduleIdParam);
     final bool? isConfirmed = await showDialog<bool>(
@@ -748,7 +830,9 @@ class FeedListLogic extends ChangeNotifier {
       builder: (BuildContext dialogContext) {
         return AlertDialog(
           title: const Text('Konfirmasi Hapus'),
-          content: const Text('Apakah Anda yakin ingin menghapus jadwal ini? Aksi ini tidak dapat dibatalkan.'),
+          content: const Text(
+            'Apakah Anda yakin ingin menghapus jadwal ini? Aksi ini tidak dapat dibatalkan.',
+          ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -777,31 +861,50 @@ class FeedListLogic extends ChangeNotifier {
         "pond_id": GlobalVar.currPondId,
       };
 
-      Logger.debug("FeedListLogic - deleteScheduleData", "Sending params: $params");
+      Logger.debug(
+        "FeedListLogic - deleteScheduleData",
+        "Sending params: $params",
+      );
 
       final response = await RequestHelper.mainProcess(
         processName: processName,
         params: params,
       );
-      
+
       Logger.debug("FeedListLogic - deleteScheduleData", "Response: $response");
 
-      if (response['payload'] != null && response['payload']['status'] == "success") {
-        Logger.info("FeedListLogic - deleteScheduleData", "Schedule deleted successfully.");
+      if (response['payload'] != null &&
+          response['payload']['status'] == "success") {
+        Logger.info(
+          "FeedListLogic - deleteScheduleData",
+          "Schedule deleted successfully.",
+        );
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Jadwal berhasil dihapus.'), backgroundColor: Colors.green),
+          const SnackBar(
+            content: Text('Jadwal berhasil dihapus.'),
+            backgroundColor: Colors.green,
+          ),
         );
         await _searchschedules();
       } else {
-        Logger.error("FeedListLogic - deleteScheduleData", "Error: ${response['error_message'] ?? 'Unknown error'}");
+        Logger.error(
+          "FeedListLogic - deleteScheduleData",
+          "Error: ${response['error_message'] ?? 'Unknown error'}",
+        );
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal menghapus: ${response['error_message']}'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Gagal menghapus: ${response['error_message']}'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } catch (e) {
       Logger.error("FeedListLogic - deleteScheduleData", "Exception: $e");
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Terjadi kesalahan: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('Terjadi kesalahan: $e'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }

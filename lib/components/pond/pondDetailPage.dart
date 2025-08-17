@@ -1,12 +1,15 @@
+import 'package:digifloc_mobile_service/components/parts/pondActivityList.dart';
 import 'package:digifloc_mobile_service/components/parts/digiFeedInfo.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:digifloc_mobile_service/utils/requestHelper.dart';
+import 'package:digifloc_mobile_service/components/parts/feedScheduleList.dart';
+import "package:digifloc_mobile_service/components/parts/realTimeMonitoring.dart";
+
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:digifloc_mobile_service/components/parts/feedScheduleList.dart';
 import 'package:provider/provider.dart';
-
 // =================================================================
 // WIDGET UTAMA (Entry Point)
 // =================================================================
@@ -33,8 +36,11 @@ class PondDetailPage extends StatelessWidget {
           appBar: AppBar(
             backgroundColor: GlobalVar.primaryColor,
             foregroundColor: Colors.white,
-            
-            title: Text(pondName, style: const TextStyle(fontWeight: FontWeight.w600)),
+
+            title: Text(
+              pondName,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
             centerTitle: true,
             leading: IconButton(
               icon: const Icon(Icons.arrow_back),
@@ -55,7 +61,6 @@ class PondDetailPage extends StatelessWidget {
     );
   }
 }
-
 
 // =================================================================
 // UI LAYER (Tampilan)
@@ -87,11 +92,18 @@ class PondDetailPageUI extends StatelessWidget {
           const SizedBox(height: 16),
           ScheduleListUI(),
           const SizedBox(height: 16),
-          _SensorActivityCard(pond: logic.pondDetailData!),
+
+          // _SensorActivityCard(pond: logic.pondDetailData!),
+          RealTImeMonitoringUI(),
+
           const SizedBox(height: 16),
           _CultivationCycleCard(pond: logic.pondDetailData!),
           const SizedBox(height: 16),
           _FeedSettingsCard(),
+
+          const SizedBox(height: 16),
+
+          PondActivityListUI(),
         ],
       ),
     );
@@ -130,200 +142,6 @@ Widget _buildCard({
       ),
     ),
   );
-}
-
-// --- Schedule Card ---
-/* class _ScheduleCard extends StatelessWidget {
-  final Map<String, dynamic> pond;
-  const _ScheduleCard({required this.pond});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheduleData = pond['schedule'];
-    final bool isActive = scheduleData?['is_active'] ?? false;
-    final List scheduleDetails = scheduleData?['details'] ?? [];
-
-    return _buildCard(
-      title: 'Jadwal Pakan',
-      subtitle: 'Pemberian pakan otomatis',
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Switch(
-                value: isActive,
-                onChanged: (val) {
-                  /* TODO: Implementasi toggle jadwal */
-                },
-                activeColor: GlobalVar.primaryColor,
-              ),
-            ],
-          ),
-          ElevatedButton(
-            onPressed: () {
-              /* TODO: Implementasi Tambah Jadwal */
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: GlobalVar.primaryColor,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(double.infinity, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: const Text('Tambah Jadwal Pakan'),
-          ),
-          const SizedBox(height: 16),
-          _buildScheduleTable(scheduleDetails),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildScheduleTable(List schedules) {
-    return Table(
-      columnWidths: const {
-        0: FlexColumnWidth(2),
-        1: FlexColumnWidth(2),
-        2: FlexColumnWidth(1),
-        3: FlexColumnWidth(1),
-      },
-      children: [
-        const TableRow(
-          children: [
-            Text('Waktu', style: TextStyle(fontWeight: FontWeight.bold)),
-            Text('Jumlah', style: TextStyle(fontWeight: FontWeight.bold)),
-            Text('Edit', style: TextStyle(fontWeight: FontWeight.bold)),
-            Text('Hapus', style: TextStyle(fontWeight: FontWeight.bold)),
-          ],
-        ),
-        // Spacer row
-        const TableRow(
-          children: [SizedBox(height: 8), SizedBox(), SizedBox(), SizedBox()],
-        ),
-        ...schedules.map((schedule) {
-          return TableRow(
-            children: [
-              Text(schedule['time'] ?? '-'),
-              Text('${schedule['weight'] ?? 0} kg'),
-              IconButton(
-                onPressed: () {},
-                icon: const Icon(Icons.edit, size: 20),
-              ),
-              IconButton(
-                onPressed: () {},
-                icon: const Icon(Icons.delete, size: 20),
-              ),
-            ],
-          );
-        }).toList(),
-      ],
-    );
-  }
-} */
-
-// --- Sensor Activity Card ---
-class _SensorActivityCard extends StatelessWidget {
-  final Map<String, dynamic> pond;
-  const _SensorActivityCard({required this.pond});
-
-  @override
-  Widget build(BuildContext context) {
-    final sensorData = pond['data'];
-    final temp = sensorData?['temperature'];
-    final ph = sensorData?['ph'];
-    final phStatus = sensorData?['ph_status'] ?? 'normal';
-    final isPhWarning = phStatus == 'warning';
-
-    return _buildCard(
-      title: 'Aktivitas Sensor',
-      child: Row(
-        children: [
-          Expanded(
-            child: _SensorInfo(
-              icon: Icons.thermostat,
-              label: 'Suhu Kolam',
-              value: temp != null ? temp.toString() : '-',
-              unit: '°C',
-              isWarning: false, // Suhu tidak punya status warning di desain
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: _SensorInfo(
-              icon: Icons.water_drop,
-              label: 'pH Kolam',
-              value: ph != null ? ph.toString() : '-',
-              unit: '',
-              isWarning: isPhWarning,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SensorInfo extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final String unit;
-  final bool isWarning;
-
-  const _SensorInfo({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.unit,
-    required this.isWarning,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isWarning ? Colors.red : GlobalVar.primaryColor;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey[300]!),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 32),
-          const SizedBox(height: 8),
-          Text(label, style: TextStyle(color: Colors.grey[600])),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              if (unit.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4.0),
-                  child: Text(
-                    unit,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 // --- Cultivation Cycle Card ---

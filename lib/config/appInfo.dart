@@ -7,10 +7,10 @@ class AppInfo {
   final String _appVersion;
 
   const AppInfo._internal()
-      : _appName = "DigiFloc",
-        _appVersion = "0.5.0"; // release,feature,commit
+    : _appName = "DigiFloc",
+      _appVersion = "0.5.1"; // release,feature,commit
 
-/*      feature list :
+  /*      feature list :
         1 Auth
           - Login 
             Logic Done @hunterkiller 
@@ -27,6 +27,13 @@ class AppInfo {
           - Schedule list @hunter killer
           - delete schedule @somad
           - add schedule @miwk
+
+        4.  Pond Activity
+          - Pond Activity List list @hunter killer
+
+        5.  Realtime Monitoring
+          - Reltime monitoring  @hunter killer
+          
 
 
 */

@@ -168,8 +168,3 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 }
 
-class AppVersion {
-  final String _appVersion = AppInfo.getAppVersion;
-
-  String get appVersion => _appVersion;
-}
