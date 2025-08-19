@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "609243855506",
+    "project_id": "digifloc-afdb6",
+    "storage_bucket": "digifloc-afdb6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609243855506:android:badb96bff38769d22e844b",
+        "android_client_info": {
+          "package_name": "com.example.digifloc_mobile_service"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLZhAuffQcvDMHLOlNg0OZ9z554C-Y3Qk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

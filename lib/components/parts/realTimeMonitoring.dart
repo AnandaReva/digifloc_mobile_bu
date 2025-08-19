@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
@@ -180,11 +181,14 @@ class _RealTImeMonitoringUIContentState
 // ================= Logic =================
 class RealTimeMonitoringLogic extends ChangeNotifier {
   WebSocketChannel? _channel;
+  StreamSubscription? _wsSubscription;
   Map<String, dynamic> currSensorData = {};
 
   bool _isConnected = false;
 
   bool get isConnected => _isConnected;
+
+  bool _isDisposed = false;
 
   Future<void> init() async {
     try {
@@ -197,29 +201,36 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
 
       _channel = WebSocketChannel.connect(Uri.parse(url));
 
-      _channel!.stream.listen(
+      _wsSubscription = _channel!.stream.listen(
         (message) {
+          if (_isDisposed) return;
           _isConnected = true;
           notifyListeners();
           Logger.debug("RealTimeMonitoringLogic", "Received: $message");
           _handleWsMessage(message);
         },
         onError: (err) {
+          if (_isDisposed) return;
           _isConnected = false;
           notifyListeners();
           Logger.error("RealTimeMonitoringLogic", "WS error: $err");
         },
         onDone: () {
+          if (_isDisposed) return;
           _isConnected = false;
           notifyListeners();
           Logger.debug("RealTimeMonitoringLogic", "WS closed");
         },
       );
 
-      Future.delayed(const Duration(milliseconds: 500), () {
-        _subscribe(GlobalVar.currPondId);
+      // subscribe setelah connect
+      Future.delayed(const Duration(milliseconds: 300), () {
+        if (!_isDisposed) {
+          _subscribe(GlobalVar.currPondId);
+        }
       });
     } catch (e) {
+      if (_isDisposed) return;
       _isConnected = false;
       notifyListeners();
       Logger.error("RealTimeMonitoringLogic", "WS init error: $e");
@@ -246,7 +257,6 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
       return null;
     }
 
-    final pondId = GlobalVar.currPondId;
     final url = "${baseUrl}user-connect?session_id=$sessionId";
     Logger.debug("RealTimeMonitoringLogic", "WS URL: $url");
     return url;
@@ -282,70 +292,108 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
     }
   }
 
-void _handleWsMessage(dynamic message) {
-  try {
-    final decoded = json.decode(message);
+  void _handleWsMessage(dynamic message) {
+    try {
+      final decoded = json.decode(message);
 
-    switch (decoded["type"]) {
-      case "sensor_data":
-        currSensorData = decoded["payload"] ?? {};
-        notifyListeners();
-        break;
-
-      case "subscribe_response":
-        final status = decoded["payload"]?["status"];
-        if (status != "success") {
-          Logger.error(
-            "RealTimeMonitoringLogic",
-            "Failed to subscribe: ${decoded["payload"]?["desc"]}",
-          );
-          _disconnectWs();
-        }
-        break;
-
-      case "message":
-        final payload = decoded["payload"];
-        final dataStr = payload?["data"];
-        if (dataStr != null) {
-          final sensorJson = json.decode(dataStr); // decode string JSON
-          currSensorData = sensorJson;
+      switch (decoded["type"]) {
+        case "sensor_data":
+          currSensorData = decoded["payload"] ?? {};
           notifyListeners();
-          Logger.debug("RealTimeMonitoringLogic", "Parsed sensor data: $currSensorData");
-        }
-        break;
+          break;
 
-      default:
-        Logger.debug(
-          "RealTimeMonitoringLogic",
-          "Unhandled WS message type: ${decoded["type"]}",
-        );
+        case "subscribe_response":
+          final status = decoded["payload"]?["status"];
+          if (status != "success") {
+            Logger.error(
+              "RealTimeMonitoringLogic",
+              "Failed to subscribe: ${decoded["payload"]?["desc"]}",
+            );
+            _disconnectWs();
+          }
+          break;
+
+        case "unsubscribe":
+          final status = decoded["payload"]?["status"];
+          final desc = decoded["payload"]?["description"];
+          final unitId = decoded["payload"]?["unit_id"];
+
+          Logger.info(
+            "RealTimeMonitoringLogic",
+            "Unsubscribed from unit $unitId: $desc",
+          );
+
+          // kalau status sukses → disconnect socket
+          if (status == "success") {
+            _disconnectWs();
+          }
+          break;
+
+        case "message":
+          final payload = decoded["payload"];
+          final dataStr = payload?["data"];
+          if (dataStr != null) {
+            final sensorJson = json.decode(dataStr); // decode string JSON
+            currSensorData = sensorJson;
+            notifyListeners();
+            Logger.debug(
+              "RealTimeMonitoringLogic",
+              "Parsed sensor data: $currSensorData",
+            );
+          }
+          break;
+
+        default:
+          Logger.debug(
+            "RealTimeMonitoringLogic",
+            "Unhandled WS message type: ${decoded["type"]}",
+          );
+      }
+    } catch (e) {
+      Logger.error("RealTimeMonitoringLogic", "Failed to parse message: $e");
     }
-  } catch (e) {
-    Logger.error("RealTimeMonitoringLogic", "Failed to parse message: $e");
   }
-}
+
+  // void _disconnectWs() {
+  //   _isConnected = false;
+  //   notifyListeners();
+
+  //   if (_channel != null) {
+  //     _unsubscribe(GlobalVar.currPondId);
+  //     Future.delayed(const Duration(milliseconds: 300), () {
+  //       _channel?.sink.close();
+  //       _channel = null;
+  //     });
+  //   }
+  // }
 
   void _disconnectWs() {
     _isConnected = false;
-    notifyListeners();
+    if (!_isDisposed) notifyListeners();
 
-    if (_channel != null) {
-      _unsubscribe(GlobalVar.currPondId);
-      Future.delayed(const Duration(milliseconds: 300), () {
-        _channel?.sink.close();
-        _channel = null;
-      });
-    }
+    _wsSubscription?.cancel();
+    _wsSubscription = null;
+
+    _channel?.sink.close();
+    _channel = null;
   }
 
   @override
   void dispose() {
-    if (_channel != null) {
+    _isDisposed = true;
+
+    try {
       _unsubscribe(GlobalVar.currPondId);
-      Future.delayed(const Duration(milliseconds: 300), () {
-        _channel?.sink.close();
-      });
+    } catch (_) {
+      // ignore kalau gagal kirim unsubscribe
     }
+
+    _wsSubscription?.cancel();
+    _wsSubscription = null;
+
+    _channel?.sink.close();
+    _channel = null;
+
     super.dispose();
   }
 

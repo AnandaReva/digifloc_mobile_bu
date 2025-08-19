@@ -1,27 +1,42 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:digifloc_mobile_service/business/notification/localNotification.dart';
 import 'package:digifloc_mobile_service/components/pond/pondDetailPage.dart';
 import 'package:digifloc_mobile_service/components/pond/pondListPage.dart';
+import 'package:digifloc_mobile_service/firebase_options.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:digifloc_mobile_service/components/auth/login.dart';
 import 'package:digifloc_mobile_service/components/auth/verifyResetPassword.dart';
 // import 'package:digifloc_mobile_service/components/dashboard/homePage.dart';
+import 'package:digifloc_mobile_service/startup/startup.dart';
 import 'package:digifloc_mobile_service/components/auth/resetPassword.dart';
 import 'package:digifloc_mobile_service/components/onboarding/welcomeScreen.dart';
+import 'package:digifloc_mobile_service/business/notification/firebaseMessage.dart';
 
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 
-import 'package:digifloc_mobile_service/startup/startup.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:app_links/app_links.dart';
 
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // ============= FIREBASE ============= //
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  await FirebaseMessage().initFCM();
+
+  // ============LOCAL NOTIFICATION ========//
+  await LocalNotification.init();
+
+  // ============= SYSTEM UI ============= //
 
   // Configure system UI for normal app usage (dashboard, etc.)
   SystemChrome.setSystemUIOverlayStyle(
@@ -46,11 +61,11 @@ Future<void> main() async {
     Logger.critical("main", "❌ Failed to load .env file: $e");
   }
 
-  // ENV check
+  // ============= ENV CHECK ============= //
   bool isEnvOk = StartUp.envCheck();
   if (!isEnvOk) exit(1);
 
-  // Session check
+  // ============== SESSION CHECK =============== //
   bool isAuthenticated = await StartUp.sessionCheck();
 
   // Router init
