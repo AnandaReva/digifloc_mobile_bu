@@ -48,6 +48,10 @@ class PondListPageUIContent extends StatelessWidget {
             Expanded(
               child: DropdownButtonFormField<String>(
                 value: logic.orderBy,
+                icon: const Icon(Icons.expand_more, color: Colors.black45),
+
+                dropdownColor: Colors.white,
+                borderRadius: BorderRadius.circular(10),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: Colors.white,
@@ -56,11 +60,18 @@ class PondListPageUIContent extends StatelessWidget {
                     horizontal: 8, // lebih kecil
                     vertical: 6, // lebih kecil
                   ),
-                  border: OutlineInputBorder(
+                  enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10), // kecilin radius
                     borderSide: const BorderSide(
-                      color: Colors.green,
-                      width: 1.5, // tipis
+                      color: Colors.black45,
+                      width: 1.5,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(
+                      color: GlobalVar.secondaryColor,
+                      width: 1.5,
                     ),
                   ),
                 ),
@@ -73,21 +84,26 @@ class PondListPageUIContent extends StatelessWidget {
                     value: 'timestamp',
                     child: Text(
                       'Waktu terakhir',
-                      style: TextStyle(fontSize: 12),
+                      style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
                     ),
                   ),
                   DropdownMenuItem(
                     value: 'name',
-                    child: Text('Nama', style: TextStyle(fontSize: 12)),
+                    child: Text('Nama', style: TextStyle(fontFamily: 'Poppins', fontSize: 12)),
                   ),
                 ],
                 onChanged: (val) => logic.updateOrderBy(val ?? 'timestamp'),
               ),
             ),
 
+            const SizedBox(width: 10),
+
             Expanded(
               child: DropdownButtonFormField<String>(
+                icon: const Icon(Icons.expand_more, color: Colors.black45),
                 value: logic.status?.toString() ?? '',
+                dropdownColor: Colors.white,
+                borderRadius: BorderRadius.circular(10),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: Colors.white,
@@ -96,10 +112,17 @@ class PondListPageUIContent extends StatelessWidget {
                     horizontal: 8,
                     vertical: 6,
                   ),
-                  border: OutlineInputBorder(
+                  enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                      color: Colors.green,
+                      color: Colors.black45,
+                      width: 1.5, 
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(
+                      color: GlobalVar.secondaryColor,
                       width: 1.5,
                     ),
                   ),
@@ -108,15 +131,15 @@ class PondListPageUIContent extends StatelessWidget {
                 items: const [
                   DropdownMenuItem(
                     value: '',
-                    child: Text('Semua', style: TextStyle(fontSize: 12)),
+                    child: Text('Semua', style: TextStyle(fontFamily: 'Poppins', fontSize: 12)),
                   ),
                   DropdownMenuItem(
                     value: '0',
-                    child: Text('Tidak aktif', style: TextStyle(fontSize: 12)),
+                    child: Text('Tidak aktif', style: TextStyle(fontFamily: 'Poppins', fontSize: 12)),
                   ),
                   DropdownMenuItem(
                     value: '1',
-                    child: Text('Aktif', style: TextStyle(fontSize: 12)),
+                    child: Text('Aktif', style: TextStyle(fontFamily: 'Poppins', fontSize: 12)),
                   ),
                 ],
                 onChanged: (val) {
@@ -129,7 +152,7 @@ class PondListPageUIContent extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(width: 6),
+            const SizedBox(width: 5),
 
             // === Provinsi ===
             // Expanded(
@@ -171,7 +194,7 @@ class PondListPageUIContent extends StatelessWidget {
             //     },
             //   ),
             // ),
-            const SizedBox(width: 6),
+            // const SizedBox(width: 6),
 
             // === Kota ===
             // Expanded(
@@ -219,17 +242,26 @@ class PondListPageUIContent extends StatelessWidget {
               onPressed: () => logic.updateSortType(
                 logic.sortType == 'asc' ? 'desc' : 'asc',
               ),
-              icon: Icon(
-                logic.sortType == 'asc'
-                    ? Icons.arrow_upward
-                    : Icons.arrow_downward,
-                color: Colors.blueAccent,
+              icon: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: GlobalVar.primaryColor.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  logic.sortType == 'asc'
+                      ? Icons.arrow_upward
+                      : Icons.arrow_downward,
+                  color: GlobalVar.primaryColor,
+                  
+                ),
               ),
               tooltip: 'Urutan: ${logic.sortType.toUpperCase()}',
             ),
           ],
         ),
-        const SizedBox(height: 12),
+
+        const SizedBox(height: 6),
 
         // === Row 2: Search Bar ===
         Row(
@@ -238,27 +270,37 @@ class PondListPageUIContent extends StatelessWidget {
               child: TextFormField(
                 initialValue: logic.filter,
                 decoration: InputDecoration(
-                  // labelText: 'Search',
+                  // labelText:w 'Search',
                   hintText: 'Cari kolam',
-
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15),
+                  hintStyle: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+                  isDense: true,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                      color: Colors.green,
-                      width: 5.0,
+                      color: Colors.black45,
+                      width: 1.5,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(
+                      color: GlobalVar.secondaryColor,
+                      width: 1.5,
                     ),
                   ),
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+                    horizontal: 10,
+                    vertical: 8,
                   ),
                 ),
                 onChanged: (val) {
                   if (val.length <= 30) logic.updateFilter(val);
+                  logic._searchPonds();
                 },
               ),
             ),
             const SizedBox(width: 8),
+
             // Tombol Search
             IconButton(
               icon: const Icon(Icons.search),
@@ -269,8 +311,16 @@ class PondListPageUIContent extends StatelessWidget {
             ),
           ],
         ),
+        
+        const SizedBox(height: 5),
+        
         // =================== List ===================
-        Text("Total data: ${logic.ponds.length}/ ${logic.totalData}"),
+        Padding(
+          padding: const EdgeInsets.only(left: 12.0),
+          child: Text(
+            "Total data: ${logic.ponds.length} / ${logic.totalData}",
+          ),
+        ),
         Expanded(
           child: NotificationListener<ScrollNotification>(
             onNotification: (scrollInfo) {
