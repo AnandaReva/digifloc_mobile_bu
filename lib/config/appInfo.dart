@@ -33,6 +33,7 @@ class AppInfo {
 
         5.  Realtime Monitoring
           - Reltime monitoring  @hunter killer
+          - notification @hunter killer
           
 
 
