@@ -39,7 +39,8 @@ class DigiFeedInfo extends StatelessWidget {
     final isWarning = currentFeedWeight < GlobalVar.feedCapacityLowerLimit;
 
     return _buildCard(
-      title: 'DigiFeed' ,
+      title: 'DigiFeed',
+      color: Colors.white,
       child: Column(
         children: [
           Row(
@@ -108,7 +109,7 @@ class DigiFeedInfo extends StatelessWidget {
               // ),
             ],
           ),
-          const SizedBox(height: 16),
+          // const SizedBox(height: 1),
           ElevatedButton(
             onPressed: () {
               Logger.debug("'Berikan Pakan Sekarang' pushed.");
@@ -119,7 +120,7 @@ class DigiFeedInfo extends StatelessWidget {
               foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 40),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(15),
               ),
             ),
             child: const Text('Berikan Pakan Sekarang'),
@@ -134,11 +135,13 @@ class DigiFeedInfo extends StatelessWidget {
 Widget _buildCard({
   required String title,
   String? subtitle,
+  Color? color,
   required Widget child,
 }) {
   return Card(
+    color: color,
     elevation: 2,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
     child: Padding(
       padding: const EdgeInsets.all(15.0),
       child: Column(
@@ -146,7 +149,9 @@ Widget _buildCard({
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: 22, 
+              fontWeight: FontWeight.w600),
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 4),

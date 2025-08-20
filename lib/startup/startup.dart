@@ -1,8 +1,10 @@
 // lib/startup/startup.dart
 
+import 'package:digifloc_mobile_service/business/notification/localNotification.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:digifloc_mobile_service/utils/sharedfPreference.dart';
 import 'package:digifloc_mobile_service/utils/utils.dart';
+import 'package:digifloc_mobile_service/utils/requestHelper.dart';
 
 class StartUp {
   // env cehck
@@ -58,6 +60,100 @@ class StartUp {
     }
 
     return isValidSession;
+  }
+
+  static Future<bool> checkFCMToken() async {
+    try {
+      var storedTokenDynamic = await SharedPreference.getLocalStorage(
+        "fcm_token",
+      );
+      String? storedToken = storedTokenDynamic as String?;
+
+      Logger.debug("StartUp", "storedToken: $storedToken");
+
+      bool isValid(String? value) =>
+          value != null && value.trim().isNotEmpty && value != "null";
+
+      final sessionId =
+          await SharedPreference.getLocalStorage("session_id") as String?;
+      if (!isValid(sessionId)) {
+        Logger.error(
+          "StartUp",
+          "❌ session_id not available, cannot sync FCM token",
+        );
+        return false;
+      }
+
+      if (isValid(storedToken)) {
+        Logger.debug("StartUp", "📌 Token FCM from cache: $storedToken");
+
+        final isStoredToken = await storeFCMTokenToDB(sessionId!, storedToken!);
+        if (!isStoredToken) {
+          Logger.error("StartUp", "❌ Gagal menyimpan token FCM ke DB.");
+          return false;
+        }
+
+        Logger.debug("StartUp", 'Token valid');
+        return true;
+      }
+
+      // Token belum ada → generate baru
+      final fcm = FirebaseMessage();
+      var (newToken, error) = await fcm.initFCM();
+
+      if (error != null) {
+        Logger.error("StartUp", "❌ Gagal generate FCM Token: $error");
+        return false;
+      }
+
+      if (newToken != null) {
+        await SharedPreference.setLocalStorage("fcm_token", newToken);
+        Logger.info("StartUp", "🔄 New FCM Token stored: $newToken");
+
+        final isStoredToken = await storeFCMTokenToDB(sessionId!, newToken);
+        if (!isStoredToken) {
+          Logger.error("StartUp", "❌ Gagal simpan token FCM baru ke DB.");
+          return false;
+        }
+
+        return true;
+      }
+
+      Logger.warning("StartUP", "newToken null");
+      return false;
+    } catch (e) {
+      Logger.error("StartUp", "❌ Error checkFCMToken: ${e.toString()}");
+      return false;
+    }
+  }
+
+  static Future<bool> storeFCMTokenToDB(String sessionId, String token) async {
+    try {
+      final params = {"session_id": sessionId, "token": token};
+
+      final response = await RequestHelper.authProcess(
+        processName: "store_fcm_token_data",
+        params: params,
+      );
+
+      Logger.debug("storeFCMTokenToDB", "params: $params");
+
+      final payload = response['payload'];
+      Logger.debug(
+        "storeFCMTokenToDB",
+        "store_fcm_token_data payload: $payload",
+      );
+
+      if (payload == null || payload["status"] != "success") {
+        throw Exception("Failed to store FCM token: status != success");
+      }
+
+      Logger.debug("storeFCMTokenToDB", "success");
+      return true;
+    } catch (e, stack) {
+      Logger.error("storeFCMTokenToDB", "error: $e\n$stack");
+      return false;
+    }
   }
 
   /* @hunterkiller

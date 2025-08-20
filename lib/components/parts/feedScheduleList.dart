@@ -19,18 +19,12 @@ class ScheduleListUI extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => FeedListLogic()..init(),
-      child: Container(
-        decoration: BoxDecoration(
-          // gradient: LinearGradient(
-          //   begin: Alignment.topCenter,
-          //   end: Alignment.bottomCenter,
-          //   colors: [Colors.blue.shade50, Colors.green.shade50],
-          // ),
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: const Padding(
-          padding: EdgeInsets.all(16),
+      child: Card(
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
           child: ScheduleListUIContent(),
         ),
       ),
@@ -55,25 +49,32 @@ class ScheduleListUIContent extends StatelessWidget {
           children: [
             Text(
               logic.isAddingSchedule ? 'Tambah Jadwal Pakan' : 'Jadwal Pakan',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: Colors.blue.shade800,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                color: Colors.black,
               ),
             ),
             // Tombol '+' yang berubah jadi loading indicator
             if (!logic.isAddingSchedule)
-              IconButton(
-                icon: logic.isFetchingFeedDetail
-                    ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
-                      )
-                    : Icon(Icons.add, color: theme.primaryColor),
-                onPressed: logic.isFetchingFeedDetail
-                    ? null // Nonaktifkan tombol saat loading
-                    : () => logic.showAddForm(context),
-                tooltip: 'Tambah jadwal',
+              CircleAvatar(
+                backgroundColor: GlobalVar.primaryColor,
+                child: IconButton(
+                  icon: logic.isFetchingFeedDetail
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child:
+                              CircularProgressIndicator(strokeWidth: 2.5),
+                        )
+                      : Icon(Icons.add, color: GlobalVar.backgroundColor),
+                  onPressed: logic.isFetchingFeedDetail
+                      ? null // Nonaktifkan tombol saat loading
+                      : () => logic.showAddForm(context),
+                  tooltip: 'Tambah jadwal',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
               ),
           ],
         ),
@@ -590,7 +591,7 @@ class FeedListLogic extends ChangeNotifier {
       } else {
         Logger.error(
           "FeedListLogic - showAddForm",
-          "Gagal memuat detail pakan, form tidak ditampilkan.",
+          "Failed to get feed detail.",
         );
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -620,7 +621,7 @@ class FeedListLogic extends ChangeNotifier {
         if (dispenseWeight != null) {
           Logger.info(
             "FeedListLogic - _fetchFeedDetail",
-            "Detail pakan berhasil didapat. Dispense weight: $dispenseWeight",
+            "Detail feed successfully fetched. Dispense weight: $dispenseWeight",
           );
           return true;
         }
@@ -696,9 +697,31 @@ class FeedListLogic extends ChangeNotifier {
 
   Future<bool> AddScheduleData() async {
     // Siapkan parameter
+      /*process: get_feed_detail
+
+
+params: {
+  "pond_id": 1,
+}
+
+
+//response
+"payload": {
+    "status": "success",
+    "feed_detail": {
+      "feed_id": 5,
+      "feed_capacity": 200.0,
+      "current_feed_weight": 10,
+      "dispense_weight": 1,
+      "feed_st": 1
+    }
+ }
+```*/
+    //check data types of 
+
     final params = {
-      "unit_id": GlobalVar.currPondId,
-      "schedule": selectedTime!.hour * 60 + selectedTime!.minute,
+      "pond_id": GlobalVar.currPondId,
+      "schedule": selectedTime!.hour * 100 + selectedTime!.minute,
       "schedule_feed_weight": roundedWeight,
       "description": descriptionController.text,
     };
@@ -789,7 +812,7 @@ class FeedListLogic extends ChangeNotifier {
     safeNotifyListeners();
     try {
       final params = {
-        "unit_id": GlobalVar.currPondId,
+        "pond_id": GlobalVar.currPondId,
         "order_by": orderBy,
         "sort_type": sortType,
         "page_number": pageNumber,

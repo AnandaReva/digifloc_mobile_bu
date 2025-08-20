@@ -48,33 +48,33 @@ class PondListPageUIContent extends StatelessWidget {
             Expanded(
               child: DropdownButtonFormField<String>(
                 value: logic.orderBy,
-                icon: const Icon(Icons.expand_more, color: Colors.black45),
+                  icon: const Icon(Icons.expand_more, color: Colors.black45),
 
-                dropdownColor: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: Colors.white,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8, // lebih kecil
-                    vertical: 6, // lebih kecil
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10), // kecilin radius
-                    borderSide: const BorderSide(
-                      color: Colors.black45,
-                      width: 1.5,
+                  dropdownColor: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Colors.white,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 8, // lebih kecil
+                      vertical: 6, // lebih kecil
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10), // kecilin radius
+                      borderSide: const BorderSide(
+                        color: Colors.black45,
+                        width: 1.5, // tipis
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10), // kecilin radius
+                      borderSide: const BorderSide(
+                        color: Colors.black45,
+                        width: 1.5, // tipis
+                      ),
                     ),
                   ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(
-                      color: GlobalVar.secondaryColor,
-                      width: 1.5,
-                    ),
-                  ),
-                ),
                 style: const TextStyle(
                   fontSize: 11, // perkecil font
                   color: Colors.black,
@@ -116,13 +116,13 @@ class PondListPageUIContent extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
                       color: Colors.black45,
-                      width: 1.5, 
+                      width: 1.5,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                      color: GlobalVar.secondaryColor,
+                      color: Colors.black45,
                       width: 1.5,
                     ),
                   ),
@@ -154,90 +154,6 @@ class PondListPageUIContent extends StatelessWidget {
 
             const SizedBox(width: 5),
 
-            // === Provinsi ===
-            // Expanded(
-            //   child: DropdownButtonFormField<int>(
-            //     value: _logic.provinceFilter,
-            //     decoration: InputDecoration(
-            //       labelText: 'Provinsi',
-            //       filled: true,
-            //       isDense: true,
-            //       contentPadding: const EdgeInsets.symmetric(
-            //         horizontal: 10,
-            //         vertical: 8,
-            //       ),
-            //       border: OutlineInputBorder(
-            //         borderRadius: BorderRadius.circular(8),
-            //       ),
-            //     ),
-            //     style: const TextStyle(fontSize: 12, color: Colors.black),
-            //     items: [
-            //       const DropdownMenuItem<int>(
-            //         value: 0,
-            //         child: Text(
-            //           'Semua Provinsi',
-            //           style: TextStyle(color: Colors.black),
-            //         ),
-            //       ),
-            //       ..._logic.availableProvincies.map((prov) {
-            //         return DropdownMenuItem<int>(
-            //           value: prov['id'],
-            //           child: Text(
-            //             prov['name'] ?? 'Unknown',
-            //             style: const TextStyle(color: Colors.black),
-            //           ),
-            //         );
-            //       }),
-            //     ],
-            //     onChanged: (val) {
-            //       if (val != null) _logic.selectProvince(val);
-            //     },
-            //   ),
-            // ),
-            // const SizedBox(width: 6),
-
-            // === Kota ===
-            // Expanded(
-            //   child: DropdownButtonFormField<int>(
-            //     value: _logic.cityFilter,
-            //     decoration: InputDecoration(
-            //       labelText: 'Kota',
-            //       filled: true,
-            //       isDense: true,
-            //       contentPadding: const EdgeInsets.symmetric(
-            //         horizontal: 10,
-            //         vertical: 8,
-            //       ),
-            //       border: OutlineInputBorder(
-            //         borderRadius: BorderRadius.circular(8),
-            //       ),
-            //     ),
-            //     style: const TextStyle(fontSize: 12, color: Colors.black),
-            //     items: [
-            //       const DropdownMenuItem<int>(
-            //         value: 0,
-            //         child: Text(
-            //           'Semua Kota',
-            //           style: TextStyle(color: Colors.black),
-            //         ),
-            //       ),
-            //       ..._logic.availableCities.map((city) {
-            //         return DropdownMenuItem<int>(
-            //           value: city['id'],
-            //           child: Text(
-            //             city['name'] ?? 'Unknown',
-            //             style: const TextStyle(color: Colors.black),
-            //           ),
-            //         );
-            //       }),
-            //     ],
-            //     onChanged: (_logic.availableProvincies.isNotEmpty)
-            //         ? (val) {
-            //             if (val != null) _logic.updateCityFilter(val);
-            //           }
-            //         : null,
-            //   ),
-            // ),
             IconButton(
               onPressed: () => logic.updateSortType(
                 logic.sortType == 'asc' ? 'desc' : 'asc',
@@ -253,7 +169,6 @@ class PondListPageUIContent extends StatelessWidget {
                       ? Icons.arrow_upward
                       : Icons.arrow_downward,
                   color: GlobalVar.primaryColor,
-                  
                 ),
               ),
               tooltip: 'Urutan: ${logic.sortType.toUpperCase()}',
@@ -270,9 +185,13 @@ class PondListPageUIContent extends StatelessWidget {
               child: TextFormField(
                 initialValue: logic.filter,
                 decoration: InputDecoration(
-                  // labelText:w 'Search',
+                  // labelText: 'Search',
                   hintText: 'Cari kolam',
-                  hintStyle: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+                  hintStyle: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 14,
+                    // color: Colors.black45,
+                  ),
                   isDense: true,
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -299,6 +218,7 @@ class PondListPageUIContent extends StatelessWidget {
                 },
               ),
             ),
+
             const SizedBox(width: 8),
 
             // Tombol Search
@@ -311,14 +231,14 @@ class PondListPageUIContent extends StatelessWidget {
             ),
           ],
         ),
-        
+
         const SizedBox(height: 5),
-        
+
         // =================== List ===================
         Padding(
-          padding: const EdgeInsets.only(left: 12.0),
+          padding:const EdgeInsets.only(left: 8), 
           child: Text(
-            "Total data: ${logic.ponds.length} / ${logic.totalData}",
+            "Total data: ${logic.ponds.length}/ ${logic.totalData}"
           ),
         ),
         Expanded(
@@ -403,11 +323,12 @@ class PondListPageUIContent extends StatelessWidget {
                                 children: [
                                   Icon(
                                     Icons.set_meal,
-                                  color: !isActive
-                                      ? GlobalVar.nonActiveColor
-                                      : feedWeight < GlobalVar.feedCapacityLowerLimit
-                                          ? GlobalVar.dangerColor
-                                          : GlobalVar.primaryColor,
+                                    color: !isActive
+                                        ? GlobalVar.nonActiveColor
+                                        : feedWeight <
+                                              GlobalVar.feedCapacityLowerLimit
+                                        ? GlobalVar.dangerColor
+                                        : GlobalVar.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -426,11 +347,15 @@ class PondListPageUIContent extends StatelessWidget {
                                   Icon(
                                     Icons.thermostat,
                                     color: !isActive
-                                      ? GlobalVar.nonActiveColor
-                                      : temperature < GlobalVar.temperatureLowerLimit ||
-                                          temperature > GlobalVar.temperatureUpperLimit
-                                          ? GlobalVar.dangerColor
-                                          : GlobalVar.primaryColor,
+                                        ? GlobalVar.nonActiveColor
+                                        : temperature <
+                                                  GlobalVar
+                                                      .temperatureLowerLimit ||
+                                              temperature >
+                                                  GlobalVar
+                                                      .temperatureUpperLimit
+                                        ? GlobalVar.dangerColor
+                                        : GlobalVar.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -449,11 +374,11 @@ class PondListPageUIContent extends StatelessWidget {
                                   Icon(
                                     Icons.water_drop_outlined,
                                     color: !isActive
-                                      ? GlobalVar.nonActiveColor
-                                      : ph < GlobalVar.phLowerLimit ||
-                                          ph > GlobalVar.phUpperLimit
-                                          ? GlobalVar.dangerColor
-                                          : GlobalVar.primaryColor,
+                                        ? GlobalVar.nonActiveColor
+                                        : ph < GlobalVar.phLowerLimit ||
+                                              ph > GlobalVar.phUpperLimit
+                                        ? GlobalVar.dangerColor
+                                        : GlobalVar.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -477,28 +402,6 @@ class PondListPageUIContent extends StatelessWidget {
               },
             ),
           ),
-        ),
-      ],
-    );
-  }
-
-  // Tambahkan fungsi widget kecil ini untuk kolom info
-  Widget _infoColumn({
-    required IconData icon,
-    required Color color,
-    required String label,
-  }) {
-    return Column(
-      children: [
-        CircleAvatar(
-          // ignore: deprecated_member_use
-          backgroundColor: color.withOpacity(0.1),
-          child: Icon(icon, color: color),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
         ),
       ],
     );

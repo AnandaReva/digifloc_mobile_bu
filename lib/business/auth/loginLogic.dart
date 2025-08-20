@@ -4,6 +4,9 @@ import "package:digifloc_mobile_service/crypto/crypto.dart";
 import "package:digifloc_mobile_service/utils/utils.dart";
 import "package:digifloc_mobile_service/utils/sharedfPreference.dart";
 import "package:digifloc_mobile_service/utils/requestHelper.dart";
+import "package:firebase_core/firebase_core.dart";
+
+import 'package:digifloc_mobile_service/startup/startup.dart';
 
 class LoginLogic {
   // ========================== Private State ==========================
@@ -16,7 +19,6 @@ class LoginLogic {
   Map<String, dynamic> _userData = {};
   String _sessionId = "";
   String _sessionSecret = "";
-
 
   // ===================== Public Methods ====================
   Future<void> submitLogin(String username, String password) async {
@@ -41,6 +43,7 @@ class LoginLogic {
       _fullNonce,
       _challengeResponse,
     );
+
     if (!verifyOk) {
       Logger.error("submitLogin", "Challenge Resposne verification failed");
       throw Exception("Verifikasi login gagal");
@@ -73,11 +76,16 @@ class LoginLogic {
       //   "full_nonce": String
       // }
 
-      final responseBE = response['payload'];
-      Logger.debug("_login", "login response: $responseBE");
+      final payload = response['payload'];
 
-      _salt = responseBE['salt'];
-      _fullNonce = responseBE['full_nonce'];
+      if (payload == null || payload["status"] != "success") {
+        throw Exception("Failed to login: status != success");
+      }
+
+      Logger.debug("_login", "login response: $payload");
+
+      _salt = payload['salt'];
+      _fullNonce = payload['full_nonce'];
 
       Logger.debug("_login", "Received salt and full_nonce from server");
       return true;
@@ -102,37 +110,42 @@ class LoginLogic {
 
       // Expected response format:
       // payload: {
-      //   "user_data": {
-      //     "username": "",
-      //     "email": "",
-      //     ...
-      //   },
+      //   "user_data": {...},
       //   "session_id": String,
-      //   "session_secret": String
+      //   "session_secret": String,
+      //   "status": "success"
       // }
 
-      final responseBE = response['payload'];
-      Logger.debug(
-        "_verifyChallengeResponse",
-        "_verify Challenge Response: $responseBE",
-      );
+      final payload = response['payload'];
+      Logger.debug("_verifyChallengeResponse", "Payload: $payload");
 
-      _userData = responseBE['user_data'];
-      _sessionId = responseBE['session_id'];
-      _sessionSecret = responseBE['session_secret'];
-   
+      if (payload == null || payload["status"] != "success") {
+        throw Exception("Failed: status != success");
+      }
 
-      // Save to persistent storage
+      // simpan session & user data
+      _userData = payload['user_data'];
+      _sessionId = payload['session_id'];
+      _sessionSecret = payload['session_secret'];
+
       await SharedPreference.setLocalStorage("user_data", _userData);
       await SharedPreference.setLocalStorage("session_id", _sessionId);
       await SharedPreference.setLocalStorage("session_secret", _sessionSecret);
 
-      await SharedPreference.setLocalStorage("user_data", _userData);
+      // ============ FCM CHECK =========== //
+      bool isFcmTokenOk = await StartUp.checkFCMToken();
+      if (!isFcmTokenOk) {
+        Logger.error("StartUp", "❌ FCM token invalid. Forcing re-login...");
 
+        // clear session, paksa login ulang
+        await SharedPreference.clearLocalStorageAll();
+        return false;
+      }
 
+      // kalau semua OK
       return true;
     } catch (e) {
-      Logger.error("_verifyChallengeResponse", "Verify challenge response error: $e");
+      Logger.error("_verifyChallengeResponse", "Error: $e");
       return false;
     }
   }

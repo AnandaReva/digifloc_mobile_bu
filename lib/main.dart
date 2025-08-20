@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:digifloc_mobile_service/business/notification/localNotification.dart';
+
 import 'package:digifloc_mobile_service/components/pond/pondDetailPage.dart';
 import 'package:digifloc_mobile_service/components/pond/pondListPage.dart';
-import 'package:digifloc_mobile_service/firebase_options.dart';
+
+import 'package:digifloc_mobile_service/utils/sharedfPreference.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:digifloc_mobile_service/components/auth/login.dart';
@@ -13,7 +14,6 @@ import 'package:digifloc_mobile_service/components/auth/verifyResetPassword.dart
 import 'package:digifloc_mobile_service/startup/startup.dart';
 import 'package:digifloc_mobile_service/components/auth/resetPassword.dart';
 import 'package:digifloc_mobile_service/components/onboarding/welcomeScreen.dart';
-import 'package:digifloc_mobile_service/business/notification/firebaseMessage.dart';
 
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
@@ -24,17 +24,18 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:app_links/app_links.dart';
 
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // ============= FIREBASE ============= //
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  try {
+    await Firebase.initializeApp();
+    Logger.info("main", "✅ Firebase initialized successfully.");
+  } catch (e, stack) {
+    Logger.critical("main", "❌ Failed to initialize Firebase: $e\n$stack");
 
-  await FirebaseMessage().initFCM();
-
-  // ============LOCAL NOTIFICATION ========//
-  await LocalNotification.init();
+    exit(1);
+  }
 
   // ============= SYSTEM UI ============= //
 
@@ -67,6 +68,22 @@ Future<void> main() async {
 
   // ============== SESSION CHECK =============== //
   bool isAuthenticated = await StartUp.sessionCheck();
+
+  if (isAuthenticated) {
+    // ============ LOCAL NOTIFICATION ========//
+    bool isFcmTokenOk = await StartUp.checkFCMToken();
+    if (!isFcmTokenOk) {
+      Logger.error("StartUp", "❌ FCM token invalid. Forcing re-login...");
+
+      isAuthenticated = false;
+      await SharedPreference.clearLocalStorageAll();
+    }
+  } else {
+    Logger.warning(
+      "main",
+      "⚠️ User not authenticated. Skipping FCM check until login.",
+    );
+  }
 
   // Router init
   final router = GoRouter(
