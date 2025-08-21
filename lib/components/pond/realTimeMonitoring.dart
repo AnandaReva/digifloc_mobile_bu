@@ -8,26 +8,26 @@ import 'package:flutter/material.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 // ================= UI Wrapper =================
-class RealTImeMonitoringUI extends StatelessWidget {
-  const RealTImeMonitoringUI({super.key});
+class RealTimeMonitoringUI extends StatelessWidget {
+  const RealTimeMonitoringUI({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const RealTImeMonitoringUIContent();
+    return const RealTimeMonitoringUIContent();
   }
 }
 
 // ================= UI Content =================
-class RealTImeMonitoringUIContent extends StatefulWidget {
-  const RealTImeMonitoringUIContent({super.key});
+class RealTimeMonitoringUIContent extends StatefulWidget {
+  const RealTimeMonitoringUIContent({super.key});
 
   @override
-  State<RealTImeMonitoringUIContent> createState() =>
-      _RealTImeMonitoringUIContentState();
+  State<RealTimeMonitoringUIContent> createState() =>
+      _RealTimeMonitoringUIContentState();
 }
 
-class _RealTImeMonitoringUIContentState
-    extends State<RealTImeMonitoringUIContent> {
+class _RealTimeMonitoringUIContentState
+    extends State<RealTimeMonitoringUIContent> {
   late final RealTimeMonitoringLogic logic;
 
   @override
@@ -295,6 +295,8 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
   void _handleWsMessage(dynamic message) {
     try {
       final decoded = json.decode(message);
+
+      Logger.debug("_handleWsMessage - decoded: ", decoded);
 
       switch (decoded["type"]) {
         case "sensor_data":

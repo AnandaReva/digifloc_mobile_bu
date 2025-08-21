@@ -1,18 +1,20 @@
 import 'package:digifloc_mobile_service/components/parts/pondActivityList.dart';
 import 'package:digifloc_mobile_service/components/parts/digiFeedInfo.dart';
+import 'package:digifloc_mobile_service/components/schedule/addScheduleData.dart';
+import 'package:digifloc_mobile_service/components/schedule/scheduleList.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:digifloc_mobile_service/utils/requestHelper.dart';
-import 'package:digifloc_mobile_service/components/parts/feedScheduleList.dart';
-import "package:digifloc_mobile_service/components/parts/realTimeMonitoring.dart";
-
-
+import "package:digifloc_mobile_service/components/pond/realTimeMonitoring.dart";
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 // =================================================================
-// WIDGET UTAMA (Entry Point)
+// PUBLIC INTERFACE (Entry Point Widget)
 // =================================================================
+
+/// Main widget for displaying pond details
 class PondDetailPage extends StatelessWidget {
   final int pondId;
   const PondDetailPage({super.key, required this.pondId});
@@ -36,7 +38,6 @@ class PondDetailPage extends StatelessWidget {
           appBar: AppBar(
             backgroundColor: GlobalVar.primaryColor,
             foregroundColor: Colors.white,
-
             title: Text(
               pondName,
               style: const TextStyle(fontWeight: FontWeight.w600),
@@ -44,12 +45,8 @@ class PondDetailPage extends StatelessWidget {
             centerTitle: true,
             leading: IconButton(
               icon: const Icon(Icons.arrow_back),
-              onPressed: () => logic._toPondListPage(),
+              onPressed: () => logic.navigateToPondListPage(),
             ),
-            // Icon opsi
-            // actions: [
-            //   IconButton(icon: const Icon(Icons.more_vert), onPressed: () {}),
-            // ],
           ),
           body: const Padding(
             padding: EdgeInsets.all(16),
@@ -63,8 +60,10 @@ class PondDetailPage extends StatelessWidget {
 }
 
 // =================================================================
-// UI LAYER (Tampilan)
+// UI LAYER (Presentation Components)
 // =================================================================
+
+/// Main UI component for pond details
 class PondDetailPageUI extends StatelessWidget {
   const PondDetailPageUI({super.key});
 
@@ -77,32 +76,92 @@ class PondDetailPageUI extends StatelessWidget {
     }
 
     if (logic.pondDetailData == null) {
-      return const Center(child: Text("Data tidak tersedia"));
+      return const Center(child: Text("Data not available"));
     }
 
     return SingleChildScrollView(
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Feed information section
           DigiFeedInfo(
             isInitLoading: logic.isInitLoading,
             feedDetailData: logic.feedDetailData,
-            onGiveFeedNowPressed: () => logic._giveFeedNow(),
+            onGiveFeedNowPressed: () => logic.giveFeedNow(),
           ),
           const SizedBox(height: 16),
-          ScheduleListUI(),
+
+          // Schedule section header with toggle button
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                logic.isAddingSchedule
+                    ? 'Tambah Jadwal Pakan'
+                    : 'Daftar Jadwal Pakan',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black,
+                ),
+              ),
+              CircleAvatar(
+                backgroundColor: GlobalVar.primaryColor,
+                child: IconButton(
+                  icon: logic.isFetchingFeedDetail
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        )
+                      : Icon(
+                          logic.isAddingSchedule ? Icons.arrow_back : Icons.add,
+                          color: GlobalVar.backgroundColor,
+                        ),
+                  onPressed: logic.isFetchingFeedDetail
+                      ? null
+                      : () => logic.toggleScheduleForm(),
+                  tooltip: logic.isAddingSchedule
+                      ? 'Back to Schedule List'
+                      : 'Add Schedule',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 16),
 
-          // _SensorActivityCard(pond: logic.pondDetailData!),
-          RealTImeMonitoringUI(),
+          // Schedule list or form with animation - FIXED: Added constrained height
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 200, maxHeight: 400),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: logic.isAddingSchedule
+                  ? const AddScheduleUI(key: ValueKey('addForm'))
+                  : const ScheduleListUI(key: ValueKey('listView')),
+            ),
+          ),
 
           const SizedBox(height: 16),
+
+          // Real-time monitoring section
+          RealTimeMonitoringUI(),
+
+          const SizedBox(height: 16),
+
+          // Cultivation cycle information
           _CultivationCycleCard(pond: logic.pondDetailData!),
+
           const SizedBox(height: 16),
+
+          // Feed settings section
           _FeedSettingsCard(),
 
           const SizedBox(height: 16),
 
+          // Activity list section
           PondActivityListUI(),
         ],
       ),
@@ -111,10 +170,10 @@ class PondDetailPageUI extends StatelessWidget {
 }
 
 // =================================================================
-// UI WIDGETS (Komponen Kartu)
+// UI COMPONENTS (Reusable Widgets)
 // =================================================================
 
-// --- Card Helper ---
+/// Helper widget for creating consistent card layouts
 Widget _buildCard({
   required String title,
   String? subtitle,
@@ -144,7 +203,7 @@ Widget _buildCard({
   );
 }
 
-// --- Cultivation Cycle Card ---
+/// Displays cultivation cycle information
 class _CultivationCycleCard extends StatelessWidget {
   final Map<String, dynamic> pond;
   const _CultivationCycleCard({required this.pond});
@@ -156,11 +215,11 @@ class _CultivationCycleCard extends StatelessWidget {
 
     if (startDateStr == null) {
       return _buildCard(
-        title: 'Siklus Budidaya',
-        subtitle: 'Siklus belum dibuat',
+        title: 'Cultivation Cycle',
+        subtitle: 'Cycle not started yet',
         child: ElevatedButton(
           onPressed: () {
-            /* TODO: Implementasi Mulai Siklus */
+            /* TODO: Implement start cycle functionality */
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: GlobalVar.primaryColor,
@@ -170,7 +229,7 @@ class _CultivationCycleCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
           ),
-          child: const Text('Mulai Siklus'),
+          child: const Text('Start Cycle'),
         ),
       );
     }
@@ -181,19 +240,19 @@ class _CultivationCycleCard extends StatelessWidget {
     final dateFormat = DateFormat('d MMMM yyyy', 'id_ID');
 
     return _buildCard(
-      title: 'Siklus Budidaya',
+      title: 'Cultivation Cycle',
       child: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _CycleDateInfo(
-                label: 'Hari Ke $dayCount',
+                label: 'Day $dayCount',
                 date: dateFormat.format(startDate),
               ),
               const Icon(Icons.arrow_forward, color: GlobalVar.primaryColor),
               _CycleDateInfo(
-                label: 'Hari Ke ${endDate.difference(startDate).inDays + 1}',
+                label: 'Day ${endDate.difference(startDate).inDays + 1}',
                 date: dateFormat.format(endDate),
                 alignRight: true,
               ),
@@ -202,7 +261,7 @@ class _CultivationCycleCard extends StatelessWidget {
           const SizedBox(height: 16),
           ElevatedButton(
             onPressed: () {
-              /* TODO: Implementasi Hentikan Siklus */
+              /* TODO: Implement stop cycle functionality */
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: GlobalVar.primaryColor,
@@ -212,7 +271,7 @@ class _CultivationCycleCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            child: const Text('Hentikan Siklus'),
+            child: const Text('Stop Cycle'),
           ),
         ],
       ),
@@ -220,6 +279,7 @@ class _CultivationCycleCard extends StatelessWidget {
   }
 }
 
+/// Displays date information for cultivation cycle
 class _CycleDateInfo extends StatelessWidget {
   final String label;
   final String date;
@@ -248,20 +308,20 @@ class _CycleDateInfo extends StatelessWidget {
   }
 }
 
-// --- Feed Settings Card ---
+/// Displays feed settings options
 class _FeedSettingsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _buildCard(
-      title: 'Pengaturan Pakan',
+      title: 'Feed Settings',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildSettingsButton('Kalibrasi Berat Pakan', () {}),
+          _buildSettingsButton('Calibrate Feed Weight', () {}),
           const SizedBox(height: 8),
-          _buildSettingsButton('Ganti Berat Pakan Baru', () {}),
+          _buildSettingsButton('Change Feed Weight', () {}),
           const SizedBox(height: 8),
-          _buildSettingsButton('Tambah Berat Pakan Baru', () {}),
+          _buildSettingsButton('Add New Feed Weight', () {}),
         ],
       ),
     );
@@ -281,44 +341,57 @@ class _FeedSettingsCard extends StatelessWidget {
   }
 }
 
-/* LOGGGGGGGG NYA JANGAN DIHAPUSS!!!!!!!!!
- */
-
 // =================================================================
-// LOGIC LAYER (State Management)
+// BUSINESS LOGIC LAYER (State Management)
 // =================================================================
 
+/// Manages state and business logic for the Pond Detail page
 class PondDetailPageLogic extends ChangeNotifier {
   Map<String, dynamic>? pondDetailData;
   Map<String, dynamic>? feedDetailData;
-
   bool isInitLoading = false;
+  bool isAddingSchedule = false;
+  bool isFetchingFeedDetail = false;
 
-  void _toPondListPage() {
+  /// Navigates back to the pond list page
+  void navigateToPondListPage() {
     final router = GlobalVar.router;
     if (router != null) {
       router.go("/pond-list-page");
     }
   }
 
-  void _giveFeedNow() {
-    Logger.debug("PondDetailPageLogic: _giveFeedNow() called.");
-    // TODO: Tambahkan logika untuk memberikan pakan
+  /// Handles the "Feed Now" action
+  void giveFeedNow() {
+    Logger.debug("PondDetailPageLogic: giveFeedNow() called.");
+    // TODO: Implement feed dispensing logic
   }
 
+  /// Initializes the page data
   void init(int pondId) async {
     if (pondId <= 0) return;
 
     isInitLoading = true;
     notifyListeners();
 
-    await Future.wait([_getPondDetail(pondId), _getFeedDetail(pondId)]);
+    await Future.wait([_fetchPondDetail(pondId), _fetchFeedDetail(pondId)]);
 
     isInitLoading = false;
     notifyListeners();
   }
 
-  Future<void> _getPondDetail(int pondIdParam) async {
+  /// Toggles between schedule list and add schedule form
+  void toggleScheduleForm() {
+    isAddingSchedule = !isAddingSchedule;
+    notifyListeners();
+  }
+
+  // =================================================================
+  // API LAYER (Data Fetching)
+  // =================================================================
+
+  /// Fetches pond details from the API
+  Future<void> _fetchPondDetail(int pondIdParam) async {
     try {
       final params = {"pond_id": pondIdParam};
       final response = await RequestHelper.mainProcess(
@@ -333,16 +406,17 @@ class PondDetailPageLogic extends ChangeNotifier {
           payload["status"] == "success" &&
           errorCode == "000000") {
         pondDetailData = Map<String, dynamic>.from(payload['pond_detail']);
-        Logger.debug("_getPondDetail - pondDetailData: ", pondDetailData);
+        Logger.debug("_fetchPondDetail - pondDetailData: ", pondDetailData);
       } else {
-        Logger.debug("_getPondDetail", "Error: ${response['error_message']}");
+        Logger.debug("_fetchPondDetail", "Error: ${response['error_message']}");
       }
     } catch (e) {
-      Logger.debug("_getPondDetail", "Exception: $e");
+      Logger.debug("_fetchPondDetail", "Exception: $e");
     }
   }
 
-  Future<void> _getFeedDetail(int pondIdParam) async {
+  /// Fetches feed details from the API
+  Future<void> _fetchFeedDetail(int pondIdParam) async {
     try {
       final params = {"pond_id": pondIdParam};
       final response = await RequestHelper.mainProcess(
@@ -357,12 +431,12 @@ class PondDetailPageLogic extends ChangeNotifier {
           payload["status"] == "success" &&
           errorCode == "000000") {
         feedDetailData = Map<String, dynamic>.from(payload['feed_detail']);
-        Logger.debug("_getFeedDetail - feedDetailData: ", feedDetailData);
+        Logger.debug("_fetchFeedDetail - feedDetailData: ", feedDetailData);
       } else {
-        Logger.debug("_getFeedDetail", "Error: ${response['error_message']}");
+        Logger.debug("_fetchFeedDetail", "Error: ${response['error_message']}");
       }
     } catch (e) {
-      Logger.debug("_getFeedDetail", "Exception: $e");
+      Logger.debug("_fetchFeedDetail", "Exception: $e");
     }
   }
 }

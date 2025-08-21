@@ -15,8 +15,8 @@ class GlobalVar {
   //====================== POPUP GLOBAL VAR ========================//
   static String? _status;
   static String? _errorMessage;
-  static String? _errorCode;
-  static bool _visible = false;
+  static String? _errorTitle;
+  static bool _popUpInfoBoxVisible = false;
 
   static String? get status => _status;
   static set status(String? value) => _status = value;
@@ -24,11 +24,11 @@ class GlobalVar {
   static String? get errorMessage => _errorMessage;
   static set errorMessage(String? value) => _errorMessage = value;
 
-  static String? get errorCode => _errorCode;
-  static set errorCode(String? value) => _errorCode = value;
+  static String? get errorTitle => _errorTitle;
+  static set errorTitle(String? value) => _errorTitle = value;
 
-  static bool get visible => _visible;
-  static set visible(bool value) => _visible = value;
+  static bool get popUpInfoBoxVisible => _popUpInfoBoxVisible;
+  static set popUpInfoBoxVisible(bool value) => _popUpInfoBoxVisible = value;
 
   //====================== ROUTER & WS ========================//
   static GoRouter? get router => _router;
@@ -84,8 +84,8 @@ class GlobalVar {
     _currPondId = 0;
     _status = null;
     _errorMessage = null;
-    _errorCode = null;
-    _visible = false;
+    _errorTitle = null;
+    _popUpInfoBoxVisible = false;
   }
 }
 

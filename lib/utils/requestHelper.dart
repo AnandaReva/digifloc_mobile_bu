@@ -92,7 +92,85 @@ class RequestHelper {
   }
 
   /// Send authenticated HMAC request to backend `/process` endpoint
+
   static Future<Map<String, dynamic>> mainProcess({
+    required String processName,
+    required Map<String, dynamic> params,
+    Function()? onUnauthorized,
+  }) async {
+    final baseUrl = getBaseMainURL();
+    final fullUrl = "${baseUrl?.replaceAll(RegExp(r'/+$'), '')}/process";
+
+    var sessionId = await SharedPreference.getLocalStorage("session_id");
+    var sessionSecret = await SharedPreference.getLocalStorage(
+      "session_secret",
+    );
+
+    Logger.info("mainProcess", "📡 Request to: $fullUrl");
+    final sortedParams = Utils.deepSortObject(params);
+    Logger.debug("mainProcess", "🔄 Parameters (sorted): $sortedParams");
+
+    final bodyString = jsonEncode(sortedParams);
+    final hmacKey = await sessionSecret;
+    final hmacMessage = bodyString;
+
+    final signature = Crypto.generateHMAC(hmacMessage, hmacKey);
+
+    Logger.debug("mainProcess", "🔏 HMAC message: $bodyString");
+    Logger.debug("mainProcess", "🔑 HMAC key: $sessionSecret");
+    Logger.debug("mainProcess", "🧾 Signature: $signature");
+
+    try {
+      final response = await http.post(
+        Uri.parse(fullUrl),
+        headers: {
+          "Content-Type": "application/json",
+          "session_id": sessionId,
+          "signature": signature,
+          "process": processName,
+        },
+        body: bodyString,
+      );
+
+      final data = jsonDecode(response.body);
+      Logger.debug("mainProcess", "✅ Response: $data");
+
+      // Ambil 3 digit awal errorCode, default "999"
+      final errorCode = (data["error_code"] ?? "999999").toString().substring(
+        0,
+        3,
+      );
+      final errorMessage = data["error_message"] ?? "Unknown error";
+      final payload = data["payload"] ?? {};
+
+      // Jika unauthorized, logout otomatis
+      if (errorCode == "401") {
+        Logger.warning(
+          "mainProcess",
+          "⚠️ Unauthorized. Triggering logout procedure...",
+        );
+        onUnauthorized?.call();
+        await LogoutLogic.execute();
+      }
+
+      return {
+        "error_code": errorCode,
+        "error_message": errorCode == "000" ? "" : errorMessage,
+        "payload": payload,
+        "status": errorCode == "000" ? "success" : "error",
+      };
+    } catch (error) {
+      Logger.error("mainProcess", "🚨 Request error: $error");
+      return {
+        "error_code": "999",
+        "error_message": error.toString(),
+        "payload": {},
+        "status": "error",
+      };
+    }
+  }
+
+  /*   static Future<Map<String, dynamic>> mainProcess({
     required String processName,
     required Map<String, dynamic> params,
 
@@ -170,6 +248,9 @@ class RequestHelper {
       };
     }
   }
+
+
+ */
 }
 
 

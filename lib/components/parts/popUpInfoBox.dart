@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 
 // ===================== UI Wrapper =====================
-class PupUpInfoBoxUI extends StatelessWidget {
+class PopUpInfoBoxUI extends StatelessWidget {
   final VoidCallback onClose;
 
-  const PupUpInfoBoxUI({super.key, required this.onClose});
+  const PopUpInfoBoxUI({super.key, required this.onClose});
 
   @override
   Widget build(BuildContext context) {
@@ -24,17 +24,17 @@ class PupUpInfoBoxUIContent extends StatefulWidget {
 }
 
 class _PupUpInfoBoxUIContentState extends State<PupUpInfoBoxUIContent> {
-  late final PupUpInfoBoxLogic logic;
+  late final PopUpInfoBoxLogic logic;
 
   @override
   void initState() {
     super.initState();
-    logic = PupUpInfoBoxLogic();
+    logic = PopUpInfoBoxLogic();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!GlobalVar.visible) return const SizedBox.shrink();
+    if (!GlobalVar.popUpInfoBoxVisible) return const SizedBox.shrink();
 
     final property = logic.getProperty();
 
@@ -75,11 +75,31 @@ class _PupUpInfoBoxUIContentState extends State<PupUpInfoBoxUIContent> {
                   ),
                   const SizedBox(height: 20),
                   ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor:
+                          GlobalVar.primaryColor, 
+                      foregroundColor: Colors.white, 
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          10,
+                        ), 
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ), 
+                    ),
                     onPressed: () {
-                      GlobalVar.visible = false;
-                      setState(() {}); // biar UI nutup
+                      GlobalVar.popUpInfoBoxVisible = false;
+                      setState(() {}); // refresh biar pop-up tertutup
                     },
-                    child: const Text("Close"),
+                    child: const Text(
+                      "Tutup",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -92,14 +112,14 @@ class _PupUpInfoBoxUIContentState extends State<PupUpInfoBoxUIContent> {
 }
 
 // ===================== Logic =====================
-class PupUpInfoBoxLogic {
+class PopUpInfoBoxLogic {
   _Property getProperty() {
     Logger.debug(
-      'PupUpInfoBoxLogic - '
+      'PopUpInfoBoxLogic - '
       'status=${GlobalVar.status}, '
       'message=${GlobalVar.errorMessage}, '
-      'code=${GlobalVar.errorCode}, '
-      'visible=${GlobalVar.visible}',
+      'title=${GlobalVar.errorTitle}, '
+      'visible=${GlobalVar.popUpInfoBoxVisible}',
     );
 
     switch (GlobalVar.status) {
@@ -132,11 +152,11 @@ class _Property {
 
 /* @hunterkiller
   call exp :
-  PupUpInfoBoxUI(
+  PopUpInfoBoxUI(
       status: "error",
       errorMessage: "Terjadi kesalahan koneksi",
-      errorCode: "500",
-      visible: true,
+      errorTitle: "500",
+      popUpInfoBoxVisible: true,
       onClose: () {
         print("Popup ditutup");
       },

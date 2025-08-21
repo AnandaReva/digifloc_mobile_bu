@@ -3,6 +3,7 @@
 import "dart:convert";
 import "dart:core";
 
+import "package:digifloc_mobile_service/components/parts/popUpInfoBox.dart";
 import "package:digifloc_mobile_service/globalVar.dart";
 import "package:digifloc_mobile_service/logger/logger.dart";
 import "package:digifloc_mobile_service/components/parts/appBar.dart";
@@ -20,13 +21,28 @@ class PondListPageui extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => PondListPageLogic()..init(),
-      child: Scaffold(
-        appBar: AppBarUI(),
-        backgroundColor: GlobalVar.backgroundColor,
-        body: const Padding(
-          padding: EdgeInsets.all(16),
-          child: PondListPageUIContent(),
-        ),
+      child: Consumer<PondListPageLogic>(
+        builder: (context, logic, child) {
+          return Stack(
+            children: [
+              Scaffold(
+                appBar: AppBarUI(),
+                backgroundColor: GlobalVar.backgroundColor,
+                body: const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: PondListPageUIContent(),
+                ),
+              ),
+              if (GlobalVar.popUpInfoBoxVisible)
+                PopUpInfoBoxUI(
+                  onClose: () {
+                    GlobalVar.popUpInfoBoxVisible = false;
+                    logic.notifyListeners();
+                  },
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -48,33 +64,33 @@ class PondListPageUIContent extends StatelessWidget {
             Expanded(
               child: DropdownButtonFormField<String>(
                 value: logic.orderBy,
-                  icon: const Icon(Icons.expand_more, color: Colors.black45),
+                icon: const Icon(Icons.expand_more, color: Colors.black45),
 
-                  dropdownColor: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: Colors.white,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 8, // lebih kecil
-                      vertical: 6, // lebih kecil
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10), // kecilin radius
-                      borderSide: const BorderSide(
-                        color: Colors.black45,
-                        width: 1.5, // tipis
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10), // kecilin radius
-                      borderSide: const BorderSide(
-                        color: Colors.black45,
-                        width: 1.5, // tipis
-                      ),
+                dropdownColor: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: Colors.white,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8, // lebih kecil
+                    vertical: 6, // lebih kecil
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10), // kecilin radius
+                    borderSide: const BorderSide(
+                      color: Colors.black45,
+                      width: 1.5, // tipis
                     ),
                   ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10), // kecilin radius
+                    borderSide: const BorderSide(
+                      color: Colors.black45,
+                      width: 1.5, // tipis
+                    ),
+                  ),
+                ),
                 style: const TextStyle(
                   fontSize: 11, // perkecil font
                   color: Colors.black,
@@ -89,7 +105,10 @@ class PondListPageUIContent extends StatelessWidget {
                   ),
                   DropdownMenuItem(
                     value: 'name',
-                    child: Text('Nama', style: TextStyle(fontFamily: 'Poppins', fontSize: 12)),
+                    child: Text(
+                      'Nama',
+                      style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
+                    ),
                   ),
                 ],
                 onChanged: (val) => logic.updateOrderBy(val ?? 'timestamp'),
@@ -131,15 +150,24 @@ class PondListPageUIContent extends StatelessWidget {
                 items: const [
                   DropdownMenuItem(
                     value: '',
-                    child: Text('Semua', style: TextStyle(fontFamily: 'Poppins', fontSize: 12)),
+                    child: Text(
+                      'Semua',
+                      style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
+                    ),
                   ),
                   DropdownMenuItem(
                     value: '0',
-                    child: Text('Tidak aktif', style: TextStyle(fontFamily: 'Poppins', fontSize: 12)),
+                    child: Text(
+                      'Tidak aktif',
+                      style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
+                    ),
                   ),
                   DropdownMenuItem(
                     value: '1',
-                    child: Text('Aktif', style: TextStyle(fontFamily: 'Poppins', fontSize: 12)),
+                    child: Text(
+                      'Aktif',
+                      style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
+                    ),
                   ),
                 ],
                 onChanged: (val) {
@@ -236,10 +264,8 @@ class PondListPageUIContent extends StatelessWidget {
 
         // =================== List ===================
         Padding(
-          padding:const EdgeInsets.only(left: 8), 
-          child: Text(
-            "Total data: ${logic.ponds.length}/ ${logic.totalData}"
-          ),
+          padding: const EdgeInsets.only(left: 8),
+          child: Text("Total data: ${logic.ponds.length}/ ${logic.totalData}"),
         ),
         Expanded(
           child: NotificationListener<ScrollNotification>(
@@ -410,6 +436,7 @@ class PondListPageUIContent extends StatelessWidget {
 
 class PondListPageLogic extends ChangeNotifier {
   // ========================== State ==========================
+
   String filter = "";
   String sortType = "desc"; // 'desc' atau 'asc'
   String orderBy = "timestamp"; //  'last_timestamp', 'name'
@@ -784,6 +811,34 @@ class PondListPageLogic extends ChangeNotifier {
       return false;
     } finally {
       isFetchingponds = false;
+    }
+  }
+
+
+
+  /* ---------------  POP UP INFO BOX --------------------- */
+
+  VoidCallback? _onRefreshUI;
+
+  void setRefreshCallback(VoidCallback callback) {
+    _onRefreshUI = callback;
+  }
+
+  void _showErrorPopup(String title, String message) {
+    Logger.debug("_showErrorPopup", "title: $title - message: $message");
+
+    // Update global variables
+    GlobalVar.status = "error";
+    GlobalVar.errorTitle = title;
+    GlobalVar.errorMessage = message;
+    GlobalVar.popUpInfoBoxVisible = true;
+
+    // Trigger rebuild menggunakan callback
+    if (_onRefreshUI != null) {
+      _onRefreshUI!();
+    } else {
+      // Fallback: notify listeners
+      safeNotifyListeners();
     }
   }
 }
