@@ -573,7 +573,7 @@ class PondListPageLogic extends ChangeNotifier {
 
   void selectProvince(int selectedId) async {
     provinceFilter = selectedId;
-    cityFilter = null; // Reset kota
+    cityFilter = null;
     availableCities = [];
     safeNotifyListeners();
 
@@ -581,7 +581,7 @@ class PondListPageLogic extends ChangeNotifier {
       "PondListPageLogic - selectProvince",
       "Selected province id: $provinceFilter",
     );
-    await _getAvailableCityList(); // Fetch kota berdasarkan provinsi
+    await _getAvailableCityList();
     // _searchPonds();
   }
 
@@ -675,11 +675,8 @@ class PondListPageLogic extends ChangeNotifier {
       final errorCode = response['error_code'];
       final payload = response['payload'];
 
-      if (response["status"] != "success" || int.parse(errorCode) != 000) {
-        Logger.debug(
-          "_getAvailableProvinceList",
-          "Error: ${response['error_message']}",
-        );
+      if (payload?["status"] != "success") {
+        _handleProcessError(errorCode);
         return false;
       }
 
@@ -690,6 +687,7 @@ class PondListPageLogic extends ChangeNotifier {
       return true;
     } catch (e) {
       Logger.debug("_getAvailableProvinceList", "Exception: $e");
+      _handleProcessError("500");
       return false;
     } finally {
       isFetchingAvailableProvinces = false;
@@ -721,11 +719,8 @@ class PondListPageLogic extends ChangeNotifier {
       final errorCode = response['error_code'];
       final payload = response['payload'];
 
-      if (response["status"] != "success" || int.parse(errorCode) != 000) {
-        Logger.debug(
-          "_getAvailableCityList",
-          "Error: ${response['error_message']}",
-        );
+      if (payload?["status"] != "success") {
+        _handleProcessError(errorCode);
         return false;
       }
 
@@ -737,6 +732,8 @@ class PondListPageLogic extends ChangeNotifier {
         "PondListPageLogic - _getAvailableCityList",
         "Exception: $e",
       );
+
+      _handleProcessError("500");
       return false;
     } finally {
       isFerchingAvailableCities = false;
@@ -766,7 +763,7 @@ class PondListPageLogic extends ChangeNotifier {
       };
 
       Logger.debug(
-        "PondListPageLogic -_getPondList",
+        "PondListPageLogic - _getPondList",
         "Fetching ponds with params: $params",
       );
 
@@ -775,20 +772,19 @@ class PondListPageLogic extends ChangeNotifier {
         params: params,
       );
 
-      Logger.debug("PondListPageLogic -_getPondList", "Response: $response");
+      Logger.debug("PondListPageLogic - _getPondList", "Response: $response");
 
       final errorCode = response['error_code'];
       final payload = response['payload'];
 
-      if (response["status"] != "success" || int.parse(errorCode) != 000) {
-        Logger.debug(
-          "PondListPageLogic - _getPondList",
-          "Error: ${response['error_message']}",
-        );
+      // === Validasi response ===
+      if (payload?["status"] != "success") {
+        _handleProcessError(errorCode);
         return false;
       }
 
-      totalData = payload["total_data"];
+      // === Update data ===
+      totalData = payload["total_data"] ?? 0;
       final List newPonds = payload["pond_list"] ?? [];
 
       for (var pond in newPonds) {
@@ -797,24 +793,29 @@ class PondListPageLogic extends ChangeNotifier {
         }
       }
 
-      totalPages = (payload["total_data"] / pageSize).ceil();
+      totalPages = (totalData / pageSize).ceil();
       currentPage = pageNumber;
 
       Logger.debug(
         "PondListPageLogic - _getPondList",
         "Page $pageNumber loaded. Total pages: $totalPages",
       );
+
       safeNotifyListeners();
       return true;
-    } catch (e) {
-      Logger.debug("PondListPageLogic - _getPondList", "Exception: $e");
+    } catch (e, stackTrace) {
+      Logger.debug(
+        "PondListPageLogic - _getPondList",
+        "Exception: $e\nStacktrace: $stackTrace",
+      );
+
+      _handleProcessError("500");
       return false;
     } finally {
       isFetchingponds = false;
+      safeNotifyListeners();
     }
   }
-
-
 
   /* ---------------  POP UP INFO BOX --------------------- */
 
@@ -822,6 +823,26 @@ class PondListPageLogic extends ChangeNotifier {
 
   void setRefreshCallback(VoidCallback callback) {
     _onRefreshUI = callback;
+  }
+
+  void _handleProcessError(String code) {
+    switch (code) {
+      case "401":
+        _showErrorPopup("Gagal", "Gagal terotorisasi");
+        break;
+      case "403":
+        _showErrorPopup("Gagal", "Akses ditolak");
+        break;
+      case "400":
+        _showErrorPopup("Gagal", "Input tidak valid");
+        break;
+      case "500":
+        _showErrorPopup("Gagal", "Terjadi kesalahan server");
+        break;
+      default:
+        _showErrorPopup("Gagal", "Terjadi kesalahan tidak dikenal");
+        break;
+    }
   }
 
   void _showErrorPopup(String title, String message) {

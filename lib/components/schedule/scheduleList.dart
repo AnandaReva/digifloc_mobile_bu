@@ -1,3 +1,6 @@
+import 'package:digifloc_mobile_service/components/parts/popUpConfirmationBox.dart';
+import 'package:digifloc_mobile_service/components/parts/popUpInfoBox.dart';
+import 'package:digifloc_mobile_service/components/pond/pondDetailPage.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:digifloc_mobile_service/utils/requestHelper.dart';
@@ -10,7 +13,13 @@ class ScheduleListUI extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => ScheduleListLogic()..init(),
+      create: (context) {
+        final logic = ScheduleListLogic();
+        Future.microtask(
+          () => logic.init(context),
+        ); // ✅ Panggil init sekali di sini
+        return logic;
+      },
       child: const ScheduleListUIContent(),
     );
   }
@@ -24,253 +33,289 @@ class ScheduleListUIContent extends StatelessWidget {
     final logic = Provider.of<ScheduleListLogic>(context);
     final theme = Theme.of(context);
 
-    return Column(
-      children: [
-        // ===================== Search & Filter =====================
-        Row(
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(10.0),
+        child: Stack(
           children: [
-            Flexible(
-              fit: FlexFit.loose,
-              child: DropdownButtonFormField<String>(
-                value: logic.orderBy,
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: Colors.white,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: theme.primaryColor,
-                      width: 1.5,
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: Colors.grey.shade400,
-                      width: 1.0,
-                    ),
-                  ),
-                ),
-                style: theme.textTheme.bodyMedium,
-                items: [
-                  DropdownMenuItem(
-                    value: 'schedule',
-                    child: Text(
-                      'Waktu Jadwal',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ),
-                  DropdownMenuItem(
-                    value: 'scheduled_feed_weight',
-                    child: Text(
-                      'Berat Pakan',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ),
-                ],
-                onChanged: (val) => logic.updateOrderBy(val ?? 'schedule'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            IconButton(
-              onPressed: () => logic.updateSortType(
-                logic.sortType == 'asc' ? 'desc' : 'asc',
-              ),
-              icon: Icon(
-                logic.sortType == 'asc'
-                    ? Icons.arrow_upward
-                    : Icons.arrow_downward,
-                color: theme.primaryColor,
-              ),
-              style: IconButton.styleFrom(
-                backgroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: Colors.grey.shade400),
-                ),
-                padding: const EdgeInsets.all(12),
-              ),
-              tooltip: 'Urutan: ${logic.sortType == 'asc' ? 'Naik' : 'Turun'}',
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        // ===================== Data Summary =====================
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Chip(
-              label: Text(
-                'Jumlah data: ${logic.schedules.length} / ${logic.totalData}',
-                style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
-              ),
-              backgroundColor: theme.primaryColor,
-            ),
-            Text(
-              'Halaman ${logic.currentPage}/${logic.totalPages}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: Colors.grey.shade600,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        // ===================== Schedule List =====================
-        Expanded(
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (scrollInfo) {
-              if (!logic.isFetchingSchedules &&
-                  scrollInfo.metrics.pixels >=
-                      scrollInfo.metrics.maxScrollExtent - 200) {
-                logic.loadMoreSchedules();
-              }
-              return false;
-            },
-            child: logic.schedules.isEmpty && !logic.isFetchingSchedules
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.schedule,
-                          size: 48,
-                          color: Colors.grey.shade400,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Tidak ada jadwal ditemukan',
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: Colors.grey.shade600,
+            Column(
+              children: [
+                // ===================== Search & Filter =====================
+                Row(
+                  children: [
+                    Flexible(
+                      fit: FlexFit.loose,
+                      child: DropdownButtonFormField<String>(
+                        value: logic.orderBy,
+                        decoration: InputDecoration(
+                          filled: true,
+                          fillColor: Colors.white,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
                           ),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    shrinkWrap: true,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    itemCount:
-                        logic.schedules.length +
-                        (logic.isFetchingSchedules ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index >= logic.schedules.length) {
-                        return const Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Center(child: CircularProgressIndicator()),
-                        );
-                      }
-
-                      final schedule = logic.schedules[index];
-                      final scheduleTime = schedule['schedule'] ?? "";
-                      final scheduleFeedWeight =
-                          schedule['schedule_feed_weight'] ?? 0;
-                      final scheduleDescription =
-                          schedule['description'] ?? "Tidak ada deskripsi";
-
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: Material(
-                          borderRadius: BorderRadius.circular(14),
-                          elevation: 2,
-                          color: Colors.white,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () {
-                              // Add onTap functionality if needed
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        scheduleTime,
-                                        style: theme.textTheme.titleMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.blue.shade800,
-                                            ),
-                                      ),
-                                      Row(
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 4,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: Colors.green.shade50,
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                              border: Border.all(
-                                                color: Colors.green.shade100,
-                                              ),
-                                            ),
-                                            child: Text(
-                                              '$scheduleFeedWeight Kg',
-                                              style: theme.textTheme.bodyMedium
-                                                  ?.copyWith(
-                                                    color:
-                                                        Colors.green.shade800,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          IconButton(
-                                            icon: const Icon(
-                                              Icons.delete,
-                                              color: Colors.red,
-                                            ),
-                                            tooltip: 'Hapus jadwal',
-                                            onPressed: () {
-                                              logic.deleteScheduleData(
-                                                schedule["id"],
-                                                context,
-                                              );
-                                            },
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    scheduleDescription,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: Colors.grey.shade700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                ],
-                              ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: theme.primaryColor,
+                              width: 1.5,
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: Colors.grey.shade400,
+                              width: 1.0,
                             ),
                           ),
                         ),
-                      );
+                        style: theme.textTheme.bodyMedium,
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'schedule',
+                            child: Text('Waktu Jadwal'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'scheduled_feed_weight',
+                            child: Text('Berat Pakan'),
+                          ),
+                        ],
+                        onChanged: (val) =>
+                            logic.updateOrderBy(val ?? 'schedule'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: () => logic.updateSortType(
+                        logic.sortType == 'asc' ? 'desc' : 'asc',
+                      ),
+                      icon: Icon(
+                        logic.sortType == 'asc'
+                            ? Icons.arrow_upward
+                            : Icons.arrow_downward,
+                        color: theme.primaryColor,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: Colors.grey.shade400),
+                        ),
+                        padding: const EdgeInsets.all(12),
+                      ),
+                      tooltip:
+                          'Urutan: ${logic.sortType == 'asc' ? 'Naik' : 'Turun'}',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // ===================== Data Summary =====================
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Chip(
+                      label: Text(
+                        'Jumlah data: ${logic.schedules.length} / ${logic.totalData}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      backgroundColor: theme.primaryColor,
+                    ),
+                    Text(
+                      'Halaman ${logic.currentPage}/${logic.totalPages}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // ===================== Schedule List =====================
+                Flexible(
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (scrollInfo) {
+                      if (!logic.isFetchingSchedules &&
+                          scrollInfo.metrics.pixels >=
+                              scrollInfo.metrics.maxScrollExtent - 200) {
+                        logic.loadMoreSchedules();
+                      }
+                      return false;
                     },
+                    child: logic.schedules.isEmpty && !logic.isFetchingSchedules
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.schedule,
+                                  size: 48,
+                                  color: Colors.grey.shade400,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Tidak ada jadwal ditemukan',
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : ListView.builder(
+                            shrinkWrap: true,
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            itemCount:
+                                logic.schedules.length +
+                                (logic.isFetchingSchedules ? 1 : 0),
+                            itemBuilder: (context, index) {
+                              if (index >= logic.schedules.length) {
+                                return const Padding(
+                                  padding: EdgeInsets.all(16),
+                                  child: Center(
+                                    child: CircularProgressIndicator(),
+                                  ),
+                                );
+                              }
+
+                              final schedule = logic.schedules[index];
+                              final scheduleTime = schedule['schedule'] ?? "";
+                              final scheduleFeedWeight =
+                                  schedule['schedule_feed_weight'] ?? 0;
+                              final scheduleDescription =
+                                  schedule['description'] ??
+                                  "Tidak ada deskripsi";
+
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 12),
+                                child: Material(
+                                  borderRadius: BorderRadius.circular(14),
+                                  elevation: 2,
+                                  color: Colors.white,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(14),
+                                    onTap: () {},
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(16),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                scheduleTime,
+                                                style: theme
+                                                    .textTheme
+                                                    .titleMedium
+                                                    ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color:
+                                                          Colors.blue.shade800,
+                                                    ),
+                                              ),
+                                              Row(
+                                                children: [
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 8,
+                                                          vertical: 4,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color:
+                                                          Colors.green.shade50,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                      border: Border.all(
+                                                        color: Colors
+                                                            .green
+                                                            .shade100,
+                                                      ),
+                                                    ),
+                                                    child: Text(
+                                                      '$scheduleFeedWeight Kg',
+                                                      style: theme
+                                                          .textTheme
+                                                          .bodyMedium
+                                                          ?.copyWith(
+                                                            color: Colors
+                                                                .green
+                                                                .shade800,
+                                                            fontWeight:
+                                                                FontWeight.bold,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  IconButton(
+                                                    icon: const Icon(
+                                                      Icons.delete,
+                                                      color: Colors.red,
+                                                    ),
+                                                    tooltip: 'Hapus jadwal',
+                                                    onPressed: () {
+                                                      logic
+                                                          .confirmDeleteSchedule(
+                                                            schedule["id"],
+                                                          );
+                                                    },
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            scheduleDescription,
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
+                                                  color: Colors.grey.shade700,
+                                                ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                   ),
-          ),
+                ),
+              ],
+            ),
+
+            // POP UP INFO BOX
+            if (GlobalVar.popUpInfoBoxVisible)
+              PopUpInfoBoxUI(
+                onClose: () {
+                  GlobalVar.popUpInfoBoxVisible = false;
+                  logic.safeNotifyListeners();
+                },
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
-
 class ScheduleListLogic extends ChangeNotifier {
-  // ========================== State Daftar Jadwal ==========================
+  bool isInitialized = false;
+
+  late BuildContext _context; 
+
   String sortType = "desc";
   String orderBy = "schedule";
   int pageSize = 10;
@@ -279,29 +324,27 @@ class ScheduleListLogic extends ChangeNotifier {
   int totalData = 0;
   int lastFetchedPage = 0;
   bool isFetchingSchedules = false;
+  bool isDeletingSchedule = false;
   List<Map<String, dynamic>> schedules = [];
 
-  bool _isDisposed = false;
+  /// ================= INIT =================
+  Future<void> init(BuildContext context) async {
+    if (isInitialized) return;
+    isInitialized = true;
 
-  // ===================== Public Interface ====================
-
-  @override
-  void dispose() {
-    _isDisposed = true;
-    super.dispose();
-  }
-
-  void safeNotifyListeners() {
-    if (!_isDisposed) {
-      notifyListeners();
-    }
-  }
-
-  void init() async {
-    Logger.debug("ScheduleListLogic - init", "Initialize ScheduleListLogic");
+    _context = context; // ✅ Simpan context untuk API & Provider
+    Logger.debug("ScheduleListLogic", "Initializing...");
     await _searchSchedules();
   }
 
+  /// ================= SAFE NOTIFY =================
+  void safeNotifyListeners() {
+    try {
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// ================= SORT & FILTER =================
   void updateSortType(String newSortType) {
     sortType = newSortType;
     _searchSchedules();
@@ -312,8 +355,6 @@ class ScheduleListLogic extends ChangeNotifier {
     _searchSchedules();
   }
 
-  // ===================== Logika Daftar Jadwal =======================
-
   void resetScroll() {
     schedules.clear();
     lastFetchedPage = 0;
@@ -322,6 +363,7 @@ class ScheduleListLogic extends ChangeNotifier {
     safeNotifyListeners();
   }
 
+  /// ================= SEARCH SCHEDULES =================
   Future<void> _searchSchedules() async {
     resetScroll();
     await loadMoreSchedules();
@@ -332,46 +374,59 @@ class ScheduleListLogic extends ChangeNotifier {
         (totalPages > 0 && lastFetchedPage >= totalPages)) {
       return;
     }
+
     final nextPage = lastFetchedPage + 1;
     final success = await _getScheduleList(nextPage);
-    if (success) {
-      lastFetchedPage = nextPage;
-    }
+    if (success) lastFetchedPage = nextPage;
   }
 
+  /// ================= GET SCHEDULE LIST =================
   Future<bool> _getScheduleList(int pageNumber) async {
     if (GlobalVar.currPondId <= 0) return false;
     isFetchingSchedules = true;
     safeNotifyListeners();
+
     try {
       final params = {
-        "pond_id": GlobalVar.currPondId,
+        "pond_id" :GlobalVar.currPondId,
         "order_by": orderBy,
         "sort_type": sortType,
         "page_number": pageNumber,
         "page_size": pageSize,
       };
+
       final response = await RequestHelper.mainProcess(
         processName: "get_schedule_list",
         params: params,
       );
+
       final errorCode = response['error_code'];
-      if (response["status"] != "success" || int.parse(errorCode) != 000) {
+      if (response?["status"] != "success") {
+        Provider.of<PondDetailPageLogic>(
+          _context, // ✅ Gunakan context tersimpan
+          listen: false,
+        ).HandleProcessError(errorCode);
         return false;
       }
 
       final payload = response['payload'];
       totalData = payload["total_data"];
       final List newSchedules = payload["schedule_list"] ?? [];
+
       for (var schedule in newSchedules) {
         if (!schedules.any((d) => d['id'] == schedule['id'])) {
           schedules.add(Map<String, dynamic>.from(schedule));
         }
       }
+
       totalPages = (payload["total_data"] / pageSize).ceil();
       currentPage = pageNumber;
       return true;
     } catch (e) {
+      Provider.of<PondDetailPageLogic>(
+        _context,
+        listen: false,
+      ).HandleProcessError("500");
       return false;
     } finally {
       isFetchingSchedules = false;
@@ -379,91 +434,71 @@ class ScheduleListLogic extends ChangeNotifier {
     }
   }
 
-  Future<void> deleteScheduleData(int scheduleId, BuildContext context) async {
-    final bool? isConfirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: const Text('Konfirmasi Hapus'),
-          content: const Text(
-            'Apakah Anda yakin ingin menghapus jadwal ini? Aksi ini tidak dapat dibatalkan.',
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Batal'),
-            ),
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Hapus'),
-            ),
-          ],
-        );
+  /// ================= DELETE CONFIRMATION =================
+  Future<void> confirmDeleteSchedule(int scheduleId) async {
+    final popUpLogic = PopUpConfirmationLogic();
+
+    popUpLogic.show(
+      title: "Hapus Jadwal",
+      message: "Apakah kamu yakin ingin menghapus jadwal ini?",
+      status: "warning",
+      onConfirm: () async {
+        await _deleteScheduleData(scheduleId);
+        GlobalVar.popUpInfoBoxVisible = false;
+        safeNotifyListeners();
+      },
+      onCancel: () {
+        GlobalVar.popUpInfoBoxVisible = false;
+        safeNotifyListeners();
       },
     );
 
-    if (isConfirmed == null || !isConfirmed) {
-      Logger.debug("deleteScheduleData", "User cancelled delete operation.");
-      return;
-    }
+    safeNotifyListeners();
+  }
+
+  /// ================= DELETE SCHEDULE =================
+  Future<bool> _deleteScheduleData(int scheduleId) async {
+    isDeletingSchedule = true;
+    safeNotifyListeners();
 
     try {
-      const String processName = 'delete_schedule_data';
-
       final params = {
         "schedule_id": scheduleId,
         "pond_id": GlobalVar.currPondId,
       };
 
-      Logger.debug(
-        "ScheduleListLogic - deleteScheduleData",
-        "Sending params: $params",
-      );
-
       final response = await RequestHelper.mainProcess(
-        processName: processName,
+        processName: "delete_schedule",
         params: params,
       );
 
-      Logger.debug(
-        "ScheduleListLogic - deleteScheduleData",
-        "Response: $response",
-      );
+      Logger.debug("_deleteScheduleData", "Sending params: $params");
+      Logger.debug("_deleteScheduleData", "Response: $response");
 
-      if (response['payload'] != null &&
-          response['payload']['status'] == "success") {
-        Logger.info(
-          "ScheduleListLogic - deleteScheduleData",
-          "Schedule deleted successfully.",
-        );
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Jadwal berhasil dihapus.'),
-            backgroundColor: Colors.green,
-          ),
-        );
-        await _searchSchedules();
-      } else {
-        Logger.error(
-          "ScheduleListLogic - deleteScheduleData",
-          "Error: ${response['error_message'] ?? 'Unknown error'}",
-        );
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal menghapus: ${response['error_message']}'),
-            backgroundColor: Colors.red,
-          ),
-        );
+      final errorCode = response['error_code'];
+      final payload = response['payload'];
+
+      if (payload?["status"] != "success") {
+        Provider.of<PondDetailPageLogic>(
+          _context,
+          listen: false,
+        ).HandleProcessError(errorCode);
+        return false;
       }
+
+      schedules.removeWhere((item) => item["id"] == scheduleId);
+      safeNotifyListeners();
+      return true;
     } catch (e) {
-      Logger.error("ScheduleListLogic - deleteScheduleData", "Exception: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Terjadi kesalahan: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      Logger.debug("_deleteScheduleData", "Exception: $e");
+      Provider.of<PondDetailPageLogic>(
+        _context,
+        listen: false,
+      ).HandleProcessError("500");
+      return false;
+    } finally {
+      isDeletingSchedule = false;
+      safeNotifyListeners();
     }
   }
 }

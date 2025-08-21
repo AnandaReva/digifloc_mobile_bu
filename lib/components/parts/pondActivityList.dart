@@ -1,3 +1,5 @@
+import 'package:digifloc_mobile_service/components/parts/popUpInfoBox.dart';
+import 'package:digifloc_mobile_service/components/pond/pondDetailPage.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:digifloc_mobile_service/utils/requestHelper.dart';
@@ -11,14 +13,13 @@ class PondActivityListUI extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => FeedListLogic()..init(),
+      create: (context) {
+        final logic = FeedListLogic();
+        Future.microtask(() => logic.init(context));
+        return logic;
+      },
       child: Container(
         decoration: BoxDecoration(
-          // gradient: LinearGradient(
-          //   begin: Alignment.topCenter,
-          //   end: Alignment.bottomCenter,
-          //   colors: [Colors.blue.shade50, Colors.green.shade50],
-          // ),
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
         ),
@@ -39,15 +40,28 @@ class PondActivityListUIContent extends StatelessWidget {
     final logic = Provider.of<FeedListLogic>(context);
     final theme = Theme.of(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Stack(
       children: [
-        // ===================== Header & Controls =====================
-        _PondActivityListView(
-          key: const ValueKey('listView'),
-          logic: logic,
-          theme: theme,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ===================== Header & Controls =====================
+            _PondActivityListView(
+              key: const ValueKey('listView'),
+              logic: logic,
+              theme: theme,
+            ),
+          ],
         ),
+
+        // POP UP INFO BOX
+        if (GlobalVar.popUpInfoBoxVisible)
+          PopUpInfoBoxUI(
+            onClose: () {
+              GlobalVar.popUpInfoBoxVisible = false;
+              logic.safeNotifyListeners();
+            },
+          ),
       ],
     );
   }
@@ -337,11 +351,9 @@ class _PondActivityListView extends StatelessWidget {
 }
 
 class FeedListLogic extends ChangeNotifier {
-  // ========================== State Daftar Jadwal ==========================
   String sortType = "desc";
   String orderBy = "timestamp";
-  String activityType =
-      ""; // "", "register" , "update" , "connect", "disconnect"
+  String activityType = "";
   int pageSize = 10;
   int currentPage = 1;
   int totalPages = 0;
@@ -350,46 +362,35 @@ class FeedListLogic extends ChangeNotifier {
   bool isFetchingPondActivitys = false;
   List<Map<String, dynamic>> pondActivitys = [];
 
-  // ========================== State Form Tambah Jadwal ==========================
+  bool isInitialized = false;
+  late BuildContext _context;
 
-  // ===================== Lifecycle & Setup ====================
-  bool _isDisposed = false;
-
-  // ===================== Public Interface (Kontrol UI) ====================
-
-  @override
-  void dispose() {
-    _isDisposed = true;
-    super.dispose();
+  Future<void> init(BuildContext context) async {
+    if (isInitialized) return;
+    isInitialized = true;
+    _context = context;
+    Logger.debug("PondActivityListLogic", "Initializing...");
+    await _searchPondActivities();
   }
 
   void safeNotifyListeners() {
-    if (!_isDisposed) {
-      notifyListeners();
-    }
-  }
-
-  void init() async {
-    Logger.debug("FeedListLogic - init", "Initialize FeedListLogic");
-    await _searchpondActivitys();
+    if (hasListeners) notifyListeners();
   }
 
   void updateSortType(String newSortType) {
     sortType = newSortType;
-    _searchpondActivitys();
+    _searchPondActivities();
   }
 
   void updateOrderBy(String newOrderBy) {
     orderBy = newOrderBy;
-    _searchpondActivitys();
+    _searchPondActivities();
   }
 
   void updateActivityType(String newActivityType) {
     activityType = newActivityType;
-    _searchpondActivitys();
+    _searchPondActivities();
   }
-
-  // ===================== Logika Daftar Jadwal (Sudah Ada) =======================
 
   void resetScroll() {
     pondActivitys.clear();
@@ -399,7 +400,7 @@ class FeedListLogic extends ChangeNotifier {
     safeNotifyListeners();
   }
 
-  Future<void> _searchpondActivitys() async {
+  Future<void> _searchPondActivities() async {
     resetScroll();
     await loadMorepondActivitys();
   }
@@ -409,25 +410,28 @@ class FeedListLogic extends ChangeNotifier {
         (totalPages > 0 && lastFetchedPage >= totalPages)) {
       return;
     }
+
     final nextPage = lastFetchedPage + 1;
     final success = await _getPondActivityList(nextPage);
-    if (success) {
-      lastFetchedPage = nextPage;
-    }
+    if (success) lastFetchedPage = nextPage;
   }
 
   Future<bool> _getPondActivityList(int pageNumber) async {
     if (GlobalVar.currPondId <= 0) return false;
+
     isFetchingPondActivitys = true;
     safeNotifyListeners();
+
     try {
       final params = {
-        "unit_id": GlobalVar.currPondId,
+        "pond_id" : GlobalVar.currPondId,
         "order_by": orderBy,
         "sort_type": sortType,
         "page_number": pageNumber,
         "page_size": pageSize,
+        "activity_type": activityType,
       };
+
       final response = await RequestHelper.mainProcess(
         processName: "get_pond_activity_list",
         params: params,
@@ -436,7 +440,11 @@ class FeedListLogic extends ChangeNotifier {
       Logger.debug("_getPondActivityList - response", response);
 
       final errorCode = response['error_code'];
-      if (response["status"] != "success" || int.parse(errorCode) != 000) {
+      if (response?["status"] != "success") {
+        Provider.of<PondDetailPageLogic>(
+          _context,
+          listen: false,
+        ).HandleProcessError(errorCode);
         return false;
       }
 
@@ -449,10 +457,16 @@ class FeedListLogic extends ChangeNotifier {
           pondActivitys.add(Map<String, dynamic>.from(pondActivity));
         }
       }
+
       totalPages = (payload["total_data"] / pageSize).ceil();
       currentPage = pageNumber;
       return true;
     } catch (e) {
+      Logger.debug("_getPondActivityList", "Exception: $e");
+      Provider.of<PondDetailPageLogic>(
+        _context,
+        listen: false,
+      ).HandleProcessError("500");
       return false;
     } finally {
       isFetchingPondActivitys = false;

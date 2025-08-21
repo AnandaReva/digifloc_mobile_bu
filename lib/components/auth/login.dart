@@ -1,7 +1,6 @@
 // lib/components/auth/login.dart
 
 import "package:digifloc_mobile_service/components/parts/popUpInfoBox.dart";
-import "package:digifloc_mobile_service/config/appInfo.dart";
 import "package:digifloc_mobile_service/crypto/crypto.dart";
 import "package:digifloc_mobile_service/globalVar.dart";
 import "package:digifloc_mobile_service/logger/logger.dart";
@@ -12,31 +11,55 @@ import "package:digifloc_mobile_service/utils/sharedfPreference.dart";
 import "package:digifloc_mobile_service/utils/utils.dart";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
-
-class LoginScreenUI extends StatefulWidget {
+import "package:provider/provider.dart";
+class LoginScreenUI extends StatelessWidget {
   const LoginScreenUI({super.key});
 
   @override
-  State<LoginScreenUI> createState() => _LoginScreenUIState();
+  Widget build(BuildContext context) {
+    Logger.debug("LoginScreenUI", "📍 LoginScreenUI loaded");
+
+    // Hide status bar
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
+
+    return ChangeNotifierProvider(
+      create: (_) => LoginLogic(),
+      child: Consumer<LoginLogic>(
+        builder: (context, logic, child) {
+          final usernameController = TextEditingController();
+          final passwordController = TextEditingController();
+
+          return _LoginContent(
+            logic: logic,
+            usernameController: usernameController,
+            passwordController: passwordController,
+          );
+        },
+      ),
+    );
+  }
 }
 
-class _LoginScreenUIState extends State<LoginScreenUI> {
-  final LoginLogic _logic = LoginLogic();
-  final TextEditingController _usernameController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  bool _isPasswordVisible = false;
-  bool _isLoading = false;
+class _LoginContent extends StatefulWidget {
+  final LoginLogic logic;
+  final TextEditingController usernameController;
+  final TextEditingController passwordController;
+
+  const _LoginContent({
+    required this.logic,
+    required this.usernameController,
+    required this.passwordController,
+  });
 
   @override
-  void initState() {
-    super.initState();
-    _logic.setRefreshCallback(() {
-      if (mounted) setState(() {});
-    });
-  }
+  State<_LoginContent> createState() => _LoginContentState();
+}
 
+class _LoginContentState extends State<_LoginContent> {
   @override
   void dispose() {
+    widget.usernameController.dispose();
+    widget.passwordController.dispose();
     // Restore status bar when leaving this screen
     SystemChrome.setEnabledSystemUIMode(
       SystemUiMode.manual,
@@ -47,11 +70,6 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
 
   @override
   Widget build(BuildContext context) {
-    Logger.debug("LoginScreenUI", "📍 LoginScreenUI loaded");
-
-    // Hide status bar
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
-
     return Stack(
       children: [
         Scaffold(
@@ -148,7 +166,7 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
                           ),
                           SizedBox(height: GlobalVar.paddingSmall),
                           TextField(
-                            controller: _usernameController,
+                            controller: widget.usernameController,
                             decoration: InputDecoration(
                               hintText: 'Masukkan nama pengguna',
                               hintStyle: TextStyle(
@@ -200,8 +218,8 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
                           ),
                           SizedBox(height: GlobalVar.paddingSmall),
                           TextField(
-                            controller: _passwordController,
-                            obscureText: !_isPasswordVisible,
+                            controller: widget.passwordController,
+                            obscureText: !widget.logic.isPasswordVisible,
                             decoration: InputDecoration(
                               hintText: '• • • • • • • •',
                               hintStyle: TextStyle(
@@ -210,12 +228,10 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
                               ),
                               suffixIcon: GestureDetector(
                                 onTap: () {
-                                  setState(() {
-                                    _isPasswordVisible = !_isPasswordVisible;
-                                  });
+                                  widget.logic.togglePasswordVisibility();
                                 },
                                 child: Icon(
-                                  _isPasswordVisible
+                                  widget.logic.isPasswordVisible
                                       ? Icons.visibility_outlined
                                       : Icons.visibility_off_outlined,
                                   color: GlobalVar.textSecondary,
@@ -237,8 +253,8 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(
-                                  color: GlobarVar.primaryColor,
+                                borderSide: const BorderSide(
+                                  color: GlobalVar.primaryColor,
                                   width: 2,
                                 ),
                               ),
@@ -259,34 +275,23 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
                             width: double.infinity,
                             height: 48,
                             child: ElevatedButton(
-                              onPressed: _isLoading
+                              onPressed: widget.logic.isLoading
                                   ? null
                                   : () async {
-                                      final username = _usernameController.text;
-                                      final password = _passwordController.text;
+                                      final username =
+                                          widget.usernameController.text;
+                                      final password =
+                                          widget.passwordController.text;
 
                                       if (username.isEmpty ||
                                           password.isEmpty) {
                                         return;
                                       }
 
-                                      setState(() {
-                                        _isLoading = true;
-                                      });
-
-                                      try {
-                                        await _logic.submitLogin(
-                                          username,
-                                          password,
-                                        );
-                                      } catch (e) {
-                                      } finally {
-                                        if (mounted) {
-                                          setState(() {
-                                            _isLoading = false;
-                                          });
-                                        }
-                                      }
+                                      await widget.logic.submitLogin(
+                                        username,
+                                        password,
+                                      );
                                     },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: GlobalVar.primaryColor,
@@ -298,7 +303,7 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
                                   ),
                                 ),
                               ),
-                              child: _isLoading
+                              child: widget.logic.isLoading
                                   ? const SizedBox(
                                       width: 20,
                                       height: 20,
@@ -326,7 +331,7 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
                           Center(
                             child: GestureDetector(
                               onTap: () {
-                                _logic.toResetPasswordPage();
+                                widget.logic.toResetPasswordPage();
                               },
                               child: Text(
                                 'Lupa password?',
@@ -351,9 +356,7 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
         if (GlobalVar.popUpInfoBoxVisible)
           PopUpInfoBoxUI(
             onClose: () {
-              setState(() {
-                GlobalVar.popUpInfoBoxVisible = false;
-              });
+              widget.logic.closePopup();
             },
           ),
       ],
@@ -361,48 +364,34 @@ class _LoginScreenUIState extends State<LoginScreenUI> {
   }
 }
 
-class GlobarVar {
-  static const Color primaryColor = GlobalVar.primaryColor;
-  static const Color textPrimary = GlobalVar.textPrimary;
-  static const double fontSizeLarge = GlobalVar.fontSizeLarge;
-
-  // Add other static variables as needed
-}
-
-class AppVersion {
-  final String _appVersion = AppInfo.getAppVersion;
-
-  String get appVersion => _appVersion;
-}
-
-class LoginLogic {
-  // ========================== Private State ==========================
-
-  late void Function() refreshUI;
-
-  void setRefreshCallback(void Function() callback) {
-    refreshUI = callback;
-  }
-
+class LoginLogic with ChangeNotifier {
+  // ========================== State ==========================
   String _usernameLogin = "";
   String _halfNonce = "";
   String _fullNonce = "";
   String _challengeResponse = "";
   String _salt = "";
-
   Map<String, dynamic> _userData = {};
   String _sessionId = "";
   String _sessionSecret = "";
+  bool _isLoading = false;
+  bool _isPasswordVisible = false;
+
+  // ===================== Getters ====================
+  bool get isLoading => _isLoading;
+  bool get isPasswordVisible => _isPasswordVisible;
 
   // ===================== Public Methods ====================
   Future<void> submitLogin(String username, String password) async {
     _usernameLogin = username.trim();
+    _setLoading(true);
 
     if (_usernameLogin.isEmpty || password.isEmpty) {
       _showErrorPopup(
         "Gagal Login",
         "Username atau password tidak boleh kosong",
       );
+      _setLoading(false);
       return;
     }
 
@@ -412,6 +401,7 @@ class LoginLogic {
     bool loginOk = await _login(_usernameLogin, _halfNonce);
     if (!loginOk) {
       _showErrorPopup("Gagal Login", "Gagal memulai proses login");
+      _setLoading(false);
       return;
     }
 
@@ -423,10 +413,12 @@ class LoginLogic {
     );
     if (!verifyOk) {
       _showErrorPopup("Gagal Login", "Verifikasi login gagal");
+      _setLoading(false);
       return;
     }
 
     Logger.info("submitLogin", "Login successful");
+    _setLoading(false);
 
     final router = GlobalVar.router;
     if (router != null) {
@@ -434,12 +426,27 @@ class LoginLogic {
     }
   }
 
+  void togglePasswordVisibility() {
+    _isPasswordVisible = !_isPasswordVisible;
+    notifyListeners();
+  }
+
   void toResetPasswordPage() {
     Logger.debug("LoginLogic", "Navigating to Reset Password screen");
     GlobalVar.router?.go("/reset-password");
   }
 
+  void closePopup() {
+    GlobalVar.popUpInfoBoxVisible = false;
+    notifyListeners();
+  }
+
   // ===================== Private Methods =======================
+  void _setLoading(bool loading) {
+    _isLoading = loading;
+    notifyListeners();
+  }
+
   Future<bool> _login(String username, String halfNonce) async {
     try {
       final response = await RequestHelper.authProcess(
@@ -465,14 +472,6 @@ class LoginLogic {
       return false;
     }
   }
-
-  // Expected response format:
-  // payload: {
-  //   "user_data": {...},
-  //   "session_id": String,
-  //   "session_secret": String,
-  //   "status": "success"
-  // }
 
   Future<bool> _verifyChallengeResponse(
     String fullNonceParam,
@@ -572,8 +571,6 @@ class LoginLogic {
     GlobalVar.errorTitle = title;
     GlobalVar.errorMessage = message;
     GlobalVar.popUpInfoBoxVisible = true;
-
-    // Trigger rebuild LoginScreenUI
-    refreshUI();
+    notifyListeners();
   }
 }

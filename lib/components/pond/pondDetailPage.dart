@@ -1,69 +1,60 @@
+import 'package:digifloc_mobile_service/components/feed/cycle.dart';
+import 'package:digifloc_mobile_service/components/feed/feed.dart';
 import 'package:digifloc_mobile_service/components/parts/pondActivityList.dart';
-import 'package:digifloc_mobile_service/components/parts/digiFeedInfo.dart';
 import 'package:digifloc_mobile_service/components/schedule/addScheduleData.dart';
 import 'package:digifloc_mobile_service/components/schedule/scheduleList.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
-import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:digifloc_mobile_service/utils/requestHelper.dart';
+import 'package:digifloc_mobile_service/logger/logger.dart';
 import "package:digifloc_mobile_service/components/pond/realTimeMonitoring.dart";
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-// =================================================================
-// PUBLIC INTERFACE (Entry Point Widget)
-// =================================================================
-
-/// Main widget for displaying pond details
 class PondDetailPage extends StatelessWidget {
   final int pondId;
   const PondDetailPage({super.key, required this.pondId});
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => PondDetailPageLogic()..init(pondId),
-      builder: (context, child) {
-        final logic = Provider.of<PondDetailPageLogic>(context);
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => PondDetailPageLogic()..init(pondId),
+        ),
+        ChangeNotifierProvider(create: (context) => FeedLogic()..init(context)),
+      ],
+      child: Builder(
+        builder: (context) {
+          final logic = Provider.of<PondDetailPageLogic>(context);
 
-        if (logic.isInitLoading) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+          final pondName = logic.pondDetailData?['name'] ?? "-";
+
+          return Scaffold(
+            appBar: AppBar(
+              backgroundColor: GlobalVar.primaryColor,
+              foregroundColor: Colors.white,
+              title: Text(
+                pondName,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              centerTitle: true,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => logic.navigateToPondListPage(),
+              ),
+            ),
+            body: const Padding(
+              padding: EdgeInsets.all(16),
+              child: PondDetailPageUI(),
+            ),
+            backgroundColor: Colors.grey[200],
           );
-        }
-
-        final pondName = logic.pondDetailData?['name'] ?? "-";
-
-        return Scaffold(
-          appBar: AppBar(
-            backgroundColor: GlobalVar.primaryColor,
-            foregroundColor: Colors.white,
-            title: Text(
-              pondName,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            centerTitle: true,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back),
-              onPressed: () => logic.navigateToPondListPage(),
-            ),
-          ),
-          body: const Padding(
-            padding: EdgeInsets.all(16),
-            child: PondDetailPageUI(),
-          ),
-          backgroundColor: Colors.grey[200],
-        );
-      },
+        },
+      ),
     );
   }
 }
 
-// =================================================================
-// UI LAYER (Presentation Components)
-// =================================================================
-
-/// Main UI component for pond details
 class PondDetailPageUI extends StatelessWidget {
   const PondDetailPageUI({super.key});
 
@@ -71,28 +62,17 @@ class PondDetailPageUI extends StatelessWidget {
   Widget build(BuildContext context) {
     final logic = Provider.of<PondDetailPageLogic>(context, listen: true);
 
-    if (logic.isInitLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (logic.pondDetailData == null) {
-      return const Center(child: Text("Data not available"));
-    }
-
     return SingleChildScrollView(
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Feed information section
-          DigiFeedInfo(
-            isInitLoading: logic.isInitLoading,
-            feedDetailData: logic.feedDetailData,
-            onGiveFeedNowPressed: () => logic.giveFeedNow(),
-          ),
           const SizedBox(height: 16),
 
-          // Schedule section header with toggle button
+          /// Feed Section
+          FeedUi(),
+          const SizedBox(height: 16),
+
+          /// Header Jadwal Pakan
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -133,7 +113,7 @@ class PondDetailPageUI extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Schedule list or form with animation - FIXED: Added constrained height
+          /// Schedule List / Add Schedule Form
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 200, maxHeight: 400),
             child: AnimatedSwitcher(
@@ -143,25 +123,39 @@ class PondDetailPageUI extends StatelessWidget {
                   : const ScheduleListUI(key: ValueKey('listView')),
             ),
           ),
-
           const SizedBox(height: 16),
 
-          // Real-time monitoring section
+          /// Real-time Monitoring
           RealTimeMonitoringUI(),
-
           const SizedBox(height: 16),
 
-          // Cultivation cycle information
-          _CultivationCycleCard(pond: logic.pondDetailData!),
-
+          /// Cultivation Cycle Information
+          CycleUI(),
           const SizedBox(height: 16),
 
-          // Feed settings section
-          _FeedSettingsCard(),
-
+          /// Feed Settings Section — INLINE LANGSUNG
+          _buildCard(
+            title: 'Feed Settings',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSettingsButton('Calibrate Feed Weight', () {
+                  Logger.info("FeedSettings", "Calibrate Feed Weight clicked");
+                }),
+                const SizedBox(height: 8),
+                _buildSettingsButton('Change Feed Weight', () {
+                  Logger.info("FeedSettings", "Change Feed Weight clicked");
+                }),
+                const SizedBox(height: 8),
+                _buildSettingsButton('Add New Feed Weight', () {
+                  Logger.info("FeedSettings", "Add New Feed Weight clicked");
+                }),
+              ],
+            ),
+          ),
           const SizedBox(height: 16),
 
-          // Activity list section
+          /// Pond Activity List
           PondActivityListUI(),
         ],
       ),
@@ -169,11 +163,7 @@ class PondDetailPageUI extends StatelessWidget {
   }
 }
 
-// =================================================================
-// UI COMPONENTS (Reusable Widgets)
-// =================================================================
-
-/// Helper widget for creating consistent card layouts
+/// CARD WRAPPER
 Widget _buildCard({
   required String title,
   String? subtitle,
@@ -203,155 +193,40 @@ Widget _buildCard({
   );
 }
 
-/// Displays cultivation cycle information
-class _CultivationCycleCard extends StatelessWidget {
-  final Map<String, dynamic> pond;
-  const _CultivationCycleCard({required this.pond});
-
-  @override
-  Widget build(BuildContext context) {
-    final cycleData = pond['cycle'];
-    final startDateStr = cycleData?['start_date'];
-
-    if (startDateStr == null) {
-      return _buildCard(
-        title: 'Cultivation Cycle',
-        subtitle: 'Cycle not started yet',
-        child: ElevatedButton(
-          onPressed: () {
-            /* TODO: Implement start cycle functionality */
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: GlobalVar.primaryColor,
-            foregroundColor: Colors.white,
-            minimumSize: const Size(double.infinity, 48),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-          child: const Text('Start Cycle'),
-        ),
-      );
-    }
-
-    final startDate = DateTime.parse(startDateStr);
-    final endDate = DateTime.parse(cycleData['estimated_end_date']);
-    final dayCount = DateTime.now().difference(startDate).inDays + 1;
-    final dateFormat = DateFormat('d MMMM yyyy', 'id_ID');
-
-    return _buildCard(
-      title: 'Cultivation Cycle',
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _CycleDateInfo(
-                label: 'Day $dayCount',
-                date: dateFormat.format(startDate),
-              ),
-              const Icon(Icons.arrow_forward, color: GlobalVar.primaryColor),
-              _CycleDateInfo(
-                label: 'Day ${endDate.difference(startDate).inDays + 1}',
-                date: dateFormat.format(endDate),
-                alignRight: true,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: () {
-              /* TODO: Implement stop cycle functionality */
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: GlobalVar.primaryColor,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(double.infinity, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: const Text('Stop Cycle'),
-          ),
-        ],
-      ),
-    );
-  }
+/// FEED SETTINGS BUTTON REUSABLE
+Widget _buildSettingsButton(String text, VoidCallback onPressed) {
+  return ElevatedButton(
+    onPressed: onPressed,
+    style: ElevatedButton.styleFrom(
+      backgroundColor: GlobalVar.primaryColor,
+      foregroundColor: Colors.white,
+      minimumSize: const Size(double.infinity, 48),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    ),
+    child: Text(text),
+  );
 }
 
-/// Displays date information for cultivation cycle
-class _CycleDateInfo extends StatelessWidget {
-  final String label;
-  final String date;
-  final bool alignRight;
-
-  const _CycleDateInfo({
-    required this.label,
-    required this.date,
-    this.alignRight = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: alignRight
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        Text(date, style: TextStyle(color: Colors.grey[600])),
-      ],
-    );
-  }
-}
-
-/// Displays feed settings options
-class _FeedSettingsCard extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return _buildCard(
-      title: 'Feed Settings',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildSettingsButton('Calibrate Feed Weight', () {}),
-          const SizedBox(height: 8),
-          _buildSettingsButton('Change Feed Weight', () {}),
-          const SizedBox(height: 8),
-          _buildSettingsButton('Add New Feed Weight', () {}),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSettingsButton(String text, VoidCallback onPressed) {
-    return ElevatedButton(
-      onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: GlobalVar.primaryColor,
-        foregroundColor: Colors.white,
-        minimumSize: const Size(double.infinity, 48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-      child: Text(text),
-    );
-  }
-}
-
-// =================================================================
-// BUSINESS LOGIC LAYER (State Management)
-// =================================================================
-
-/// Manages state and business logic for the Pond Detail page
 class PondDetailPageLogic extends ChangeNotifier {
+  // ========================== State ==========================
+
   Map<String, dynamic>? pondDetailData;
-  Map<String, dynamic>? feedDetailData;
-  bool isInitLoading = false;
+
   bool isAddingSchedule = false;
   bool isFetchingFeedDetail = false;
+
+  // ===================== Public Interface ====================
+
+  void safeNotifyListeners() {
+    try {
+      notifyListeners();
+    } catch (e, stackTrace) {
+      Logger.error(
+        "safeNotifyListeners",
+        "Error calling notifyListeners: $e\n$stackTrace",
+      );
+    }
+  }
 
   /// Navigates back to the pond list page
   void navigateToPondListPage() {
@@ -371,12 +246,10 @@ class PondDetailPageLogic extends ChangeNotifier {
   void init(int pondId) async {
     if (pondId <= 0) return;
 
-    isInitLoading = true;
     notifyListeners();
 
-    await Future.wait([_fetchPondDetail(pondId), _fetchFeedDetail(pondId)]);
+    await Future.wait([_getPondDetail(pondId)]);
 
-    isInitLoading = false;
     notifyListeners();
   }
 
@@ -386,12 +259,10 @@ class PondDetailPageLogic extends ChangeNotifier {
     notifyListeners();
   }
 
-  // =================================================================
-  // API LAYER (Data Fetching)
-  // =================================================================
+  // ===================== API =======================
 
-  /// Fetches pond details from the API
-  Future<void> _fetchPondDetail(int pondIdParam) async {
+  // ---------------  POND DETAIL -------------------//
+  Future<void> _getPondDetail(int pondIdParam) async {
     try {
       final params = {"pond_id": pondIdParam};
       final response = await RequestHelper.mainProcess(
@@ -399,72 +270,73 @@ class PondDetailPageLogic extends ChangeNotifier {
         params: params,
       );
 
-      final errorCode = response['error_code'];
+      Logger.debug("_getPondDetail", "params: $params");
+      Logger.debug("_getPondDetail", "response: $response");
+
+      final errorCode = response['error_code'] ?? "500";
       final payload = response['payload'];
 
-      if (payload != null &&
-          payload["status"] == "success" &&
-          errorCode == "000000") {
-        pondDetailData = Map<String, dynamic>.from(payload['pond_detail']);
-        Logger.debug("_fetchPondDetail - pondDetailData: ", pondDetailData);
-      } else {
-        Logger.debug("_fetchPondDetail", "Error: ${response['error_message']}");
+      // Jika gagal, tampilkan pop-up error
+      if (response["status"] != "success" || payload == null) {
+        Logger.debug("_getPondDetail", "ErrorCode: $errorCode");
+        HandleProcessError(errorCode);
+        return;
       }
-    } catch (e) {
-      Logger.debug("_fetchPondDetail", "Exception: $e");
+
+      // Jika sukses, ambil detail kolam
+      pondDetailData = Map<String, dynamic>.from(payload['pond_detail'] ?? {});
+      Logger.debug("_getPondDetail - pondDetailData: ", pondDetailData);
+
+      safeNotifyListeners();
+    } catch (e, stackTrace) {
+      Logger.debug("_getPondDetail", "Exception: $e\nStackTrace: $stackTrace");
+      HandleProcessError("500");
     }
   }
 
-  /// Fetches feed details from the API
-  Future<void> _fetchFeedDetail(int pondIdParam) async {
-    try {
-      final params = {"pond_id": pondIdParam};
-      final response = await RequestHelper.mainProcess(
-        processName: "get_feed_detail",
-        params: params,
-      );
+  /* ---------------  POP UP INFO BOX --------------------- */
 
-      final errorCode = response['error_code'];
-      final payload = response['payload'];
+  VoidCallback? _onRefreshUI;
 
-      if (payload != null &&
-          payload["status"] == "success" &&
-          errorCode == "000000") {
-        feedDetailData = Map<String, dynamic>.from(payload['feed_detail']);
-        Logger.debug("_fetchFeedDetail - feedDetailData: ", feedDetailData);
-      } else {
-        Logger.debug("_fetchFeedDetail", "Error: ${response['error_message']}");
-      }
-    } catch (e) {
-      Logger.debug("_fetchFeedDetail", "Exception: $e");
+  void setRefreshCallback(VoidCallback callback) {
+    _onRefreshUI = callback;
+  }
+
+  void HandleProcessError(String code) {
+    switch (code) {
+      case "401":
+        _showErrorPopup("Gagal", "Gagal terotorisasi");
+        break;
+      case "403":
+        _showErrorPopup("Gagal", "Akses ditolak");
+        break;
+      case "400":
+        _showErrorPopup("Gagal", "Input tidak valid");
+        break;
+      case "500":
+        _showErrorPopup("Gagal", "Terjadi kesalahan server");
+        break;
+      default:
+        _showErrorPopup("Gagal", "Terjadi kesalahan tidak dikenal");
+        break;
+    }
+  }
+
+  void _showErrorPopup(String title, String message) {
+    Logger.debug("_showErrorPopup", "title: $title - message: $message");
+
+    // Update global variables
+    GlobalVar.status = "error";
+    GlobalVar.errorTitle = title;
+    GlobalVar.errorMessage = message;
+    GlobalVar.popUpInfoBoxVisible = true;
+
+    // Trigger rebuild menggunakan callback
+    if (_onRefreshUI != null) {
+      _onRefreshUI!();
+    } else {
+      // Fallback: notify listeners
+      safeNotifyListeners();
     }
   }
 }
-
-/*
-// CONTOH API RESPONSE YANG DIHARAPKAN UNTUK UI BARU
-process: get_pond_detail
-params: { "pond_id" : 12 }
-
-//response
- "payload": {
-    "status": "success",
-    "pond_detail": {
-      "id": 123,
-      "name": "Kolam Lele Pak Budi",
-      "status": 1,
-      "address": "Jl. Ikan Hias No. 7",
-      "last_timestamp": 1723260000,
-      "data": "{\"type\": \"lele\", \"volume\": 5000}",
-      "province": "Jawa Barat",
-      "city": "Bandung",
-      "feed_id": 45,
-      "feed_capacity": 200.5,
-      "feed_current_weight": 150.3,
-      "feed_dispense_weight": 5.0,
-      "schedule_id": 78,
-      "schedule_count": 3,
-      "scheduled_feed_weight": 15.0
-    }
-  }
-*/
