@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:digifloc_mobile_service/components/parts/popUpInfoBox.dart';
+import 'package:digifloc_mobile_service/config/appInfo.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:digifloc_mobile_service/utils/requestHelper.dart';
@@ -198,6 +201,7 @@ class NotificationListLogic extends ChangeNotifier {
   List<Map<String, dynamic>> notifications = [];
 
   bool isInitialized = false;
+  Timer? _notificationTimer;
 
   void safeNotifyListeners() {
     if (hasListeners) notifyListeners();
@@ -209,6 +213,7 @@ class NotificationListLogic extends ChangeNotifier {
 
     Logger.debug("NotificationListLogic", "Initializing...");
     await _searchNotificationList();
+    _startPoolingNewNotifications();
   }
 
   void resetScroll() {
@@ -241,17 +246,15 @@ class NotificationListLogic extends ChangeNotifier {
 
     try {
       final params = {"page_number": pageNumber, "page_size": pageSize};
-
       final response = await RequestHelper.mainProcess(
         processName: "get_user_notification_list",
         params: params,
       );
 
       Logger.debug("_getNotificationList - response", response);
-
       final payload = response["payload"];
-
       final errorCode = payload['error_code'];
+
       if (payload?["status"] != "success") {
         _handleProcessError(errorCode);
         return false;
@@ -276,6 +279,56 @@ class NotificationListLogic extends ChangeNotifier {
     } finally {
       isFetchingNotificationList = false;
       safeNotifyListeners();
+    }
+  }
+
+  // ================== POOLING UNTUK UPDATE DATA BARU ================== //
+  void _startPoolingNewNotifications() {
+    _notificationTimer?.cancel();
+
+    // Jalankan timer periodic
+    _notificationTimer = Timer.periodic(
+      Duration(
+        milliseconds: (AppInfo.getNotificationListInterval * 1000).round(),
+      ),
+      (_) async {
+        await _updateNotificationListSilently();
+      },
+    );
+  }
+
+  Future<void> _updateNotificationListSilently() async {
+    try {
+      final params = {"page_number": 1, "page_size": pageSize};
+      final response = await RequestHelper.mainProcess(
+        processName: "get_user_notification_list",
+        params: params,
+      );
+
+      final payload = response["payload"];
+      if (payload?["status"] != "success") return;
+
+      final List latestNotifications = payload["notification_list"] ?? [];
+
+      // Cari notifikasi baru yang belum ada → tambahkan di atas list
+      for (var notif in latestNotifications) {
+        final notifMap = Map<String, dynamic>.from(notif);
+        final exists = notifications.any((d) => d['id'] == notifMap['id']);
+        if (!exists) {
+          notifications.insert(0, notifMap);
+        } else {
+          // Jika notifikasi sudah ada tapi ada update (contoh: status berubah)
+          final index =
+              notifications.indexWhere((d) => d['id'] == notifMap['id']);
+          if (index != -1) {
+            notifications[index] = notifMap;
+          }
+        }
+      }
+
+      safeNotifyListeners();
+    } catch (e) {
+      Logger.debug("_updateNotificationListSilently", "Exception: $e");
     }
   }
 
@@ -310,17 +363,14 @@ class NotificationListLogic extends ChangeNotifier {
   void _showErrorPopup(String title, String message) {
     Logger.debug("_showErrorPopup", "title: $title - message: $message");
 
-    // Update global variables
     GlobalVar.status = "error";
     GlobalVar.errorTitle = title;
     GlobalVar.errorMessage = message;
     GlobalVar.popUpInfoBoxVisible = true;
 
-    // Trigger rebuild menggunakan callback
     if (_onRefreshUI != null) {
       _onRefreshUI!();
     } else {
-      // Fallback: notify listeners
       safeNotifyListeners();
     }
   }
@@ -328,12 +378,19 @@ class NotificationListLogic extends ChangeNotifier {
   void _toPondListPage() {
     final router = GlobalVar.router;
     if (router != null) {
-     router.go("/pond-list-page");
+      router.go("/pond-list-page");
     } else {
       Logger.debug("_toPondListPage", "Router not initialized");
     }
   }
+
+  @override
+  void dispose() {
+    _notificationTimer?.cancel();
+    super.dispose();
+  }
 }
+
 
 /* 
 

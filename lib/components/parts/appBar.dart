@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:digifloc_mobile_service/components/auth/logout.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
+import 'package:digifloc_mobile_service/utils/requestHelper.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:digifloc_mobile_service/config/appInfo.dart';
@@ -131,6 +133,18 @@ class AppBarLogic extends ChangeNotifier {
   final String _appVersion = AppInfo.getAppVersion;
 
   bool _isInitialized = false;
+  Timer? _notificationTimer;
+
+  void safeNotifyListeners() {
+    try {
+      notifyListeners();
+    } catch (e, stackTrace) {
+      Logger.error(
+        "safeNotifyListeners",
+        "Error calling notifyListeners: $e\n$stackTrace",
+      );
+    }
+  }
 
   Future<void> init() async {
     if (_isInitialized) return;
@@ -149,6 +163,13 @@ class AppBarLogic extends ChangeNotifier {
       }
     }
 
+    poolingNotificationCount(() {
+      Logger.debug(
+        "poolingNotificationCount",
+        'Async loop executed at: ${DateTime.now()}',
+      );
+    });
+
     notifyListeners();
   }
 
@@ -159,5 +180,72 @@ class AppBarLogic extends ChangeNotifier {
     } else {
       Logger.debug("_toNotificationList", "Router not initialized");
     }
+  }
+
+  // ---------------  GET NOTIFICATION COUNT -------------------//
+  Future<void> _getNotificationCount() async {
+    try {
+      final params = <String, dynamic>{};
+      final response = await RequestHelper.mainProcess(
+        processName: "get_user_notification_count",
+        params: params,
+      );
+
+      Logger.debug("_getNotificationCount", "params: $params");
+      Logger.debug("_getNotificationCount", "response: $response");
+
+      final errorCode = response['error_code'];
+      final payload = response['payload'];
+
+      // Jika gagal, tampilkan log error
+      if (payload["status"] != "success") {
+        Logger.debug("_getNotificationCount", "ErrorCode: $errorCode");
+        return;
+      }
+
+      // Ambil notification_total dengan aman
+      _notificationCount = payload['notification_total'] ?? 0;
+
+      Logger.debug(
+        "_getNotificationCount",
+        "notificationCount: $_notificationCount",
+      );
+
+      safeNotifyListeners();
+    } catch (e, stackTrace) {
+      Logger.debug(
+        "_getNotificationCount",
+        "Exception: $e\nStackTrace: $stackTrace",
+      );
+    }
+  }
+
+  // ================== POOLING NOTIFICATION COUNT ================== //
+  Timer poolingNotificationCount(Function() callback) {
+    // Hentikan timer lama jika ada
+    _notificationTimer?.cancel();
+
+    // Jalankan langsung sekali
+    _getNotificationCount();
+
+    // Timer looping interval
+    _notificationTimer = Timer.periodic(
+      Duration(
+        milliseconds: (AppInfo.getNotificationCountInterval * 1000).round(),
+      ),
+      (timer) async {
+        await _getNotificationCount();
+        callback();
+      },
+    );
+
+    return _notificationTimer!;
+  }
+
+  // Pastikan timer dihentikan saat provider dispose
+  @override
+  void dispose() {
+    _notificationTimer?.cancel();
+    super.dispose();
   }
 }

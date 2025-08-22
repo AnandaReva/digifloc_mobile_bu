@@ -3,6 +3,7 @@
 import "dart:convert";
 import "dart:core";
 
+import "package:digifloc_mobile_service/components/parts/popUpInfoBox.dart";
 import "package:digifloc_mobile_service/globalVar.dart";
 import "package:digifloc_mobile_service/logger/logger.dart";
 import "package:digifloc_mobile_service/components/parts/appBar.dart";
@@ -20,13 +21,28 @@ class PondListPageui extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => PondListPageLogic()..init(),
-      child: Scaffold(
-        appBar: AppBarUI(),
-        backgroundColor: GlobalVar.backgroundColor,
-        body: const Padding(
-          padding: EdgeInsets.all(16),
-          child: PondListPageUIContent(),
-        ),
+      child: Consumer<PondListPageLogic>(
+        builder: (context, logic, child) {
+          return Stack(
+            children: [
+              Scaffold(
+                appBar: AppBarUI(),
+                backgroundColor: GlobalVar.backgroundColor,
+                body: const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: PondListPageUIContent(),
+                ),
+              ),
+              if (GlobalVar.popUpInfoBoxVisible)
+                PopUpInfoBoxUI(
+                  onClose: () {
+                    GlobalVar.popUpInfoBoxVisible = false;
+                    logic.notifyListeners();
+                  },
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -48,6 +64,10 @@ class PondListPageUIContent extends StatelessWidget {
             Expanded(
               child: DropdownButtonFormField<String>(
                 value: logic.orderBy,
+                icon: const Icon(Icons.expand_more, color: Colors.black45),
+
+                dropdownColor: Colors.white,
+                borderRadius: BorderRadius.circular(10),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: Colors.white,
@@ -56,10 +76,17 @@ class PondListPageUIContent extends StatelessWidget {
                     horizontal: 8, // lebih kecil
                     vertical: 6, // lebih kecil
                   ),
-                  border: OutlineInputBorder(
+                  enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10), // kecilin radius
                     borderSide: const BorderSide(
-                      color: Colors.green,
+                      color: Colors.black45,
+                      width: 1.5, // tipis
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10), // kecilin radius
+                    borderSide: const BorderSide(
+                      color: Colors.black45,
                       width: 1.5, // tipis
                     ),
                   ),
@@ -73,21 +100,29 @@ class PondListPageUIContent extends StatelessWidget {
                     value: 'timestamp',
                     child: Text(
                       'Waktu terakhir',
-                      style: TextStyle(fontSize: 12),
+                      style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
                     ),
                   ),
                   DropdownMenuItem(
                     value: 'name',
-                    child: Text('Nama', style: TextStyle(fontSize: 12)),
+                    child: Text(
+                      'Nama',
+                      style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
+                    ),
                   ),
                 ],
                 onChanged: (val) => logic.updateOrderBy(val ?? 'timestamp'),
               ),
             ),
 
+            const SizedBox(width: 10),
+
             Expanded(
               child: DropdownButtonFormField<String>(
+                icon: const Icon(Icons.expand_more, color: Colors.black45),
                 value: logic.status?.toString() ?? '',
+                dropdownColor: Colors.white,
+                borderRadius: BorderRadius.circular(10),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: Colors.white,
@@ -96,10 +131,17 @@ class PondListPageUIContent extends StatelessWidget {
                     horizontal: 8,
                     vertical: 6,
                   ),
-                  border: OutlineInputBorder(
+                  enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                      color: Colors.green,
+                      color: Colors.black45,
+                      width: 1.5,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(
+                      color: Colors.black45,
                       width: 1.5,
                     ),
                   ),
@@ -108,15 +150,24 @@ class PondListPageUIContent extends StatelessWidget {
                 items: const [
                   DropdownMenuItem(
                     value: '',
-                    child: Text('Semua', style: TextStyle(fontSize: 12)),
+                    child: Text(
+                      'Semua',
+                      style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
+                    ),
                   ),
                   DropdownMenuItem(
                     value: '0',
-                    child: Text('Tidak aktif', style: TextStyle(fontSize: 12)),
+                    child: Text(
+                      'Tidak aktif',
+                      style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
+                    ),
                   ),
                   DropdownMenuItem(
                     value: '1',
-                    child: Text('Aktif', style: TextStyle(fontSize: 12)),
+                    child: Text(
+                      'Aktif',
+                      style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
+                    ),
                   ),
                 ],
                 onChanged: (val) {
@@ -129,107 +180,31 @@ class PondListPageUIContent extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(width: 6),
+            const SizedBox(width: 5),
 
-            // === Provinsi ===
-            // Expanded(
-            //   child: DropdownButtonFormField<int>(
-            //     value: _logic.provinceFilter,
-            //     decoration: InputDecoration(
-            //       labelText: 'Provinsi',
-            //       filled: true,
-            //       isDense: true,
-            //       contentPadding: const EdgeInsets.symmetric(
-            //         horizontal: 10,
-            //         vertical: 8,
-            //       ),
-            //       border: OutlineInputBorder(
-            //         borderRadius: BorderRadius.circular(8),
-            //       ),
-            //     ),
-            //     style: const TextStyle(fontSize: 12, color: Colors.black),
-            //     items: [
-            //       const DropdownMenuItem<int>(
-            //         value: 0,
-            //         child: Text(
-            //           'Semua Provinsi',
-            //           style: TextStyle(color: Colors.black),
-            //         ),
-            //       ),
-            //       ..._logic.availableProvincies.map((prov) {
-            //         return DropdownMenuItem<int>(
-            //           value: prov['id'],
-            //           child: Text(
-            //             prov['name'] ?? 'Unknown',
-            //             style: const TextStyle(color: Colors.black),
-            //           ),
-            //         );
-            //       }),
-            //     ],
-            //     onChanged: (val) {
-            //       if (val != null) _logic.selectProvince(val);
-            //     },
-            //   ),
-            // ),
-            const SizedBox(width: 6),
-
-            // === Kota ===
-            // Expanded(
-            //   child: DropdownButtonFormField<int>(
-            //     value: _logic.cityFilter,
-            //     decoration: InputDecoration(
-            //       labelText: 'Kota',
-            //       filled: true,
-            //       isDense: true,
-            //       contentPadding: const EdgeInsets.symmetric(
-            //         horizontal: 10,
-            //         vertical: 8,
-            //       ),
-            //       border: OutlineInputBorder(
-            //         borderRadius: BorderRadius.circular(8),
-            //       ),
-            //     ),
-            //     style: const TextStyle(fontSize: 12, color: Colors.black),
-            //     items: [
-            //       const DropdownMenuItem<int>(
-            //         value: 0,
-            //         child: Text(
-            //           'Semua Kota',
-            //           style: TextStyle(color: Colors.black),
-            //         ),
-            //       ),
-            //       ..._logic.availableCities.map((city) {
-            //         return DropdownMenuItem<int>(
-            //           value: city['id'],
-            //           child: Text(
-            //             city['name'] ?? 'Unknown',
-            //             style: const TextStyle(color: Colors.black),
-            //           ),
-            //         );
-            //       }),
-            //     ],
-            //     onChanged: (_logic.availableProvincies.isNotEmpty)
-            //         ? (val) {
-            //             if (val != null) _logic.updateCityFilter(val);
-            //           }
-            //         : null,
-            //   ),
-            // ),
             IconButton(
               onPressed: () => logic.updateSortType(
                 logic.sortType == 'asc' ? 'desc' : 'asc',
               ),
-              icon: Icon(
-                logic.sortType == 'asc'
-                    ? Icons.arrow_upward
-                    : Icons.arrow_downward,
-                color: Colors.blueAccent,
+              icon: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: GlobalVar.primaryColor.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  logic.sortType == 'asc'
+                      ? Icons.arrow_upward
+                      : Icons.arrow_downward,
+                  color: GlobalVar.primaryColor,
+                ),
               ),
               tooltip: 'Urutan: ${logic.sortType.toUpperCase()}',
             ),
           ],
         ),
-        const SizedBox(height: 12),
+
+        const SizedBox(height: 6),
 
         // === Row 2: Search Bar ===
         Row(
@@ -240,25 +215,40 @@ class PondListPageUIContent extends StatelessWidget {
                 decoration: InputDecoration(
                   // labelText: 'Search',
                   hintText: 'Cari kolam',
-
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15),
+                  hintStyle: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 14,
+                    // color: Colors.black45,
+                  ),
+                  isDense: true,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                      color: Colors.green,
-                      width: 5.0,
+                      color: Colors.black45,
+                      width: 1.5,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(
+                      color: GlobalVar.secondaryColor,
+                      width: 1.5,
                     ),
                   ),
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+                    horizontal: 10,
+                    vertical: 8,
                   ),
                 ),
                 onChanged: (val) {
                   if (val.length <= 30) logic.updateFilter(val);
+                  logic._searchPonds();
                 },
               ),
             ),
+
             const SizedBox(width: 8),
+
             // Tombol Search
             IconButton(
               icon: const Icon(Icons.search),
@@ -269,8 +259,14 @@ class PondListPageUIContent extends StatelessWidget {
             ),
           ],
         ),
+
+        const SizedBox(height: 5),
+
         // =================== List ===================
-        Text("Total data: ${logic.ponds.length}/ ${logic.totalData}"),
+        Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Text("Total data: ${logic.ponds.length}/ ${logic.totalData}"),
+        ),
         Expanded(
           child: NotificationListener<ScrollNotification>(
             onNotification: (scrollInfo) {
@@ -353,11 +349,12 @@ class PondListPageUIContent extends StatelessWidget {
                                 children: [
                                   Icon(
                                     Icons.set_meal,
-                                  color: !isActive
-                                      ? GlobalVar.nonActiveColor
-                                      : feedWeight < GlobalVar.feedCapacityLowerLimit
-                                          ? GlobalVar.dangerColor
-                                          : GlobalVar.primaryColor,
+                                    color: !isActive
+                                        ? GlobalVar.nonActiveColor
+                                        : feedWeight <
+                                              GlobalVar.feedCapacityLowerLimit
+                                        ? GlobalVar.dangerColor
+                                        : GlobalVar.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -376,11 +373,15 @@ class PondListPageUIContent extends StatelessWidget {
                                   Icon(
                                     Icons.thermostat,
                                     color: !isActive
-                                      ? GlobalVar.nonActiveColor
-                                      : temperature < GlobalVar.temperatureLowerLimit ||
-                                          temperature > GlobalVar.temperatureUpperLimit
-                                          ? GlobalVar.dangerColor
-                                          : GlobalVar.primaryColor,
+                                        ? GlobalVar.nonActiveColor
+                                        : temperature <
+                                                  GlobalVar
+                                                      .temperatureLowerLimit ||
+                                              temperature >
+                                                  GlobalVar
+                                                      .temperatureUpperLimit
+                                        ? GlobalVar.dangerColor
+                                        : GlobalVar.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -399,11 +400,11 @@ class PondListPageUIContent extends StatelessWidget {
                                   Icon(
                                     Icons.water_drop_outlined,
                                     color: !isActive
-                                      ? GlobalVar.nonActiveColor
-                                      : ph < GlobalVar.phLowerLimit ||
-                                          ph > GlobalVar.phUpperLimit
-                                          ? GlobalVar.dangerColor
-                                          : GlobalVar.primaryColor,
+                                        ? GlobalVar.nonActiveColor
+                                        : ph < GlobalVar.phLowerLimit ||
+                                              ph > GlobalVar.phUpperLimit
+                                        ? GlobalVar.dangerColor
+                                        : GlobalVar.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -431,32 +432,11 @@ class PondListPageUIContent extends StatelessWidget {
       ],
     );
   }
-
-  // Tambahkan fungsi widget kecil ini untuk kolom info
-  Widget _infoColumn({
-    required IconData icon,
-    required Color color,
-    required String label,
-  }) {
-    return Column(
-      children: [
-        CircleAvatar(
-          // ignore: deprecated_member_use
-          backgroundColor: color.withOpacity(0.1),
-          child: Icon(icon, color: color),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-        ),
-      ],
-    );
-  }
 }
 
 class PondListPageLogic extends ChangeNotifier {
   // ========================== State ==========================
+
   String filter = "";
   String sortType = "desc"; // 'desc' atau 'asc'
   String orderBy = "timestamp"; //  'last_timestamp', 'name'
@@ -484,15 +464,9 @@ class PondListPageLogic extends ChangeNotifier {
   List<Map<String, dynamic>> availableProvincies = [];
   List<Map<String, dynamic>> availableCities = [];
 
-  bool _isDisposed = false;
 
   // ===================== Public Interface ====================
 
-  @override
-  void dispose() {
-    _isDisposed = true;
-    super.dispose();
-  }
 
   void safeNotifyListeners() {
     try {
@@ -593,7 +567,7 @@ class PondListPageLogic extends ChangeNotifier {
 
   void selectProvince(int selectedId) async {
     provinceFilter = selectedId;
-    cityFilter = null; // Reset kota
+    cityFilter = null;
     availableCities = [];
     safeNotifyListeners();
 
@@ -601,7 +575,7 @@ class PondListPageLogic extends ChangeNotifier {
       "PondListPageLogic - selectProvince",
       "Selected province id: $provinceFilter",
     );
-    await _getAvailableCityList(); // Fetch kota berdasarkan provinsi
+    await _getAvailableCityList();
     // _searchPonds();
   }
 
@@ -695,11 +669,8 @@ class PondListPageLogic extends ChangeNotifier {
       final errorCode = response['error_code'];
       final payload = response['payload'];
 
-      if (response["status"] != "success" || int.parse(errorCode) != 000) {
-        Logger.debug(
-          "_getAvailableProvinceList",
-          "Error: ${response['error_message']}",
-        );
+      if (payload?["status"] != "success") {
+        _handleProcessError(errorCode);
         return false;
       }
 
@@ -710,6 +681,7 @@ class PondListPageLogic extends ChangeNotifier {
       return true;
     } catch (e) {
       Logger.debug("_getAvailableProvinceList", "Exception: $e");
+      _handleProcessError("500");
       return false;
     } finally {
       isFetchingAvailableProvinces = false;
@@ -741,11 +713,8 @@ class PondListPageLogic extends ChangeNotifier {
       final errorCode = response['error_code'];
       final payload = response['payload'];
 
-      if (response["status"] != "success" || int.parse(errorCode) != 000) {
-        Logger.debug(
-          "_getAvailableCityList",
-          "Error: ${response['error_message']}",
-        );
+      if (payload?["status"] != "success") {
+        _handleProcessError(errorCode);
         return false;
       }
 
@@ -757,6 +726,8 @@ class PondListPageLogic extends ChangeNotifier {
         "PondListPageLogic - _getAvailableCityList",
         "Exception: $e",
       );
+
+      _handleProcessError("500");
       return false;
     } finally {
       isFerchingAvailableCities = false;
@@ -786,7 +757,7 @@ class PondListPageLogic extends ChangeNotifier {
       };
 
       Logger.debug(
-        "PondListPageLogic -_getPondList",
+        "PondListPageLogic - _getPondList",
         "Fetching ponds with params: $params",
       );
 
@@ -795,20 +766,19 @@ class PondListPageLogic extends ChangeNotifier {
         params: params,
       );
 
-      Logger.debug("PondListPageLogic -_getPondList", "Response: $response");
+      Logger.debug("PondListPageLogic - _getPondList", "Response: $response");
 
       final errorCode = response['error_code'];
       final payload = response['payload'];
 
-      if (response["status"] != "success" || int.parse(errorCode) != 000) {
-        Logger.debug(
-          "PondListPageLogic - _getPondList",
-          "Error: ${response['error_message']}",
-        );
+      // === Validasi response ===
+      if (payload?["status"] != "success") {
+        _handleProcessError(errorCode);
         return false;
       }
 
-      totalData = payload["total_data"];
+      // === Update data ===
+      totalData = payload["total_data"] ?? 0;
       final List newPonds = payload["pond_list"] ?? [];
 
       for (var pond in newPonds) {
@@ -817,20 +787,73 @@ class PondListPageLogic extends ChangeNotifier {
         }
       }
 
-      totalPages = (payload["total_data"] / pageSize).ceil();
+      totalPages = (totalData / pageSize).ceil();
       currentPage = pageNumber;
 
       Logger.debug(
         "PondListPageLogic - _getPondList",
         "Page $pageNumber loaded. Total pages: $totalPages",
       );
+
       safeNotifyListeners();
       return true;
-    } catch (e) {
-      Logger.debug("PondListPageLogic - _getPondList", "Exception: $e");
+    } catch (e, stackTrace) {
+      Logger.debug(
+        "PondListPageLogic - _getPondList",
+        "Exception: $e\nStacktrace: $stackTrace",
+      );
+
+      _handleProcessError("500");
       return false;
     } finally {
       isFetchingponds = false;
+      safeNotifyListeners();
+    }
+  }
+
+  /* ---------------  POP UP INFO BOX --------------------- */
+
+  VoidCallback? _onRefreshUI;
+
+  void setRefreshCallback(VoidCallback callback) {
+    _onRefreshUI = callback;
+  }
+
+  void _handleProcessError(String code) {
+    switch (code) {
+      case "401":
+        _showErrorPopup("Gagal", "Gagal terotorisasi");
+        break;
+      case "403":
+        _showErrorPopup("Gagal", "Akses ditolak");
+        break;
+      case "400":
+        _showErrorPopup("Gagal", "Input tidak valid");
+        break;
+      case "500":
+        _showErrorPopup("Gagal", "Terjadi kesalahan server");
+        break;
+      default:
+        _showErrorPopup("Gagal", "Terjadi kesalahan tidak dikenal");
+        break;
+    }
+  }
+
+  void _showErrorPopup(String title, String message) {
+    Logger.debug("_showErrorPopup", "title: $title - message: $message");
+
+    // Update global variables
+    GlobalVar.status = "error";
+    GlobalVar.errorTitle = title;
+    GlobalVar.errorMessage = message;
+    GlobalVar.popUpInfoBoxVisible = true;
+
+    // Trigger rebuild menggunakan callback
+    if (_onRefreshUI != null) {
+      _onRefreshUI!();
+    } else {
+      // Fallback: notify listeners
+      safeNotifyListeners();
     }
   }
 }

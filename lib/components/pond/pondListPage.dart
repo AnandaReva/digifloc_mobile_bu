@@ -1,9 +1,11 @@
 // lib/components/pond/pondPage.dart
 
+import "dart:async";
 import "dart:convert";
 import "dart:core";
 
 import "package:digifloc_mobile_service/components/parts/popUpInfoBox.dart";
+import "package:digifloc_mobile_service/config/appInfo.dart";
 import "package:digifloc_mobile_service/globalVar.dart";
 import "package:digifloc_mobile_service/logger/logger.dart";
 import "package:digifloc_mobile_service/components/parts/appBar.dart";
@@ -464,9 +466,15 @@ class PondListPageLogic extends ChangeNotifier {
   List<Map<String, dynamic>> availableProvincies = [];
   List<Map<String, dynamic>> availableCities = [];
 
+  Timer? _pollingTimer;
 
   // ===================== Public Interface ====================
 
+  @override
+  void dispose() {
+    _pollingTimer?.cancel();
+    super.dispose();
+  }
 
   void safeNotifyListeners() {
     try {
@@ -483,6 +491,7 @@ class PondListPageLogic extends ChangeNotifier {
     Logger.debug("PondListPageLogic - init", "Initialize PondListPageLogic");
     //  await _getAvailableProvinceList();
     _searchPonds();
+    _startPollingPondList();
   }
 
   void updateSortType(String newSortType) {
@@ -732,6 +741,85 @@ class PondListPageLogic extends ChangeNotifier {
     } finally {
       isFerchingAvailableCities = false;
       safeNotifyListeners();
+    }
+  }
+
+  // ===================== POLLING IMPLEMENTATION =====================
+
+  void _startPollingPondList() {
+    Logger.debug("PondListPageLogic", "Starting pond list polling...");
+
+    _pollingTimer?.cancel(); // Pastikan timer lama dihentikan dulu
+
+    _pollingTimer = Timer.periodic(
+      Duration(seconds: AppInfo.getPondListInterval),
+      (timer) async {
+        Logger.debug(
+          "PondListPageLogic - Polling",
+          "Refreshing pond list every ${AppInfo.getPondListInterval} seconds",
+        );
+
+        // Ambil ulang data pond dari API
+        await _refreshPondList();
+      },
+    );
+  }
+
+  Future<void> _refreshPondList() async {
+    Logger.debug("_refreshPondList");
+
+    // Ambil ulang data halaman pertama, tapi jangan reset scroll
+    final orgId = await getOrganizationId();
+    if (orgId <= 0) return;
+
+    try {
+      // Hitung total data yang sudah dimuat sekarang
+      // Misal: lastFetchedPage = 2, pageSize = 10 → polling ambil 20 data
+      final effectivePageSize = lastFetchedPage * pageSize;
+
+      final params = {
+        "filter": filter,
+        "order_by": orderBy,
+        "status": status,
+        "sort_type": sortType,
+        "page_number": 1, // Tetap mulai dari page 1 untuk ambil data terbaru
+        "page_size": effectivePageSize > 0 ? effectivePageSize : pageSize,
+        "province_id": provinceFilter,
+        "city_id": cityFilter,
+        "organization_id": orgId,
+      };
+
+      final response = await RequestHelper.mainProcess(
+        processName: "get_pond_list",
+        params: params,
+      );
+
+      final payload = response['payload'];
+      if (payload?["status"] != "success") return;
+
+      final List newPonds = payload["pond_list"] ?? [];
+      bool hasChanges = false;
+
+      // Bandingkan data lama & baru → update incremental
+      for (var newPond in newPonds) {
+        final existingIndex = ponds.indexWhere((p) => p['id'] == newPond['id']);
+        if (existingIndex >= 0) {
+          // Update data lama jika ada perubahan
+          if (jsonEncode(ponds[existingIndex]) != jsonEncode(newPond)) {
+            ponds[existingIndex] = Map<String, dynamic>.from(newPond);
+            hasChanges = true;
+          }
+        } else {
+          // Tambahkan data baru di awal list
+          ponds.insert(0, Map<String, dynamic>.from(newPond));
+          hasChanges = true;
+        }
+      }
+
+      // Jika ada perubahan, update UI
+      if (hasChanges) safeNotifyListeners();
+    } catch (e) {
+      Logger.error("_refreshPondList", "Exception: $e");
     }
   }
 
