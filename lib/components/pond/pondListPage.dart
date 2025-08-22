@@ -464,15 +464,9 @@ class PondListPageLogic extends ChangeNotifier {
   List<Map<String, dynamic>> availableProvincies = [];
   List<Map<String, dynamic>> availableCities = [];
 
-  bool _isDisposed = false;
 
   // ===================== Public Interface ====================
 
-  @override
-  void dispose() {
-    _isDisposed = true;
-    super.dispose();
-  }
 
   void safeNotifyListeners() {
     try {

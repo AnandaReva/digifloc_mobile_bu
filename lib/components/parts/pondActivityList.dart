@@ -14,7 +14,7 @@ class PondActivityListUI extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (context) {
-        final logic = FeedListLogic();
+        final logic = PondActivityListLogic();
         Future.microtask(() => logic.init(context));
         return logic;
       },
@@ -37,7 +37,7 @@ class PondActivityListUIContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logic = Provider.of<FeedListLogic>(context);
+    final logic = Provider.of<PondActivityListLogic>(context);
     final theme = Theme.of(context);
 
     return Stack(
@@ -75,7 +75,7 @@ class _PondActivityListView extends StatelessWidget {
     required this.theme,
   });
 
-  final FeedListLogic logic;
+  final PondActivityListLogic logic;
   final ThemeData theme;
 
   @override
@@ -350,7 +350,7 @@ class _PondActivityListView extends StatelessWidget {
   }
 }
 
-class FeedListLogic extends ChangeNotifier {
+class PondActivityListLogic extends ChangeNotifier {
   String sortType = "desc";
   String orderBy = "timestamp";
   String activityType = "";

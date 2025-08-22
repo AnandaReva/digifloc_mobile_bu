@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-
+import 'package:digifloc_mobile_service/components/notification/notificationListpage.dart';
 import 'package:digifloc_mobile_service/components/pond/pondDetailPage.dart';
 import 'package:digifloc_mobile_service/components/pond/pondListPage.dart';
 
@@ -93,7 +93,7 @@ Future<void> main() async {
         builder: (context, state) => const WelcomeScreen(),
       ),
       GoRoute(path: '/login', builder: (context, state) => LoginScreenUI()),
-      // GoRoute(path: '/dashboard', builder: (context, state) => HomePageUI()),
+
       GoRoute(
         path: '/reset-password',
         builder: (context, state) => ResetPasswordScreenUI(),
@@ -102,7 +102,7 @@ Future<void> main() async {
         path: '/reset-password-verify',
         builder: (context, state) => VerifyResetPasswordUI(),
       ),
-      // GoRoute(path: '/home-page', builder: (context, state) => HomePageUI()),
+
       GoRoute(
         path: '/pond-list-page',
         builder: (context, state) => PondListPageui(),
@@ -112,6 +112,12 @@ Future<void> main() async {
         path: '/pond-detail',
         builder: (context, state) =>
             PondDetailPage(pondId: GlobalVar.currPondId),
+      ),
+
+      GoRoute(
+        path: '/notification',
+        builder: (context, state) =>
+            NotificationListUI(),
       ),
     ],
   );

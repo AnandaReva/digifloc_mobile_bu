@@ -40,7 +40,7 @@ class PondDetailPage extends StatelessWidget {
               centerTitle: true,
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back),
-                onPressed: () => logic.navigateToPondListPage(),
+                onPressed: () => logic._toPondListPage(),
               ),
             ),
             body: const Padding(
@@ -229,7 +229,7 @@ class PondDetailPageLogic extends ChangeNotifier {
   }
 
   /// Navigates back to the pond list page
-  void navigateToPondListPage() {
+  void _toPondListPage() {
     final router = GlobalVar.router;
     if (router != null) {
       router.go("/pond-list-page");
