@@ -768,13 +768,10 @@ class PondListPageLogic extends ChangeNotifier {
   Future<void> _refreshPondList() async {
     Logger.debug("_refreshPondList");
 
-    // Ambil ulang data halaman pertama, tapi jangan reset scroll
     final orgId = await getOrganizationId();
     if (orgId <= 0) return;
 
     try {
-      // Hitung total data yang sudah dimuat sekarang
-      // Misal: lastFetchedPage = 2, pageSize = 10 → polling ambil 20 data
       final effectivePageSize = lastFetchedPage * pageSize;
 
       final params = {
@@ -782,7 +779,7 @@ class PondListPageLogic extends ChangeNotifier {
         "order_by": orderBy,
         "status": status,
         "sort_type": sortType,
-        "page_number": 1, // Tetap mulai dari page 1 untuk ambil data terbaru
+        "page_number": 1,
         "page_size": effectivePageSize > 0 ? effectivePageSize : pageSize,
         "province_id": provinceFilter,
         "city_id": cityFilter,
@@ -797,27 +794,13 @@ class PondListPageLogic extends ChangeNotifier {
       final payload = response['payload'];
       if (payload?["status"] != "success") return;
 
-      final List newPonds = payload["pond_list"] ?? [];
-      bool hasChanges = false;
+      final List<Map<String, dynamic>> newPonds =
+          List<Map<String, dynamic>>.from(payload["pond_list"] ?? []);
 
-      // Bandingkan data lama & baru → update incremental
-      for (var newPond in newPonds) {
-        final existingIndex = ponds.indexWhere((p) => p['id'] == newPond['id']);
-        if (existingIndex >= 0) {
-          // Update data lama jika ada perubahan
-          if (jsonEncode(ponds[existingIndex]) != jsonEncode(newPond)) {
-            ponds[existingIndex] = Map<String, dynamic>.from(newPond);
-            hasChanges = true;
-          }
-        } else {
-          // Tambahkan data baru di awal list
-          ponds.insert(0, Map<String, dynamic>.from(newPond));
-          hasChanges = true;
-        }
+      if (jsonEncode(ponds) != jsonEncode(newPonds)) {
+        ponds = newPonds;
+        safeNotifyListeners();
       }
-
-      // Jika ada perubahan, update UI
-      if (hasChanges) safeNotifyListeners();
     } catch (e) {
       Logger.error("_refreshPondList", "Exception: $e");
     }
