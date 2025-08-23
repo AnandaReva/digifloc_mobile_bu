@@ -159,7 +159,7 @@ class FeedLogic extends ChangeNotifier {
         Provider.of<PondDetailPageLogic>(
           context,
           listen: false,
-        ).HandleProcessError(errorCode);
+        ).HandleProcessResponse(errorCode, "gagal mendapatkan detal pakan");
 
         isLoading = false;
         safeNotifyListeners();
@@ -176,11 +176,10 @@ class FeedLogic extends ChangeNotifier {
       Logger.debug("FeedLogic._getFeedDetail", "Exception: $e\n$stackTrace");
       isLoading = false;
 
-      // Tetap panggil handleProcessError parent saat gagal
-      Provider.of<PondDetailPageLogic>(
-        context,
-        listen: false,
-      ).HandleProcessError("500");
+
+      Provider.of<PondDetailPageLogic>(context, listen: false)
+    .HandleProcessResponse("500", "Gagal mendapatkan detail pakan");
+
 
       safeNotifyListeners();
     }

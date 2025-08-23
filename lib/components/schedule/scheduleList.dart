@@ -1,5 +1,3 @@
-import 'package:digifloc_mobile_service/components/parts/popUpConfirmationBox.dart';
-import 'package:digifloc_mobile_service/components/parts/popUpInfoBox.dart';
 import 'package:digifloc_mobile_service/components/pond/pondDetailPage.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
@@ -265,10 +263,44 @@ class ScheduleListUIContent extends StatelessWidget {
                                                     ),
                                                     tooltip: 'Hapus jadwal',
                                                     onPressed: () {
-                                                      logic
-                                                          .confirmDeleteSchedule(
-                                                            schedule["id"],
+                                                      final pondLogic =
+                                                          Provider.of<
+                                                            PondDetailPageLogic
+                                                          >(
+                                                            context,
+                                                            listen: false,
                                                           );
+                                                      final scheduleListLogic =
+                                                          Provider.of<
+                                                            ScheduleListLogic
+                                                          >(
+                                                            context,
+                                                            listen: false,
+                                                          );
+
+                                                      pondLogic.HandleConfirmation(
+                                                        title: "Hapus Jadwal",
+                                                        message:
+                                                            "Apakah kamu yakin ingin menghapus jadwal ini?",
+                                                        status: "warning",
+                                                        onConfirm: () async {
+                                                          Logger.info(
+                                                            "HandleConfirmation",
+                                                            "User menekan KONFIRMASI",
+                                                          );
+
+                                                          scheduleListLogic
+                                                              .deleteSchedule(
+                                                                schedule['id'],
+                                                              );
+                                                        },
+                                                        onCancel: () {
+                                                          Logger.info(
+                                                            "HandleConfirmation",
+                                                            "User menekan BATAL",
+                                                          );
+                                                        },
+                                                      );
                                                     },
                                                   ),
                                                 ],
@@ -296,25 +328,17 @@ class ScheduleListUIContent extends StatelessWidget {
                 ),
               ],
             ),
-
-            // POP UP INFO BOX
-            if (GlobalVar.popUpInfoBoxVisible)
-              PopUpInfoBoxUI(
-                onClose: () {
-                  GlobalVar.popUpInfoBoxVisible = false;
-                  logic.safeNotifyListeners();
-                },
-              ),
           ],
         ),
       ),
     );
   }
 }
+
 class ScheduleListLogic extends ChangeNotifier {
   bool isInitialized = false;
 
-  late BuildContext _context; 
+  late BuildContext _context;
 
   String sortType = "desc";
   String orderBy = "schedule";
@@ -388,7 +412,7 @@ class ScheduleListLogic extends ChangeNotifier {
 
     try {
       final params = {
-        "pond_id" :GlobalVar.currPondId,
+        "pond_id": GlobalVar.currPondId,
         "order_by": orderBy,
         "sort_type": sortType,
         "page_number": pageNumber,
@@ -405,7 +429,10 @@ class ScheduleListLogic extends ChangeNotifier {
         Provider.of<PondDetailPageLogic>(
           _context, // ✅ Gunakan context tersimpan
           listen: false,
-        ).HandleProcessError(errorCode);
+        ).HandleProcessResponse(
+          errorCode,
+          "Gagal mendapatkan daftar jadwal pakan",
+        );
         return false;
       }
 
@@ -426,7 +453,7 @@ class ScheduleListLogic extends ChangeNotifier {
       Provider.of<PondDetailPageLogic>(
         _context,
         listen: false,
-      ).HandleProcessError("500");
+      ).HandleProcessResponse("500", "Gagal mendapatkan daftar jadwal pakan");
       return false;
     } finally {
       isFetchingSchedules = false;
@@ -434,29 +461,12 @@ class ScheduleListLogic extends ChangeNotifier {
     }
   }
 
-  /// ================= DELETE CONFIRMATION =================
-  Future<void> confirmDeleteSchedule(int scheduleId) async {
-    final popUpLogic = PopUpConfirmationLogic();
+  /// ================= DELETE SCHEDULE =================
 
-    popUpLogic.show(
-      title: "Hapus Jadwal",
-      message: "Apakah kamu yakin ingin menghapus jadwal ini?",
-      status: "warning",
-      onConfirm: () async {
-        await _deleteScheduleData(scheduleId);
-        GlobalVar.popUpInfoBoxVisible = false;
-        safeNotifyListeners();
-      },
-      onCancel: () {
-        GlobalVar.popUpInfoBoxVisible = false;
-        safeNotifyListeners();
-      },
-    );
-
-    safeNotifyListeners();
+  void deleteSchedule(int scheduleId) {
+    _deleteScheduleData(scheduleId);
   }
 
-  /// ================= DELETE SCHEDULE =================
   Future<bool> _deleteScheduleData(int scheduleId) async {
     isDeletingSchedule = true;
     safeNotifyListeners();
@@ -468,7 +478,7 @@ class ScheduleListLogic extends ChangeNotifier {
       };
 
       final response = await RequestHelper.mainProcess(
-        processName: "delete_schedule",
+        processName: "delete_schedule_data",
         params: params,
       );
 
@@ -482,11 +492,18 @@ class ScheduleListLogic extends ChangeNotifier {
         Provider.of<PondDetailPageLogic>(
           _context,
           listen: false,
-        ).HandleProcessError(errorCode);
+        ).HandleProcessResponse(errorCode, "gagal menghapus jadwal pakan");
+
         return false;
       }
 
       schedules.removeWhere((item) => item["id"] == scheduleId);
+
+      Provider.of<PondDetailPageLogic>(
+        _context,
+        listen: false,
+      ).HandleProcessResponse("000", "Berhasil menghapus jadwal pakan");
+
       safeNotifyListeners();
       return true;
     } catch (e) {
@@ -494,7 +511,7 @@ class ScheduleListLogic extends ChangeNotifier {
       Provider.of<PondDetailPageLogic>(
         _context,
         listen: false,
-      ).HandleProcessError("500");
+      ).HandleProcessResponse("500", "Gagal menghapus jadwal pakan");
       return false;
     } finally {
       isDeletingSchedule = false;

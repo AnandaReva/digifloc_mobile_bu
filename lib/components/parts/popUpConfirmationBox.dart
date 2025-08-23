@@ -1,109 +1,149 @@
+import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:flutter/material.dart';
 
-class PopUpConfirmationUI extends StatefulWidget {
-  final PopUpConfirmationLogic logic;
+import 'package:digifloc_mobile_service/globalVar.dart';
+import 'package:flutter/material.dart';
 
-  const PopUpConfirmationUI({super.key, required this.logic});
+class PopUpConfirmationUI extends StatelessWidget {
+  final VoidCallback? onConfirm;
+  final VoidCallback? onCancel;
+  final VoidCallback? onClose;
 
-  @override
-  State<PopUpConfirmationUI> createState() => _PopUpConfirmationUIState();
-}
-
-class _PopUpConfirmationUIState extends State<PopUpConfirmationUI> {
-  @override
-  void initState() {
-    super.initState();
-    widget.logic.addListener(_onLogicUpdate);
-  }
-
-  @override
-  void dispose() {
-    widget.logic.removeListener(_onLogicUpdate);
-    super.dispose();
-  }
-
-  void _onLogicUpdate() => setState(() {});
+  const PopUpConfirmationUI({
+    Key? key,
+    this.onConfirm,
+    this.onCancel,
+    this.onClose,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    final logic = widget.logic;
+    // Ambil data dari GlobalVar
+    final title = GlobalVar.confirmationTitle ?? "Konfirmasi";
+    final message = GlobalVar.confirmationMessage ?? "Apakah Anda yakin?";
+    final status = GlobalVar.confirmationStatus ?? "info";
 
-    if (!logic.visible) return const SizedBox.shrink();
+    // Tentukan warna & ikon berdasarkan status
+    Color confirmColor;
+    IconData confirmIcon;
+    switch (status) {
+      case "danger":
+        confirmColor = Colors.red;
+        confirmIcon = Icons.delete_forever;
+        break;
+      case "warning":
+        confirmColor = Colors.orange;
+        confirmIcon = Icons.warning_amber_rounded;
+        break;
+      default:
+        confirmColor = GlobalVar.primaryColor;
+        confirmIcon = Icons.help_outline;
+    }
+
+    if (!GlobalVar.popUpConfirmationBoxVisible) {
+      return const SizedBox.shrink();
+    }
 
     return Stack(
       children: [
-        /// Background Overlay
-        Positioned.fill(
-          child: GestureDetector(
-            onTap: logic.hide,
-            child: Container(color: Colors.black.withOpacity(0.5)),
-          ),
-        ),
+        // Background hitam transparan
+        Positioned.fill(child: Container(color: Colors.black.withOpacity(0.5))),
 
-        /// Popup Card
+        // Popup Card
         Center(
           child: Card(
             elevation: 4,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(GlobalVar.radiusLarge),
             ),
             child: Container(
-              width: 300,
               padding: const EdgeInsets.all(20),
+              width: 320,
+              constraints: const BoxConstraints(maxWidth: 400),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  /// Title
+                  // Title
                   Text(
-                    logic.title,
+                    title,
                     style: const TextStyle(
-                      fontSize: 20,
+                      fontSize: GlobalVar.fontSizeLarge,
                       fontWeight: FontWeight.bold,
                     ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
 
-                  /// Icon Status
-                  Icon(logic.iconData, color: logic.iconColor, size: 80),
+                  // Icon Status
+                  Icon(confirmIcon, color: confirmColor, size: 90),
                   const SizedBox(height: 16),
 
-                  /// Message
+                  // Message
                   Text(
-                    logic.message,
-                    style: const TextStyle(fontSize: 16),
+                    message,
+                    style: const TextStyle(
+                      fontSize: GlobalVar.fontSizeMedium,
+                      fontWeight: FontWeight.w600,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
 
-                  /// Action Buttons
+                  // Tombol Aksi
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
+                      // Tombol Batal
                       ElevatedButton(
-                        onPressed: logic.confirm,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blue,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(100, 45),
+                          backgroundColor: Colors.grey[300],
+                          foregroundColor: Colors.black,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
                         ),
-                        child: const Text("Ya"),
+                        onPressed: () {
+                          if (onCancel != null) onCancel!();
+                          GlobalVar.popUpConfirmationBoxVisible = false;
+                        },
+                        child: const Text(
+                          "Batal",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
                       ),
+
+                      // Tombol Konfirmasi
                       ElevatedButton(
-                        onPressed: logic.cancel,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
+                          backgroundColor: confirmColor,
                           foregroundColor: Colors.white,
-                          minimumSize: const Size(100, 45),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
                         ),
-                        child: const Text("Batal"),
+                        onPressed: () {
+                          if (onConfirm != null) onConfirm!();
+                          GlobalVar.popUpConfirmationBoxVisible = false;
+                        },
+                        child: const Text(
+                          "Ya",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -134,8 +174,6 @@ class PopUpConfirmationLogic extends ChangeNotifier {
     "info": {"color": Colors.blue, "icon": Icons.info},
   };
 
-  //Logger.debug("PopUpConfirmationLogic", "_statusProperties : $statusProperties");
-
   Color get iconColor => _statusProperties[status]?["color"] ?? Colors.blue;
   IconData get iconData => _statusProperties[status]?["icon"] ?? Icons.info;
 
@@ -156,20 +194,19 @@ class PopUpConfirmationLogic extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Hide pop-up
   void hide() {
     visible = false;
     notifyListeners();
   }
 
-  /// Klik tombol "Ya"
   void confirm() {
+    Logger.debug("PopUpConfirmationLogic", " Confirm ");
     onConfirm?.call();
     hide();
   }
 
-  /// Klik tombol "Batal"
   void cancel() {
+    Logger.debug("PopUpConfirmationLogic", " cancel ");
     onCancel?.call();
     hide();
   }

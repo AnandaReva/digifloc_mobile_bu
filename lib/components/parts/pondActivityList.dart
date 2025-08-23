@@ -1,4 +1,4 @@
-import 'package:digifloc_mobile_service/components/parts/popUpInfoBox.dart';
+
 import 'package:digifloc_mobile_service/components/pond/pondDetailPage.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
@@ -53,15 +53,6 @@ class PondActivityListUIContent extends StatelessWidget {
             ),
           ],
         ),
-
-        // POP UP INFO BOX
-        if (GlobalVar.popUpInfoBoxVisible)
-          PopUpInfoBoxUI(
-            onClose: () {
-              GlobalVar.popUpInfoBoxVisible = false;
-              logic.safeNotifyListeners();
-            },
-          ),
       ],
     );
   }
@@ -424,7 +415,7 @@ class PondActivityListLogic extends ChangeNotifier {
 
     try {
       final params = {
-        "pond_id" : GlobalVar.currPondId,
+       "pond_id" : GlobalVar.currPondId,
         "order_by": orderBy,
         "sort_type": sortType,
         "page_number": pageNumber,
@@ -444,7 +435,7 @@ class PondActivityListLogic extends ChangeNotifier {
         Provider.of<PondDetailPageLogic>(
           _context,
           listen: false,
-        ).HandleProcessError(errorCode);
+        ).HandleProcessResponse(errorCode, "Gagal mendapatkan daftar aktivitas perangkat");
         return false;
       }
 
@@ -466,7 +457,7 @@ class PondActivityListLogic extends ChangeNotifier {
       Provider.of<PondDetailPageLogic>(
         _context,
         listen: false,
-      ).HandleProcessError("500");
+      ).HandleProcessResponse("500", "Gagal mendapatkan daftar aktivitas perangkat");
       return false;
     } finally {
       isFetchingPondActivitys = false;

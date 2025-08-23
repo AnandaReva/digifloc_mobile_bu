@@ -1,6 +1,8 @@
 import 'package:digifloc_mobile_service/components/feed/cycle.dart';
 import 'package:digifloc_mobile_service/components/feed/feed.dart';
 import 'package:digifloc_mobile_service/components/parts/pondActivityList.dart';
+import 'package:digifloc_mobile_service/components/parts/popUpConfirmationBox.dart';
+import 'package:digifloc_mobile_service/components/parts/popUpInfoBox.dart';
 import 'package:digifloc_mobile_service/components/schedule/addScheduleData.dart';
 import 'package:digifloc_mobile_service/components/schedule/scheduleList.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
@@ -43,10 +45,58 @@ class PondDetailPage extends StatelessWidget {
                 onPressed: () => logic._toPondListPage(),
               ),
             ),
-            body: const Padding(
-              padding: EdgeInsets.all(16),
-              child: PondDetailPageUI(),
+            body: Stack(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: PondDetailPageUI(),
+                ),
+
+                // Taruh komponen PopUpInfoBox di parent
+                if (GlobalVar.popUpInfoBoxVisible)
+                  PopUpInfoBoxUI(
+                    onClose: () {
+                      GlobalVar.popUpInfoBoxVisible = false;
+                      Provider.of<PondDetailPageLogic>(
+                        context,
+                        listen: false,
+                      ).safeNotifyListeners();
+                    },
+                  ),
+
+                if (GlobalVar.popUpConfirmationBoxVisible)
+                  PopUpConfirmationUI(
+                    onClose: () {
+                      GlobalVar.popUpConfirmationBoxVisible = false;
+                      Provider.of<PondDetailPageLogic>(
+                        context,
+                        listen: false,
+                      ).safeNotifyListeners();
+                    },
+                    onConfirm: () {
+                      if (GlobalVar.onConfirmCallback != null) {
+                        GlobalVar.onConfirmCallback!();
+                      }
+                      GlobalVar.popUpConfirmationBoxVisible = false;
+                      Provider.of<PondDetailPageLogic>(
+                        context,
+                        listen: false,
+                      ).safeNotifyListeners();
+                    },
+                    onCancel: () {
+                      if (GlobalVar.onCancelCallback != null) {
+                        GlobalVar.onCancelCallback!();
+                      }
+                      GlobalVar.popUpConfirmationBoxVisible = false;
+                      Provider.of<PondDetailPageLogic>(
+                        context,
+                        listen: false,
+                      ).safeNotifyListeners();
+                    },
+                  ),
+              ],
             ),
+
             backgroundColor: Colors.grey[200],
           );
         },
@@ -279,7 +329,7 @@ class PondDetailPageLogic extends ChangeNotifier {
       // Jika gagal, tampilkan pop-up error
       if (response["status"] != "success" || payload == null) {
         Logger.debug("_getPondDetail", "ErrorCode: $errorCode");
-        HandleProcessError(errorCode);
+        HandleProcessResponse(errorCode, "Gagal mendapatkan detail kolam");
         return;
       }
 
@@ -290,7 +340,7 @@ class PondDetailPageLogic extends ChangeNotifier {
       safeNotifyListeners();
     } catch (e, stackTrace) {
       Logger.debug("_getPondDetail", "Exception: $e\nStackTrace: $stackTrace");
-      HandleProcessError("500");
+      HandleProcessResponse("500", "Gagal mendaptkan detail kolam");
     }
   }
 
@@ -302,41 +352,95 @@ class PondDetailPageLogic extends ChangeNotifier {
     _onRefreshUI = callback;
   }
 
-  void HandleProcessError(String code) {
+  void HandleProcessResponse(String code, String message) {
+    String title;
+    String defaultMsg;
+    String status;
+
     switch (code) {
+      case "000":
+        title = "Sukses";
+        defaultMsg = "Proses berhasil";
+        status = "success";
+        break;
+
       case "401":
-        _showErrorPopup("Gagal", "Gagal terotorisasi");
+        title = "Unauthorized";
+        defaultMsg = "Gagal terotorisasi";
+        status = "error";
         break;
+
       case "403":
-        _showErrorPopup("Gagal", "Akses ditolak");
+        title = "Akses Ditolak";
+        defaultMsg = "Anda tidak memiliki akses";
+        status = "error";
         break;
+
       case "400":
-        _showErrorPopup("Gagal", "Input tidak valid");
+        title = "Bad Request";
+        defaultMsg = "Input tidak valid";
+        status = "warning";
         break;
+
       case "500":
-        _showErrorPopup("Gagal", "Terjadi kesalahan server");
+        title = "Kesalahan Server";
+        defaultMsg = "Terjadi kesalahan pada server";
+        status = "error";
         break;
+
       default:
-        _showErrorPopup("Gagal", "Terjadi kesalahan tidak dikenal");
+        title = "Informasi";
+        defaultMsg = "Terjadi kesalahan tidak dikenal";
+        status = "info";
         break;
     }
+
+    // Panggil popup
+    _showProcessPopup(title, message.isNotEmpty ? message : defaultMsg, status);
   }
 
-  void _showErrorPopup(String title, String message) {
-    Logger.debug("_showErrorPopup", "title: $title - message: $message");
+  /// Fungsi untuk memunculkan popup sesuai status
+  void _showProcessPopup(String title, String message, String status) {
+    Logger.debug(
+      "_showProcessPopup",
+      "title: $title | message: $message | status: $status",
+    );
 
-    // Update global variables
-    GlobalVar.status = "error";
+    // Update GlobalVar untuk PopUpInfoBox
+    GlobalVar.status = status; // success / error / warning / info
     GlobalVar.errorTitle = title;
     GlobalVar.errorMessage = message;
     GlobalVar.popUpInfoBoxVisible = true;
 
-    // Trigger rebuild menggunakan callback
+    // Rebuild UI agar popup tampil
     if (_onRefreshUI != null) {
       _onRefreshUI!();
     } else {
-      // Fallback: notify listeners
       safeNotifyListeners();
     }
+  }
+
+  /* --------------- POPUP CONFIRMATION BOX --------------------- */
+
+  void HandleConfirmation({
+    required String title,
+    required String message,
+    required String status,
+    VoidCallback? onConfirm,
+    VoidCallback? onCancel,
+  }) {
+    Logger.debug(
+      "handleConfirmation",
+      "title: $title - message: $message - status: $status",
+    );
+
+    GlobalVar.confirmationTitle = title;
+    GlobalVar.confirmationMessage = message;
+    GlobalVar.confirmationStatus = status;
+    GlobalVar.onConfirmCallback = onConfirm;
+    GlobalVar.onCancelCallback = onCancel;
+    GlobalVar.popUpConfirmationBoxVisible = true;
+
+    safeNotifyListeners();
   }
 }
