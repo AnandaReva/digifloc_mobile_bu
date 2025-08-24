@@ -185,6 +185,11 @@ class AddScheduleLogic {
     return w > 0;
   }
 
+  bool validateDescription(String value) {
+    final d = value.trim();
+    return d.length <= 12;
+  }
+
   /// ==================== FORMAT DATA ====================
   dynamic parseScheduledFeedWeight(String value) {
     if (value.trim().isEmpty) return 0;
@@ -222,6 +227,12 @@ class AddScheduleLogic {
     // Validasi berat
     if (!validateWeight(weightController.text)) {
       _showSnack(context, "Berat harus lebih dari 0", isError: true);
+      return;
+    }
+
+    // Validasi deskripsi
+    if (!validateDescription(descriptionController.text)) {
+      _showSnack(context, "Deskripsi maksimal 12 karakter", isError: true);
       return;
     }
 

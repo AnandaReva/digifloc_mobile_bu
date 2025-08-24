@@ -37,7 +37,7 @@ class FeedUi extends StatelessWidget {
 
         return _buildCard(
           title: 'DigiFeed',
-          color: Colors.white,
+          color: GlobalVar.backgroundColor,
           child: Column(
             children: [
               Row(
@@ -70,8 +70,8 @@ class FeedUi extends StatelessWidget {
                   Logger.debug("'Berikan Pakan Sekarang' clicked.");
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue,
-                  foregroundColor: Colors.white,
+                  backgroundColor: GlobalVar.primaryColor,
+                  foregroundColor: GlobalVar.backgroundColor,
                   minimumSize: const Size(double.infinity, 40),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
