@@ -179,14 +179,15 @@ class PondDetailPageUI extends StatelessWidget {
               )
             )
           ),
+          const SizedBox(height: 10),
 
           /// Real-time Monitoring
           RealTimeMonitoringUI(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           /// Cultivation Cycle Information
           CycleUI(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           /// Feed Settings Section — langsung tanpa _buildCard
           Container(
@@ -260,7 +261,7 @@ class PondDetailPageUI extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           /// Pond Activity List
           PondActivityListUI(),
@@ -375,6 +376,12 @@ class PondDetailPageLogic extends ChangeNotifier {
         title = "Sukses";
         defaultMsg = "Proses berhasil";
         status = "success";
+        break;
+
+      case "409":
+        title = "Conflict";
+        defaultMsg = "Terjadi konflik data";
+        status = "error";
         break;
 
       case "401":

@@ -5,7 +5,7 @@ import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// ==================== UI CLASS ====================
+/// ==================== UI CLASS (PROVIDER SETUP) ====================
 class AddScheduleUI extends StatelessWidget {
   const AddScheduleUI({super.key});
 
@@ -17,10 +17,7 @@ class AddScheduleUI extends StatelessWidget {
         Future.microtask(() => logic.init(ctx));
         return logic;
       },
-      child: const Padding(
-        padding: EdgeInsets.all(16),
-        child: AddScheduleUIContent(),
-      ),
+      child: const AddScheduleUIContent(),
     );
   }
 }
@@ -36,197 +33,152 @@ class AddScheduleUIContent extends StatelessWidget {
     return SingleChildScrollView(
       child: Column(
         children: [
-          // ==================== INPUT WAKTU ====================
-          Card(
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Waktu Jadwal",
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    "Atur jam dan menit untuk jadwal pakan",
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: logic.hourController,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: "Jam (0-23)",
-                            prefixIcon: Icon(Icons.access_time),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: TextField(
-                          controller: logic.minuteController,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: "Menit (0-59)",
-                            prefixIcon: Icon(Icons.access_time),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+          // ==================== INPUT WAKTU (TIME PICKER) ====================
+          _buildCard(
+            title: "Waktu Jadwal",
+            // subtitle: "Atur jam dan menit untuk jadwal pakan",
+            child: ElevatedButton.icon(
+              onPressed: () => logic.selectTime(context),
+              icon: const Icon(
+                Icons.access_time_filled_rounded,
+                color: GlobalVar.backgroundColor,
+              ),
+              label: Text(
+                logic.selectedTime == null
+                    ? "Pilih Waktu"
+                    // Gunakan context dari build method untuk format waktu
+                    : logic.selectedTime!.format(context),
+                style: const TextStyle(fontSize: 16,  color: GlobalVar.backgroundColor),
+              ),
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 50),
+                backgroundColor: GlobalVar.primaryColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
               ),
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 5),
 
-          // ==================== INPUT BERAT PAKAN ====================
-          Card(
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Berat Pakan",
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          // ==================== INPUT BERAT PAKAN (STEPPER) ====================
+          _buildCard(
+            title: "Berat Pakan",
+            subtitle: "Kelipatan pakan per ${logic.dispensePerWeight} Kg",
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Tombol Kurang (-)
+                IconButton.filled(
+                  icon: const Icon(Icons.remove),
+                  onPressed: () => logic.decrementWeight(),
+                  style: IconButton.styleFrom(backgroundColor: GlobalVar.primaryColor),
+                ),
+                // Tampilan Berat
+                Expanded(
+                  child: Text(
+                    '${logic.currentWeight.toStringAsFixed(1)} Kg',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    "Masukkan jumlah pakan dalam kilogram",
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: logic.weightController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: "Berat Pakan (Kg)",
-                      prefixIcon: Icon(Icons.scale),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    "Jika diisi 1.0 maka otomatis menjadi 1",
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                ],
-              ),
+                ),
+                // Tombol Tambah (+)
+                IconButton.filled(
+                  icon: const Icon(Icons.add),
+                  onPressed: () => logic.incrementWeight(),
+                  style: IconButton.styleFrom(backgroundColor: GlobalVar.primaryColor),
+                ),
+              ],
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 5),
 
           // ==================== INPUT DESKRIPSI ====================
-          Card(
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Deskripsi",
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    "Opsional, tambahkan catatan untuk jadwal ini",
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: logic.descriptionController,
-                    decoration: const InputDecoration(
-                      labelText: "Deskripsi (Opsional)",
-                      prefixIcon: Icon(Icons.description),
-                    ),
-                  ),
-                ],
+          _buildCard(
+            title: "Deskripsi",
+            // subtitle: "Opsional, tambahkan catatan untuk jadwal ini",
+            child: TextField(
+              controller: logic.descriptionController,
+              decoration: const InputDecoration(
+                labelText: "Deskripsi (Opsional)",
+                labelStyle: TextStyle(fontSize: 14, color: Color.fromARGB(255, 145, 145, 145)),
+                
+                // prefixIcon: Icon(Icons.description),
               ),
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
 
-          // ==================== TOMBOL SIMPAN JADWAL ====================
+          // ==================== TOMBOL SIMPAN & BATAL ====================
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               ElevatedButton.icon(
-                icon: const Icon(Icons.save),
-                label: logic.isAddingSchedule
-                    ? const Text("Menyimpan...")
-                    : const Text("Simpan Jadwal"),
+                style: ElevatedButton.styleFrom(backgroundColor: const Color.fromARGB(255, 231, 246, 255)),
+                // Panggil fungsi onSave dari logic
                 onPressed: logic.isAddingSchedule
-                    ? null
-                    : () async {
-                        // Tampilkan konfirmasi sebelum simpan
-                        Provider.of<PondDetailPageLogic>(
-                          context,
-                          listen: false,
-                        ).HandleConfirmation(
-                          title: "Konfirmasi Jadwal",
-                          message:
-                              "Apakah kamu yakin ingin menambahkan jadwal pakan ini?",
-                          status: "warning",
-                          onConfirm: () async {
-                            Logger.info(
-                              "HandleConfirmation",
-                              "User confirmed adding schedule data",
-                            );
-
-                            final formattedSchedule = logic.formatSchedule(
-                              logic.hourController.text,
-                              logic.minuteController.text,
-                            );
-
-                            final dynamic formattedWeight = logic
-                                .parseScheduledFeedWeight(
-                                  logic.weightController.text,
-                                );
-
-                            final params = {
-                              "unit_id": GlobalVar.currPondId,
-                              "schedule": formattedSchedule,
-                              "scheduled_feed_weight": formattedWeight,
-                              "description": logic.descriptionController.text,
-                            };
-
-                            await logic.addScheduleData(params);
-                            Logger.info(
-                              "AddScheduleUI",
-                              "Successfully adding schedule data",
-                            );
-                          },
-                          onCancel: () {
-                            Logger.info(
-                              "HandleConfirmation",
-                              "User cancelled operation",
-                            );
-                          },
-                        );
-                      },
+                    ? null // Disable tombol saat proses berjalan
+                    : () => logic.onSave(),
+                // icon: logic.isAddingSchedule
+                //     ? const SizedBox(
+                //         width: 20,
+                //         height: 20,
+                //         child: CircularProgressIndicator(
+                //           strokeWidth: 2.5,
+                //           color: Colors.white,
+                //         ),
+                //       )
+                //     : const Icon(Icons.save),
+                label: const Text(
+                  "Simpan",
+                  style: TextStyle(fontSize: 16, color: GlobalVar.primaryColor, fontWeight: FontWeight.w600),
+                  ),
               ),
+              // ElevatedButton.icon(
+              //   // Gunakan toggleScheduleForm dari PondDetailPageLogic untuk kembali
+              //   onPressed: () => Provider.of<PondDetailPageLogic>(context, listen: false).toggleScheduleForm(),
+              //   icon: const Icon(Icons.cancel),
+              //   label: const Text("Batal"),
+              //   style: ElevatedButton.styleFrom(backgroundColor: Colors.grey),
+              // ),
             ],
           ),
+          const SizedBox(height: 12),
         ],
+      ),
+    );
+  }
+
+  // Helper widget untuk membuat Card
+  Widget _buildCard({
+    required String title,
+    String? subtitle,
+    required Widget child,
+  }) {
+    return Card(
+      color: GlobalVar.backgroundColor,
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(fontSize: 18),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 4),
+              Text(subtitle, style: TextStyle(color: Colors.grey[600])),
+            ],
+            const SizedBox(height: 12),
+            child,
+          ],
+        ),
       ),
     );
   }
@@ -234,10 +186,13 @@ class AddScheduleUIContent extends StatelessWidget {
 
 /// ==================== LOGIC CLASS ====================
 class AddScheduleLogic extends ChangeNotifier {
-  final TextEditingController hourController = TextEditingController();
-  final TextEditingController minuteController = TextEditingController();
-  final TextEditingController weightController = TextEditingController();
+  // Controller yang masih dibutuhkan
   final TextEditingController descriptionController = TextEditingController();
+
+  // State untuk UI
+  TimeOfDay? selectedTime;
+  double currentWeight = 0.0;
+  final double dispensePerWeight = 0.2; // Kelipatan pakan
 
   late BuildContext _context;
   bool _isAddingSchedule = false;
@@ -245,40 +200,105 @@ class AddScheduleLogic extends ChangeNotifier {
 
   void init(BuildContext context) {
     _context = context;
+    // Atur berat awal
+    currentWeight = dispensePerWeight;
   }
 
-  /// ==================== VALIDATION ====================
-  bool validateHour(String value) {
-    final h = int.tryParse(value) ?? -1;
-    return h >= 0 && h <= 23;
+  // Method untuk menampilkan Time Picker
+  Future<void> selectTime(BuildContext context) async {
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: selectedTime ?? TimeOfDay.now(),
+      builder: (BuildContext context, Widget? child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            // Warna utama (header background, selected time)
+            primaryColor: GlobalVar.primaryColor,
+            // Warna aksen (tombol OK, AM/PM aktif)
+            colorScheme: const ColorScheme.light(
+              primary: GlobalVar.primaryColor,
+              onPrimary: Colors.white, // Warna teks di atas primary
+              surface: GlobalVar.backgroundColor, // Warna background utama picker
+              onSurface: GlobalVar.textPrimary, // Warna teks utama (jam)
+            ),
+            // Tema untuk tombol
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                foregroundColor: GlobalVar.secondaryColor, // Warna teks tombol OK/CANCEL
+              ),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && picked != selectedTime) {
+      selectedTime = picked;
+      notifyListeners(); // Beri tahu UI untuk update
+    }
   }
 
-  bool validateMinute(String value) {
-    final m = int.tryParse(value) ?? -1;
-    return m >= 0 && m <= 59;
+  // Method untuk stepper
+  void incrementWeight() {
+    currentWeight += dispensePerWeight;
+    notifyListeners();
   }
 
-  bool validateWeight(String value) {
-    final w = double.tryParse(value) ?? -1;
-    return w > 0;
+  void decrementWeight() {
+    // Pastikan berat tidak kurang dari kelipatan minimum
+    if (currentWeight > dispensePerWeight) {
+      currentWeight -= dispensePerWeight;
+      notifyListeners();
+    }
   }
 
-  dynamic parseScheduledFeedWeight(String value) {
-    if (value.trim().isEmpty) return 0;
-    final parsed = double.tryParse(value) ?? 0;
-    return (parsed % 1 == 0) ? parsed.toInt() : parsed;
+  /// ==================== VALIDATION & FORMATTING ====================
+  bool validateDescription(String value) {
+    return value.trim().length <= 12;
   }
 
-  String formatSchedule(String hourStr, String mntStr) {
-    if (hourStr.isEmpty || mntStr.isEmpty) return "00:00";
-    final hour = hourStr.padLeft(2, '0');
-    final minute = mntStr.padLeft(2, '0');
+  dynamic parseScheduledFeedWeight(double value) {
+    return (value % 1 == 0) ? value.toInt() : value;
+  }
+
+  String formatSchedule(TimeOfDay time) {
+    final hour = time.hour.toString().padLeft(2, '0');
+    final minute = time.minute.toString().padLeft(2, '0');
     return "$hour:$minute";
   }
 
-  /* ----------- ADD SCHEDULE DATA ------------ */
+  /// ==================== ON SAVE ====================
+  Future<void> onSave() async {
+    // Validasi
+    if (selectedTime == null) {
+      _showSnack("Waktu jadwal harus dipilih", isError: true);
+      return;
+    }
+    if (!validateDescription(descriptionController.text)) {
+      _showSnack("Deskripsi maksimal 12 karakter", isError: true);
+      return;
+    }
 
-  Future<bool> addScheduleData(Map<String, dynamic> formattedParams) async {
+    // Format data
+    final formattedSchedule = formatSchedule(selectedTime!);
+    final dynamic formattedWeight = parseScheduledFeedWeight(currentWeight);
+    final params = {
+      "unit_id": GlobalVar.currPondId,
+      "schedule": formattedSchedule,
+      "scheduled_feed_weight": formattedWeight,
+      "description": descriptionController.text,
+    };
+
+    // Kirim ke API
+    final success = await _addScheduleData(params);
+    if (success) {
+      // Kembali ke daftar jadwal
+      Provider.of<PondDetailPageLogic>(_context, listen: false).toggleScheduleForm();
+    }
+  }
+
+  /* ----------- ADD SCHEDULE DATA (API CALL) ------------ */
+  Future<bool> _addScheduleData(Map<String, dynamic> formattedParams) async {
     _isAddingSchedule = true;
     notifyListeners();
 
@@ -293,38 +313,54 @@ class AddScheduleLogic extends ChangeNotifier {
 
       final payload = response['payload'];
 
+      final errorCode = response?["error_code"];
+      Logger.debug("addScheduleData", "payload: $response");
+      Logger.debug("addScheduleData", "errorCode: $errorCode");
+
+      String message;
       if (payload?["status"] != "success") {
-        Provider.of<PondDetailPageLogic>(
-          _context,
-          listen: false,
-        ).HandleProcessResponse("500", "Gagal menambahkan jadwal pakan");
+        message="Jadwal terlalu dekat dengan jadwal lain";
+        if(errorCode=="409"){
+          Logger.debug("addScheduleData", "errorCode 409: $errorCode");
+
+          Provider.of<PondDetailPageLogic>(_context, listen: false)
+            .HandleProcessResponse(errorCode, message);
+          return false;
+        }
+
+        Logger.debug("addScheduleData", "errorCode 500: $errorCode");
+
+        message="Gagal menambahkan jadwal pakan";
+        Provider.of<PondDetailPageLogic>(_context, listen: false)
+            .HandleProcessResponse(errorCode, message);
         return false;
       }
 
-      Provider.of<PondDetailPageLogic>(
-        _context,
-        listen: false,
-      ).HandleProcessResponse("000", "Berhasil menambahkan jadwal pakan");
+      Provider.of<PondDetailPageLogic>(_context, listen: false)
+          .HandleProcessResponse("000", "Berhasil menambahkan jadwal pakan");
       return true;
     } catch (e) {
       Logger.error("addScheduleData", "Exception: $e");
-
-      Provider.of<PondDetailPageLogic>(
-        _context,
-        listen: false,
-      ).HandleProcessResponse("500", "Terjadi kesalahan pada sistem");
+      Provider.of<PondDetailPageLogic>(_context, listen: false)
+          .HandleProcessResponse("500", "Terjadi kesalahan pada sistem");
       return false;
     } finally {
       _isAddingSchedule = false;
       notifyListeners();
     }
   }
+  
+  void _showSnack(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(_context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.red : Colors.green,
+      ),
+    );
+  }
 
   @override
   void dispose() {
-    hourController.dispose();
-    minuteController.dispose();
-    weightController.dispose();
     descriptionController.dispose();
     super.dispose();
   }

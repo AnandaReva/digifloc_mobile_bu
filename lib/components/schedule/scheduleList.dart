@@ -433,8 +433,8 @@ class ScheduleListLogic extends ChangeNotifier {
     try {
       final params = {
         "pond_id": GlobalVar.currPondId,
-        "order_by": orderBy,
-        "sort_type": sortType,
+        "order_by": "schedule",
+        "sort_type": "asc",
         "page_number": pageNumber,
         "page_size": pageSize,
       };

@@ -13,7 +13,7 @@ class AppInfo {
 
   AppInfo._internal()
     : _appName = "DigiFloc",
-      _appVersion = "0.6.4"; // release,feature,commit
+      _appVersion = "0.6.5"; // release,feature,commit
 
   /*      feature list :
         1 Auth

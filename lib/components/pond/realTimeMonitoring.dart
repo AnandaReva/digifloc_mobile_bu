@@ -37,6 +37,7 @@ class _RealTimeMonitoringUIState extends State<RealTimeMonitoringUI> {
       animation: logic,
       builder: (context, _) {
         return Card(
+          color: GlobalVar.backgroundColor,
           elevation: 2,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -47,10 +48,10 @@ class _RealTimeMonitoringUIState extends State<RealTimeMonitoringUI> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  "Real-Time Monitoring",
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  "DigiSense",
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
 
                 if (!logic.isConnected) ...[
                   Center(
@@ -58,7 +59,7 @@ class _RealTimeMonitoringUIState extends State<RealTimeMonitoringUI> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(
-                          Icons.wifi_off,
+                          Icons.wifi_off_rounded,
                           size: 48,
                           color: Colors.redAccent,
                         ),
@@ -73,8 +74,8 @@ class _RealTimeMonitoringUIState extends State<RealTimeMonitoringUI> {
                           icon: const Icon(Icons.refresh),
                           label: const Text("Coba Lagi"),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
-                            foregroundColor: Colors.white,
+                            backgroundColor: GlobalVar.primaryColor,
+                            foregroundColor: GlobalVar.backgroundColor,
                             minimumSize: const Size(double.infinity, 48),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
