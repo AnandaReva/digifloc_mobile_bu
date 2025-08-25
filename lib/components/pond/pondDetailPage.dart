@@ -115,64 +115,70 @@ class PondDetailPageUI extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 16),
 
           /// Feed Section
           FeedUi(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           /// Header Jadwal Pakan
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                logic.isAddingSchedule
-                    ? 'Tambah Jadwal Pakan'
-                    : 'Daftar Jadwal Pakan',
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black,
-                ),
-              ),
-              CircleAvatar(
-                backgroundColor: GlobalVar.primaryColor,
-                child: IconButton(
-                  icon: logic.isFetchingFeedDetail
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2.5),
-                        )
-                      : Icon(
-                          logic.isAddingSchedule ? Icons.arrow_back : Icons.add,
-                          color: GlobalVar.backgroundColor,
+          Card(
+            color: GlobalVar.backgroundColor,
+            elevation: 2,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        logic.isAddingSchedule
+                            ? 'Tambah Jadwal Pakan'
+                            : 'Daftar Jadwal Pakan',
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black,
                         ),
-                  onPressed: logic.isFetchingFeedDetail
-                      ? null
-                      : () => logic.toggleScheduleForm(),
-                  tooltip: logic.isAddingSchedule
-                      ? 'Back to Schedule List'
-                      : 'Add Schedule',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                ),
-              ),
-            ],
+                      ),
+                      CircleAvatar(
+                        backgroundColor: GlobalVar.primaryColor,
+                        child: IconButton(
+                          icon: logic.isFetchingFeedDetail
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                                )
+                              : Icon(
+                                  logic.isAddingSchedule ? Icons.arrow_back : Icons.add,
+                                  color: GlobalVar.backgroundColor,
+                                ),
+                          onPressed: logic.isFetchingFeedDetail
+                              ? null
+                              : () => logic.toggleScheduleForm(),
+                          tooltip: logic.isAddingSchedule
+                              ? 'Back to Schedule List'
+                              : 'Add Schedule',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    child: logic.isAddingSchedule
+                        ? const AddScheduleUI(key: ValueKey('addForm'))
+                        : const ScheduleListUI(key: ValueKey('listView')),
+                  ),
+                ]
+              )
+            )
           ),
-          const SizedBox(height: 16),
-
-          /// Schedule List / Add Schedule Form
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 200, maxHeight: 400),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: logic.isAddingSchedule
-                  ? const AddScheduleUI(key: ValueKey('addForm'))
-                  : const ScheduleListUI(key: ValueKey('listView')),
-            ),
-          ),
-          const SizedBox(height: 16),
 
           /// Real-time Monitoring
           RealTimeMonitoringUI(),

@@ -587,7 +587,7 @@ class LoginLogic with ChangeNotifier {
 
       if (status != "success") {
         Logger.debug("_login", "ErrorCode: $errorCode");
-        HandleProcessResponse(errorCode, "Gagal login");
+        HandleProcessResponse(errorCode, "Username atau password salah");
       }
 
       _salt = payload['salt'];

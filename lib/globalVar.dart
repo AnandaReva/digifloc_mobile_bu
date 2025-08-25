@@ -82,7 +82,7 @@ class GlobalVar {
   static const Color secondaryColor = Color(0xFF007CB5);
   static const Color dangerColor = Color(0xFFEA4335);
   static const Color warningColor = Color(0xFFFBBC05);
-  static const Color backgroundColor = Color(0xFFFFFFFF);
+  static const Color backgroundColor = Color(0xFFFCFCFC);
   static const Color textPrimary = Color(0xFF202124);
   static const Color textSecondary = Color(0xFF5F6368);
   static const Color nonActiveColor = Color.fromRGBO(158, 158, 158, 1);
