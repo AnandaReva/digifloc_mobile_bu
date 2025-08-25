@@ -14,7 +14,7 @@ import 'package:digifloc_mobile_service/startup/startup.dart';
 import 'package:digifloc_mobile_service/components/auth/resetPassword.dart';
 import 'package:digifloc_mobile_service/components/onboarding/welcomeScreen.dart';
 
-import 'package:digifloc_mobile_service/globalVar.dart';
+import 'package:digifloc_mobile_service/globalVar.dart'; 
 import 'package:digifloc_mobile_service/logger/logger.dart';
 
 import 'package:go_router/go_router.dart';

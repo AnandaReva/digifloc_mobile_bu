@@ -12,6 +12,7 @@ import "package:digifloc_mobile_service/utils/utils.dart";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:provider/provider.dart";
+
 class LoginScreenUI extends StatelessWidget {
   const LoginScreenUI({super.key});
 
@@ -22,7 +23,7 @@ class LoginScreenUI extends StatelessWidget {
     // Hide status bar
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
 
-    return ChangeNotifierProvider(
+    /*  return ChangeNotifierProvider(
       create: (_) => LoginLogic(),
       child: Consumer<LoginLogic>(
         builder: (context, logic, child) {
@@ -36,6 +37,49 @@ class LoginScreenUI extends StatelessWidget {
           );
         },
       ),
+    ); */
+    return ChangeNotifierProvider(
+      create: (_) => LoginLogic(),
+      child: const _LoginContentWrapper(),
+    );
+  }
+}
+
+class _LoginContentWrapper extends StatefulWidget {
+  const _LoginContentWrapper({Key? key}) : super(key: key);
+
+  @override
+  State<_LoginContentWrapper> createState() => _LoginContentWrapperState();
+}
+
+class _LoginContentWrapperState extends State<_LoginContentWrapper> {
+  late final TextEditingController usernameController;
+  late final TextEditingController passwordController;
+
+  @override
+  void initState() {
+    super.initState();
+    usernameController = TextEditingController();
+    passwordController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    usernameController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<LoginLogic>(
+      builder: (context, logic, child) {
+        return _LoginContent(
+          logic: logic,
+          usernameController: usernameController,
+          passwordController: passwordController,
+        );
+      },
     );
   }
 }
@@ -58,8 +102,6 @@ class _LoginContent extends StatefulWidget {
 class _LoginContentState extends State<_LoginContent> {
   @override
   void dispose() {
-    widget.usernameController.dispose();
-    widget.passwordController.dispose();
     // Restore status bar when leaving this screen
     SystemChrome.setEnabledSystemUIMode(
       SystemUiMode.manual,
@@ -164,9 +206,26 @@ class _LoginContentState extends State<_LoginContent> {
                               color: GlobalVar.textPrimary,
                             ),
                           ),
+
+                          // Tampilkan error jika ada
+                          if (widget.logic.usernameError.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4, bottom: 4),
+                              child: Text(
+                                widget.logic.usernameError,
+                                style: const TextStyle(
+                                  color: Colors.red,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
                           SizedBox(height: GlobalVar.paddingSmall),
                           TextField(
                             controller: widget.usernameController,
+                            onChanged: (value) {
+                              widget.logic.usernameRules(value);
+                            },
                             decoration: InputDecoration(
                               hintText: 'Masukkan nama pengguna',
                               hintStyle: TextStyle(
@@ -204,22 +263,39 @@ class _LoginContentState extends State<_LoginContent> {
                             ),
                             style: const TextStyle(fontSize: 14),
                           ),
-
                           SizedBox(height: GlobalVar.paddingLarge),
 
                           // Password field
                           Text(
-                            'Kata sandi',
+                            'Kata Sandi',
                             style: TextStyle(
                               fontSize: GlobalVar.fontSizeRegular,
                               fontWeight: FontWeight.w500,
                               color: GlobalVar.textPrimary,
                             ),
                           ),
+
+                          // Tampilkan error jika ada
+                          if (widget.logic.passwordError.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4, bottom: 4),
+                              child: Text(
+                                widget.logic.passwordError,
+                                style: const TextStyle(
+                                  color: Colors.red,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+
                           SizedBox(height: GlobalVar.paddingSmall),
                           TextField(
                             controller: widget.passwordController,
                             obscureText: !widget.logic.isPasswordVisible,
+                            onChanged: (value) {
+                              widget.logic.passwordRules(value);
+                            },
                             decoration: InputDecoration(
                               hintText: '• • • • • • • •',
                               hintStyle: TextStyle(
@@ -275,7 +351,9 @@ class _LoginContentState extends State<_LoginContent> {
                             width: double.infinity,
                             height: 48,
                             child: ElevatedButton(
-                              onPressed: widget.logic.isLoading
+                              onPressed:
+                                  (widget.logic.isLoading ||
+                                      !widget.logic.isLoginButtonEnabled)
                                   ? null
                                   : () async {
                                       final username =
@@ -283,8 +361,11 @@ class _LoginContentState extends State<_LoginContent> {
                                       final password =
                                           widget.passwordController.text;
 
-                                      if (username.isEmpty ||
-                                          password.isEmpty) {
+                                      widget.logic.usernameRules(username);
+                                      widget.logic.passwordRules(password);
+
+                                      // Jika masih ada error, hentikan
+                                      if (!widget.logic.isLoginButtonEnabled) {
                                         return;
                                       }
 
@@ -294,7 +375,12 @@ class _LoginContentState extends State<_LoginContent> {
                                       );
                                     },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: GlobalVar.primaryColor,
+                                backgroundColor:
+                                    (widget.logic.isLoading ||
+                                        !widget.logic.isLoginButtonEnabled)
+                                    ? Colors
+                                          .grey // Warna tombol saat disable
+                                    : GlobalVar.primaryColor,
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
@@ -382,15 +468,52 @@ class LoginLogic with ChangeNotifier {
   bool get isPasswordVisible => _isPasswordVisible;
 
   // ===================== Public Methods ====================
+
+  /* ------- validation ----------- */
+
+  String _usernameError = '';
+  String _passwordError = '';
+
+  String get usernameError => _usernameError;
+  String get passwordError => _passwordError;
+
+  void usernameRules(String usernameInput) {
+    _usernameLogin = usernameInput.trim();
+
+    if (_usernameLogin.isEmpty) {
+      _usernameError = "Username tidak boleh kosong";
+    } else if (_usernameLogin.length < 2) {
+      _usernameError = "Username minimal 2 karakter";
+    } else {
+      _usernameError = '';
+    }
+
+    notifyListeners();
+  }
+
+  void passwordRules(String passwordInput) {
+    if (passwordInput.isEmpty) {
+      _passwordError = "Password tidak boleh kosong";
+    } else if (passwordInput.length < 8) {
+      _passwordError = "Password minimal 8 karakter";
+    } else {
+      _passwordError = '';
+    }
+
+    notifyListeners();
+  }
+
+  bool get isLoginButtonEnabled {
+    return _usernameLogin.trim().isNotEmpty &&
+        _usernameError.isEmpty &&
+        _passwordError.isEmpty;
+  }
+
   Future<void> submitLogin(String username, String password) async {
     _usernameLogin = username.trim();
     _setLoading(true);
 
     if (_usernameLogin.isEmpty || password.isEmpty) {
-      _showErrorPopup(
-        "Gagal Login",
-        "Username atau password tidak boleh kosong",
-      );
       _setLoading(false);
       return;
     }
@@ -400,7 +523,7 @@ class LoginLogic with ChangeNotifier {
 
     bool loginOk = await _login(_usernameLogin, _halfNonce);
     if (!loginOk) {
-      _showErrorPopup("Gagal Login", "Gagal memulai proses login");
+      Logger.error("submitLogin", "Login failed during _login step");
       _setLoading(false);
       return;
     }
@@ -412,7 +535,10 @@ class LoginLogic with ChangeNotifier {
       _challengeResponse,
     );
     if (!verifyOk) {
-      _showErrorPopup("Gagal Login", "Verifikasi login gagal");
+      Logger.error(
+        "submitLogin",
+        "Login failed during _verifyChallengeResponse step",
+      );
       _setLoading(false);
       return;
     }
@@ -447,6 +573,7 @@ class LoginLogic with ChangeNotifier {
     notifyListeners();
   }
 
+  /* ---------------- LOGIN ---------------- */
   Future<bool> _login(String username, String halfNonce) async {
     try {
       final response = await RequestHelper.authProcess(
@@ -459,7 +586,8 @@ class LoginLogic with ChangeNotifier {
       final payload = response["payload"];
 
       if (status != "success") {
-        throw Exception(errorCode);
+        Logger.debug("_login", "ErrorCode: $errorCode");
+        HandleProcessResponse(errorCode, "Gagal login");
       }
 
       _salt = payload['salt'];
@@ -468,11 +596,12 @@ class LoginLogic with ChangeNotifier {
 
       return true;
     } catch (e) {
-      _handleLoginError(e);
+      HandleProcessResponse('500', "Gagal login");
       return false;
     }
   }
 
+  /* ------------- VERIFY CHALENGE RESPONSE -------------- */
   Future<bool> _verifyChallengeResponse(
     String fullNonceParam,
     String challengeResponseParam,
@@ -491,7 +620,8 @@ class LoginLogic with ChangeNotifier {
       final payload = response["payload"];
 
       if (status != "success") {
-        throw Exception(errorCode);
+        Logger.debug("_verifyChallengeResponse", "ErrorCode: $errorCode");
+        HandleProcessResponse(errorCode, "Username atau password salah");
       }
 
       _userData = payload['user_data'];
@@ -511,7 +641,7 @@ class LoginLogic with ChangeNotifier {
 
       return true;
     } catch (e) {
-      _handleVerifyError(e);
+      HandleProcessResponse('500', "Gagal login");
       return false;
     }
   }
@@ -526,51 +656,103 @@ class LoginLogic with ChangeNotifier {
     return response;
   }
 
-  void _handleLoginError(dynamic e) {
-    final errorCode = e.toString().replaceAll("Exception: ", "");
-    switch (errorCode) {
-      case "401":
-        _showErrorPopup("Gagal Login", "Username atau password salah");
-        break;
-      case "400":
-        _showErrorPopup("Gagal Login", "Input tidak valid");
-        break;
-      case "500":
-        _showErrorPopup("Gagal Login", "Terjadi kesalahan server");
-        break;
-      default:
-        _showErrorPopup("Gagal Login", "Terjadi kesalahan tidak dikenal");
-        break;
-    }
+  /* ---------------  POP UP INFO BOX --------------------- */
+
+  VoidCallback? _onRefreshUI;
+
+  void setRefreshCallback(VoidCallback callback) {
+    _onRefreshUI = callback;
   }
 
-  void _handleVerifyError(dynamic e) {
-    final errorCode = e.toString().replaceAll("Exception: ", "");
-    switch (errorCode) {
-      case "401":
-        _showErrorPopup("Gagal Login", "Username atau password salah");
+  void HandleProcessResponse(String code, String message) {
+    String title;
+    String defaultMsg;
+    String status;
+
+    switch (code) {
+      case "000":
+        title = "Sukses";
+        defaultMsg = "Proses berhasil";
+        status = "success";
         break;
+
+      case "401":
+        title = "Unauthorized";
+        defaultMsg = "Gagal terotorisasi";
+        status = "error";
+        break;
+
       case "403":
-        _showErrorPopup("Gagal Login", "Akses ditolak");
+        title = "Akses Ditolak";
+        defaultMsg = "Anda tidak memiliki akses";
+        status = "error";
         break;
+
       case "400":
-        _showErrorPopup("Gagal Login", "Input tidak valid");
+        title = "Bad Request";
+        defaultMsg = "Input tidak valid";
+        status = "warning";
         break;
+
       case "500":
-        _showErrorPopup("Gagal Login", "Terjadi kesalahan");
+        title = "Kesalahan Server";
+        defaultMsg = "Terjadi kesalahan pada server";
+        status = "error";
         break;
+
       default:
-        _showErrorPopup("Gagal Login", "Terjadi kesalahan tidak dikenal");
+        title = "Informasi";
+        defaultMsg = "Terjadi kesalahan tidak dikenal";
+        status = "info";
         break;
     }
+
+    // Panggil popup
+    _showProcessPopup(title, message.isNotEmpty ? message : defaultMsg, status);
   }
 
-  void _showErrorPopup(String title, String message) {
-    Logger.debug("_showErrorPopup", "title : $title - message: $message");
-    GlobalVar.status = "error";
+  /// Fungsi untuk memunculkan popup sesuai status
+  void _showProcessPopup(String title, String message, String status) {
+    Logger.debug(
+      "_showProcessPopup",
+      "title: $title | message: $message | status: $status",
+    );
+
+    // Update GlobalVar untuk PopUpInfoBox
+    GlobalVar.status = status; // success / error / warning / info
     GlobalVar.errorTitle = title;
     GlobalVar.errorMessage = message;
     GlobalVar.popUpInfoBoxVisible = true;
-    notifyListeners();
+
+    // Rebuild UI agar popup tampil
+    if (_onRefreshUI != null) {
+      _onRefreshUI!();
+    } else {
+      // safeNotifyListeners();
+    }
+  }
+
+  /* --------------- POPUP CONFIRMATION BOX --------------------- */
+
+  void HandleConfirmation({
+    required String title,
+    required String message,
+    required String status,
+    VoidCallback? onConfirm,
+    VoidCallback? onCancel,
+  }) {
+    Logger.debug(
+      "handleConfirmation",
+      "title: $title - message: $message - status: $status",
+    );
+
+    GlobalVar.confirmationTitle = title;
+    GlobalVar.confirmationMessage = message;
+    GlobalVar.confirmationStatus = status;
+    GlobalVar.onConfirmCallback = onConfirm;
+    GlobalVar.onCancelCallback = onCancel;
+    GlobalVar.popUpConfirmationBoxVisible = true;
+
+    //  safeNotifyListeners();
   }
 }

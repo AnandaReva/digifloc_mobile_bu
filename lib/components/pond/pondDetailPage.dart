@@ -28,7 +28,6 @@ class PondDetailPage extends StatelessWidget {
       child: Builder(
         builder: (context) {
           final logic = Provider.of<PondDetailPageLogic>(context);
-
           final pondName = logic.pondDetailData?['name'] ?? "-";
 
           return Scaffold(
@@ -52,7 +51,7 @@ class PondDetailPage extends StatelessWidget {
                   child: PondDetailPageUI(),
                 ),
 
-                // Taruh komponen PopUpInfoBox di parent
+                // PopUpInfoBox
                 if (GlobalVar.popUpInfoBoxVisible)
                   PopUpInfoBoxUI(
                     onClose: () {
@@ -64,6 +63,7 @@ class PondDetailPage extends StatelessWidget {
                     },
                   ),
 
+                // PopUpConfirmation
                 if (GlobalVar.popUpConfirmationBoxVisible)
                   PopUpConfirmationUI(
                     onClose: () {
@@ -96,7 +96,6 @@ class PondDetailPage extends StatelessWidget {
                   ),
               ],
             ),
-
             backgroundColor: Colors.grey[200],
           );
         },
@@ -183,23 +182,75 @@ class PondDetailPageUI extends StatelessWidget {
           CycleUI(),
           const SizedBox(height: 16),
 
-          /// Feed Settings Section — INLINE LANGSUNG
-          _buildCard(
-            title: 'Feed Settings',
+          /// Feed Settings Section — langsung tanpa _buildCard
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 5,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildSettingsButton('Calibrate Feed Weight', () {
-                  Logger.info("FeedSettings", "Calibrate Feed Weight clicked");
-                }),
+                const Text(
+                  'Feed Settings',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () {
+                    Logger.info(
+                      "FeedSettings",
+                      "Calibrate Feed Weight clicked",
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: GlobalVar.primaryColor,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: const Text('Calibrate Feed Weight'),
+                ),
                 const SizedBox(height: 8),
-                _buildSettingsButton('Change Feed Weight', () {
-                  Logger.info("FeedSettings", "Change Feed Weight clicked");
-                }),
+                ElevatedButton(
+                  onPressed: () {
+                    Logger.info("FeedSettings", "Change Feed Weight clicked");
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: GlobalVar.primaryColor,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: const Text('Change Feed Weight'),
+                ),
                 const SizedBox(height: 8),
-                _buildSettingsButton('Add New Feed Weight', () {
-                  Logger.info("FeedSettings", "Add New Feed Weight clicked");
-                }),
+                ElevatedButton(
+                  onPressed: () {
+                    Logger.info("FeedSettings", "Add New Feed Weight clicked");
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: GlobalVar.primaryColor,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: const Text('Add New Feed Weight'),
+                ),
               ],
             ),
           ),
@@ -211,50 +262,6 @@ class PondDetailPageUI extends StatelessWidget {
       ),
     );
   }
-}
-
-/// CARD WRAPPER
-Widget _buildCard({
-  required String title,
-  String? subtitle,
-  required Widget child,
-}) {
-  return Card(
-    elevation: 2,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    child: Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 4),
-            Text(subtitle, style: TextStyle(color: Colors.grey[600])),
-          ],
-          const SizedBox(height: 16),
-          child,
-        ],
-      ),
-    ),
-  );
-}
-
-/// FEED SETTINGS BUTTON REUSABLE
-Widget _buildSettingsButton(String text, VoidCallback onPressed) {
-  return ElevatedButton(
-    onPressed: onPressed,
-    style: ElevatedButton.styleFrom(
-      backgroundColor: GlobalVar.primaryColor,
-      foregroundColor: Colors.white,
-      minimumSize: const Size(double.infinity, 48),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-    ),
-    child: Text(text),
-  );
 }
 
 class PondDetailPageLogic extends ChangeNotifier {

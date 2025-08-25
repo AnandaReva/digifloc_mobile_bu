@@ -1,194 +1,208 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:digifloc_mobile_service/components/pond/pondDetailPage.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:digifloc_mobile_service/utils/sharedfPreference.dart';
 import 'package:digifloc_mobile_service/utils/utils.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
-// ================= UI Wrapper =================
-class RealTimeMonitoringUI extends StatelessWidget {
+class RealTimeMonitoringUI extends StatefulWidget {
   const RealTimeMonitoringUI({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const RealTimeMonitoringUIContent();
-  }
+  State<RealTimeMonitoringUI> createState() => _RealTimeMonitoringUIState();
 }
 
-// ================= UI Content =================
-class RealTimeMonitoringUIContent extends StatefulWidget {
-  const RealTimeMonitoringUIContent({super.key});
-
-  @override
-  State<RealTimeMonitoringUIContent> createState() =>
-      _RealTimeMonitoringUIContentState();
-}
-
-class _RealTimeMonitoringUIContentState
-    extends State<RealTimeMonitoringUIContent> {
+class _RealTimeMonitoringUIState extends State<RealTimeMonitoringUI> {
   late final RealTimeMonitoringLogic logic;
 
   @override
   void initState() {
     super.initState();
-    logic = RealTimeMonitoringLogic()..init();
-    logic.addListener(_onLogicUpdate);
+    logic = RealTimeMonitoringLogic(context)..init();
   }
-
-  void _onLogicUpdate() => setState(() {});
 
   @override
   void dispose() {
-    logic.removeListener(_onLogicUpdate);
     logic.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!logic.isConnected) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.wifi_off, size: 48, color: Colors.redAccent),
-            const SizedBox(height: 12),
-            const Text("Tidak terhubung ke perangkat kolam"),
-            const SizedBox(height: 12),
-            ElevatedButton.icon(
-              onPressed: () => logic.reconnect(),
-              icon: const Icon(Icons.refresh),
-              label: const Text("Coba Lagi"),
-            ),
-          ],
-        ),
-      );
-    }
+    return AnimatedBuilder(
+      animation: logic,
+      builder: (context, _) {
+        return Card(
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "Real-Time Monitoring",
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 16),
 
-    // jika terhubung → tampil normal
-    return _buildSensorCard(
-      title: "Aktivitas Sensor",
-      sensors: [
-        {
-          "icon": Icons.thermostat,
-          "label": "Suhu Kolam",
-          "value": logic.temperatureValue,
-          "unit": "°C",
-          "isWarning": false,
-        },
-        {
-          "icon": Icons.water_drop,
-          "label": "pH Kolam",
-          "value": logic.phValue,
-          "unit": "",
-          "isWarning": logic.isPhWarning,
-        },
-        {
-          "icon": Icons.flash_on,
-          "label": "Arus Aerator",
-          "value": logic.currentValue,
-          "unit": "A",
-          "isWarning": false,
-        },
-      ],
+                if (!logic.isConnected) ...[
+                  Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.wifi_off,
+                          size: 48,
+                          color: Colors.redAccent,
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          "Tidak terhubung ke perangkat kolam",
+                          style: TextStyle(fontSize: 14),
+                        ),
+                        const SizedBox(height: 12),
+                        ElevatedButton.icon(
+                          onPressed: logic.reconnect,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text("Coba Lagi"),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.blue,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(double.infinity, 48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else ...[
+                  _buildSensorCard(
+                    title: "Aktivitas Sensor",
+                    sensors: [
+                      {
+                        "icon": Icons.thermostat,
+                        "label": "Suhu Kolam",
+                        "value": logic.temperatureValue,
+                        "unit": "°C",
+                        "isWarning": false,
+                      },
+                      {
+                        "icon": Icons.water_drop,
+                        "label": "pH Kolam",
+                        "value": logic.phValue,
+                        "unit": "",
+                        "isWarning": logic.isPhWarning,
+                      },
+                      {
+                        "icon": Icons.flash_on,
+                        "label": "Arus Aerator",
+                        "value": logic.currentValue,
+                        "unit": "A",
+                        "isWarning": false,
+                      },
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
   Widget _buildSensorCard({
     required String title,
-    String? subtitle,
     required List<Map<String, dynamic>> sensors,
   }) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
-            if (subtitle != null) ...[
-              const SizedBox(height: 4),
-              Text(subtitle, style: TextStyle(color: Colors.grey[600])),
-            ],
-            const SizedBox(height: 16),
-            Row(
-              children: sensors.map((sensor) {
-                final color = sensor["isWarning"] == true
-                    ? Colors.red
-                    : GlobalVar.primaryColor;
-                return Expanded(
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 8),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.grey[300]!),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: sensors.map((sensor) {
+            final color = sensor["isWarning"] == true
+                ? Colors.red
+                : GlobalVar.primaryColor;
+
+            return Expanded(
+              child: Container(
+                margin: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.grey[300]!),
+                ),
+                child: Column(
+                  children: [
+                    Icon(sensor["icon"], color: color, size: 32),
+                    const SizedBox(height: 8),
+                    Text(
+                      sensor["label"],
+                      style: TextStyle(color: Colors.grey[600]),
                     ),
-                    child: Column(
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(sensor["icon"], color: color, size: 32),
-                        const SizedBox(height: 8),
                         Text(
-                          sensor["label"],
-                          style: TextStyle(color: Colors.grey[600]),
+                          sensor["value"],
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                        const SizedBox(height: 4),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              sensor["value"],
+                        if ((sensor["unit"] as String).isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4.0),
+                            child: Text(
+                              sensor["unit"],
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            if ((sensor["unit"] as String).isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 4.0),
-                                child: Text(
-                                  sensor["unit"],
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
+                          ),
                       ],
                     ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
         ),
-      ),
+      ],
     );
   }
 }
 
-// ================= Logic =================
+// ================= LOGIC =================
 class RealTimeMonitoringLogic extends ChangeNotifier {
+  final BuildContext context;
   WebSocketChannel? _channel;
   StreamSubscription? _wsSubscription;
   Map<String, dynamic> currSensorData = {};
-
   bool _isConnected = false;
-
   bool get isConnected => _isConnected;
 
   bool _isDisposed = false;
+
+  RealTimeMonitoringLogic(this.context);
 
   Future<void> init() async {
     try {
@@ -200,7 +214,6 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
       }
 
       _channel = WebSocketChannel.connect(Uri.parse(url));
-
       _wsSubscription = _channel!.stream.listen(
         (message) {
           if (_isDisposed) return;
@@ -223,7 +236,6 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
         },
       );
 
-      // subscribe setelah connect
       Future.delayed(const Duration(milliseconds: 300), () {
         if (!_isDisposed) {
           _subscribe(GlobalVar.currPondId);
@@ -239,8 +251,7 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
 
   Future<String?> getSessionId() async {
     try {
-      final sessionId = await SharedPreference.getLocalStorage("session_id");
-      return sessionId;
+      return await SharedPreference.getLocalStorage("session_id");
     } catch (e) {
       Logger.error("RealTimeMonitoringLogic", "Failed to get session_id: $e");
       return null;
@@ -266,22 +277,18 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
     await init();
   }
 
-  ////////////////////// PUBSUB //////////////////////////
-
   void _subscribe(int pondId) {
-    final payload = {
+    _sendWsMessage({
       "type": "subscribe",
       "payload": {"pond_id": pondId},
-    };
-    _sendWsMessage(payload);
+    });
   }
 
   void _unsubscribe(int pondId) {
-    final payload = {
+    _sendWsMessage({
       "type": "unsubscribe",
       "payload": {"pond_id": pondId},
-    };
-    _sendWsMessage(payload);
+    });
   }
 
   void _sendWsMessage(Map<String, dynamic> msg) {
@@ -296,8 +303,6 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
     try {
       final decoded = json.decode(message);
 
-      Logger.debug("_handleWsMessage - decoded: ", decoded);
-
       switch (decoded["type"]) {
         case "sensor_data":
           currSensorData = decoded["payload"] ?? {};
@@ -307,26 +312,10 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
         case "subscribe_response":
           final status = decoded["payload"]?["status"];
           if (status != "success") {
-            Logger.error(
-              "RealTimeMonitoringLogic",
-              "Failed to subscribe: ${decoded["payload"]?["desc"]}",
-            );
-            _disconnectWs();
-          }
-          break;
-
-        case "unsubscribe":
-          final status = decoded["payload"]?["status"];
-          final desc = decoded["payload"]?["description"];
-          final unitId = decoded["payload"]?["unit_id"];
-
-          Logger.info(
-            "RealTimeMonitoringLogic",
-            "Unsubscribed from unit $unitId: $desc",
-          );
-
-          // kalau status sukses → disconnect socket
-          if (status == "success") {
+            Provider.of<PondDetailPageLogic>(
+              context,
+              listen: false,
+            ).HandleProcessResponse("500", "Gagal terhubung ke perangkat");
             _disconnectWs();
           }
           break;
@@ -335,13 +324,8 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
           final payload = decoded["payload"];
           final dataStr = payload?["data"];
           if (dataStr != null) {
-            final sensorJson = json.decode(dataStr); // decode string JSON
-            currSensorData = sensorJson;
+            currSensorData = json.decode(dataStr);
             notifyListeners();
-            Logger.debug(
-              "RealTimeMonitoringLogic",
-              "Parsed sensor data: $currSensorData",
-            );
           }
           break;
 
@@ -355,19 +339,6 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
       Logger.error("RealTimeMonitoringLogic", "Failed to parse message: $e");
     }
   }
-
-  // void _disconnectWs() {
-  //   _isConnected = false;
-  //   notifyListeners();
-
-  //   if (_channel != null) {
-  //     _unsubscribe(GlobalVar.currPondId);
-  //     Future.delayed(const Duration(milliseconds: 300), () {
-  //       _channel?.sink.close();
-  //       _channel = null;
-  //     });
-  //   }
-  // }
 
   void _disconnectWs() {
     _isConnected = false;
@@ -383,19 +354,13 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
-
     try {
       _unsubscribe(GlobalVar.currPondId);
-    } catch (_) {
-      // ignore kalau gagal kirim unsubscribe
-    }
-
+    } catch (_) {}
     _wsSubscription?.cancel();
     _wsSubscription = null;
-
     _channel?.sink.close();
     _channel = null;
-
     super.dispose();
   }
 
@@ -422,43 +387,3 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
     return Utils.getEnv("BASE_WS_URL", required: true);
   }
 }
-
-/*
-
-{
-		"type" 	 : "subcribe",
-		"payload":  {
-			"user_id" : 1, // from
-			"pond_id" : 45, // to
-		}
-	}
-
-
-	{
-		"type" 	 : "unsubscribe",
-		"payload":  {
-			"user_id" :  1 , // From
-			"pond_id" : 45, / to
-		}
-	}
-
-
- 	{
-		"type" 	 : "unsubcribe_response",
-		"payload":  {
-			"pond_id" : 45, // from
-			"status" : "error", // Success or Failed
-			"message": "Failed to unsubscribe"
-		}
-	}
-
-
-	{
-		"type" 	 : "update_response",
-		"payload":  {
-			"pond_id" : 45, // from
-			"status" : "error", // Success or Failed
-			"message": "Failed to update"
-		}
-	}
- */

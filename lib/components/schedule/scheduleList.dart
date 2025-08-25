@@ -15,7 +15,7 @@ class ScheduleListUI extends StatelessWidget {
         final logic = ScheduleListLogic();
         Future.microtask(
           () => logic.init(context),
-        ); // ✅ Panggil init sekali di sini
+        );
         return logic;
       },
       child: const ScheduleListUIContent(),
