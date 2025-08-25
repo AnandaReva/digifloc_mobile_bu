@@ -255,19 +255,19 @@ class ScheduleListUIContent extends StatelessWidget {
                                                     horizontal: 8,
                                                     vertical: 4,
                                                   ),
-                                              decoration: BoxDecoration(
-                                                color:
-                                                    Colors.green.shade50,
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                      8,
-                                                    ),
-                                                border: Border.all(
-                                                  color: Colors
-                                                      .green
-                                                      .shade100,
-                                                ),
-                                              ),
+                                              // decoration: BoxDecoration(
+                                              //   color:
+                                              //       Colors.green.shade50,
+                                              //   borderRadius:
+                                              //       BorderRadius.circular(
+                                              //         8,
+                                              //       ),
+                                              //   border: Border.all(
+                                              //     color: Colors
+                                              //         .green
+                                              //         .shade100,
+                                              //   ),
+                                              // ),
                                               child: Text(
                                                 '$scheduleFeedWeight Kg',
                                                 style: theme

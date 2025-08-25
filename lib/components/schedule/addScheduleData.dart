@@ -12,7 +12,19 @@ class AddScheduleUI extends StatefulWidget {
 }
 
 class _AddScheduleUIState extends State<AddScheduleUI> {
+  // Logic diinisialisasi di sini
   final AddScheduleLogic logic = AddScheduleLogic();
+
+  // State untuk menyimpan input dari UI
+  TimeOfDay? _selectedTime;
+  late double _currentWeight;
+
+  @override
+  void initState() {
+    super.initState();
+    // Inisialisasi berat pakan awal berdasarkan kelipatan
+    _currentWeight = logic.dispensePerWeight;
+  }
 
   @override
   void dispose() {
@@ -20,63 +32,86 @@ class _AddScheduleUIState extends State<AddScheduleUI> {
     super.dispose();
   }
 
+  // Fungsi untuk menampilkan Time Picker
+  Future<void> _selectTime(BuildContext context) async {
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: _selectedTime ?? TimeOfDay.now(),
+    );
+    if (picked != null && picked != _selectedTime) {
+      setState(() {
+        _selectedTime = picked;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       child: Column(
         children: [
-          // Input waktu (jam & menit)
+          // Input waktu (jam & menit) menggunakan Time Picker
           _buildCard(
             title: "Waktu Jadwal",
             subtitle: "Atur jam dan menit untuk jadwal pakan",
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: logic.hourController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: "Jam (0-23)",
-                      prefixIcon: Icon(Icons.access_time),
-                    ),
-                  ),
+            child: OutlinedButton.icon(
+              onPressed: () => _selectTime(context),
+              icon: const Icon(Icons.access_time_filled_rounded),
+              label: Text(
+                _selectedTime == null
+                    ? "Pilih Waktu"
+                    : _selectedTime!.format(context),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 50),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: TextField(
-                    controller: logic.minuteController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: "Menit (0-59)",
-                      prefixIcon: Icon(Icons.access_time),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
 
           const SizedBox(height: 16),
 
-          // Input berat pakan
+          // Input berat pakan menggunakan Stepper Control
           _buildCard(
             title: "Berat Pakan",
-            subtitle: "Masukkan jumlah pakan dalam kilogram",
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            subtitle: "Kelipatan pakan per ${logic.dispensePerWeight} Kg",
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                TextField(
-                  controller: logic.weightController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: "Berat Pakan (Kg)",
-                    prefixIcon: Icon(Icons.scale),
+                // Tombol Kurang (-)
+                IconButton.filled(
+                  icon: const Icon(Icons.remove),
+                  onPressed: () {
+                    setState(() {
+                      // Pastikan berat tidak kurang dari kelipatan minimum
+                      if (_currentWeight > logic.dispensePerWeight) {
+                        _currentWeight -= logic.dispensePerWeight;
+                      }
+                    });
+                  },
+                  style: IconButton.styleFrom(backgroundColor: Colors.red.shade300),
+                ),
+                // Tampilan Berat
+                Expanded(
+                  child: Text(
+                    // Format angka agar rapi (maksimal 1 angka di belakang koma)
+                    '${_currentWeight.toStringAsFixed(1)} Kg',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  "Jika diisi 1.0 maka otomatis menjadi 1",
-                  style: TextStyle(color: Colors.grey),
+                // Tombol Tambah (+)
+                IconButton.filled(
+                  icon: const Icon(Icons.add),
+                  onPressed: () {
+                    setState(() {
+                      _currentWeight += logic.dispensePerWeight;
+                    });
+                  },
+                  style: IconButton.styleFrom(backgroundColor: Colors.green.shade400),
                 ),
               ],
             ),
@@ -84,7 +119,7 @@ class _AddScheduleUIState extends State<AddScheduleUI> {
 
           const SizedBox(height: 16),
 
-          // Input deskripsi
+          // Input deskripsi (Tidak berubah)
           _buildCard(
             title: "Deskripsi",
             subtitle: "Opsional, tambahkan catatan untuk jadwal ini",
@@ -104,7 +139,8 @@ class _AddScheduleUIState extends State<AddScheduleUI> {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               ElevatedButton.icon(
-                onPressed: () => logic.onSave(context),
+                // Kirim state dari UI ke logic saat tombol ditekan
+                onPressed: () => logic.onSave(context, _selectedTime, _currentWeight),
                 icon: const Icon(Icons.save),
                 label: const Text("Simpan"),
               ),
@@ -154,78 +190,51 @@ class _AddScheduleUIState extends State<AddScheduleUI> {
 
 /// ==================== LOGIC CLASS ====================
 class AddScheduleLogic {
-  final TextEditingController hourController = TextEditingController();
-  final TextEditingController minuteController = TextEditingController();
-  final TextEditingController weightController = TextEditingController();
+  // Controller yang masih dibutuhkan hanya untuk deskripsi
   final TextEditingController descriptionController = TextEditingController();
+
+  // Variabel untuk kelipatan berat pakan
+  final double dispensePerWeight = 0.2; // Contoh: kelipatan 0.2 Kg
 
   bool addingScheduleData = false;
 
   /// Dispose controller untuk menghindari memory leak
   void dispose() {
-    hourController.dispose();
-    minuteController.dispose();
-    weightController.dispose();
     descriptionController.dispose();
   }
 
   /// ==================== VALIDASI INPUT ====================
-  bool validateHour(String value) {
-    final h = int.tryParse(value) ?? -1;
-    return h >= 0 && h <= 23;
-  }
-
-  bool validateMinute(String value) {
-    final m = int.tryParse(value) ?? -1;
-    return m >= 0 && m <= 59;
-  }
-
-  bool validateWeight(String value) {
-    final w = double.tryParse(value) ?? -1;
-    return w > 0;
-  }
-
+  // Validasi deskripsi tetap sama
   bool validateDescription(String value) {
     final d = value.trim();
     return d.length <= 12;
   }
 
   /// ==================== FORMAT DATA ====================
-  dynamic parseScheduledFeedWeight(String value) {
-    if (value.trim().isEmpty) return 0;
-
-    final parsed = double.tryParse(value) ?? 0;
-
+  dynamic parseScheduledFeedWeight(double value) {
     // Kalau nilainya bulat → return int, kalau ada koma → return double
-    if (parsed % 1 == 0) {
-      return parsed.toInt();
+    if (value % 1 == 0) {
+      return value.toInt();
     }
-    return parsed;
+    return value;
   }
 
-  String formatSchedule(String hourStr, String mntStr) {
-    if (hourStr.isEmpty || mntStr.isEmpty) return "00:00";
-    final hour = hourStr.padLeft(2, '0');
-    final minute = mntStr.padLeft(2, '0');
+  String formatSchedule(TimeOfDay time) {
+    final hour = time.hour.toString().padLeft(2, '0');
+    final minute = time.minute.toString().padLeft(2, '0');
     return "$hour:$minute";
   }
 
   /// ==================== SIMPAN JADWAL (PERSIAPAN PARAMS) ====================
-  Future<void> onSave(BuildContext context) async {
-    // Validasi jam
-    if (!validateHour(hourController.text)) {
-      _showSnack(context, "Jam harus antara 0-23", isError: true);
+  Future<void> onSave(BuildContext context, TimeOfDay? selectedTime, double currentWeight) async {
+    // Validasi waktu
+    if (selectedTime == null) {
+      _showSnack(context, "Waktu jadwal harus dipilih", isError: true);
       return;
     }
 
-    // Validasi menit
-    if (!validateMinute(minuteController.text)) {
-      _showSnack(context, "Menit harus antara 0-59", isError: true);
-      return;
-    }
-
-    // Validasi berat
-    if (!validateWeight(weightController.text)) {
+    // Validasi berat (sebenarnya sudah terkontrol oleh UI, tapi baik untuk ada)
+    if (currentWeight <= 0) {
       _showSnack(context, "Berat harus lebih dari 0", isError: true);
       return;
     }
@@ -237,19 +246,14 @@ class AddScheduleLogic {
     }
 
     // Format schedule dan weight
-    final formattedSchedule = formatSchedule(
-      hourController.text,
-      minuteController.text,
-    );
-    final dynamic formattedWeight = parseScheduledFeedWeight(
-      weightController.text,
-    );
+    final formattedSchedule = formatSchedule(selectedTime);
+    final dynamic formattedWeight = parseScheduledFeedWeight(currentWeight);
 
     // Buat params yang rapi
     final params = {
       "unit_id": GlobalVar.currPondId,
       "schedule": formattedSchedule,
-      "scheduled_feed_weight": formattedWeight, // <<== DINAMIS
+      "scheduled_feed_weight": formattedWeight,
       "description": descriptionController.text,
     };
 
@@ -278,6 +282,7 @@ class AddScheduleLogic {
   ) async {
     addingScheduleData = true;
     try {
+      // Logger dipertahankan
       Logger.debug("AddScheduleData - params:", params);
 
       final response = await RequestHelper.mainProcess(

@@ -127,7 +127,7 @@ class PondDetailPageUI extends StatelessWidget {
             elevation: 2,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             child: Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -169,6 +169,7 @@ class PondDetailPageUI extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 8),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 300),
                     child: logic.isAddingSchedule

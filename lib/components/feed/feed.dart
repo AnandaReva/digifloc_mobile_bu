@@ -64,7 +64,7 @@ class FeedUi extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 5),
               ElevatedButton(
                 onPressed: () {
                   Logger.debug("'Berikan Pakan Sekarang' clicked.");
@@ -103,13 +103,13 @@ class FeedUi extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: Colors.black),
             ),
             if (subtitle != null) ...[
               const SizedBox(height: 4),
               Text(subtitle, style: TextStyle(color: Colors.grey[600])),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             child,
           ],
         ),
