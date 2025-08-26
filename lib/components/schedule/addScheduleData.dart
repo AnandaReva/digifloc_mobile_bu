@@ -1,3 +1,4 @@
+import 'package:digifloc_mobile_service/components/feed/feed.dart';
 import 'package:digifloc_mobile_service/components/pond/pondDetailPage.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/utils/requestHelper.dart';
@@ -13,9 +14,21 @@ class AddScheduleUI extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (ctx) {
-        final logic = AddScheduleLogic();
-        Future.microtask(() => logic.init(ctx));
-        return logic;
+        // 1. Ambil FeedLogic untuk mendapatkan data dispense_weight
+        final feedLogic = Provider.of<FeedLogic>(ctx, listen: false);
+        final dispenseWeightFromApi = feedLogic.feedDetailData['dispense_weight'];
+
+        // 2. Siapkan nilai default jika data dari API tidak valid
+        double initialWeight = 0; // Nilai fallback/default
+        if (dispenseWeightFromApi != null && dispenseWeightFromApi is num) {
+          // Pastikan nilai tidak nol untuk menghindari pembagian dengan nol
+          if (dispenseWeightFromApi > 0) {
+            initialWeight = dispenseWeightFromApi.toDouble();
+          }
+        }
+        
+        // 3. Buat instance AddScheduleLogic dengan nilai yang sudah disiapkan
+        return AddScheduleLogic(initialDispenseWeight: initialWeight);
       },
       child: const AddScheduleUIContent(),
     );
@@ -121,7 +134,7 @@ class AddScheduleUIContent extends StatelessWidget {
                 // Panggil fungsi onSave dari logic
                 onPressed: logic.isAddingSchedule
                     ? null // Disable tombol saat proses berjalan
-                    : () => logic.onSave(),
+                    : () => logic.onSave(context),
                 // icon: logic.isAddingSchedule
                 //     ? const SizedBox(
                 //         width: 20,
@@ -186,23 +199,20 @@ class AddScheduleUIContent extends StatelessWidget {
 
 /// ==================== LOGIC CLASS ====================
 class AddScheduleLogic extends ChangeNotifier {
-  // Controller yang masih dibutuhkan
   final TextEditingController descriptionController = TextEditingController();
 
-  // State untuk UI
-  TimeOfDay? selectedTime;
-  double currentWeight = 0.0;
-  final double dispensePerWeight = 0.2; // Kelipatan pakan
-
-  late BuildContext _context;
   bool _isAddingSchedule = false;
   bool get isAddingSchedule => _isAddingSchedule;
 
-  void init(BuildContext context) {
-    _context = context;
-    // Atur berat awal
-    currentWeight = dispensePerWeight;
-  }
+  // State untuk UI
+  TimeOfDay? selectedTime;
+  final double dispensePerWeight; 
+  double currentWeight;
+
+  AddScheduleLogic({required double initialDispenseWeight})
+      : dispensePerWeight = initialDispenseWeight,
+        currentWeight = initialDispenseWeight;
+
 
   // Method untuk menampilkan Time Picker
   Future<void> selectTime(BuildContext context) async {
@@ -212,19 +222,16 @@ class AddScheduleLogic extends ChangeNotifier {
       builder: (BuildContext context, Widget? child) {
         return Theme(
           data: ThemeData.light().copyWith(
-            // Warna utama (header background, selected time)
             primaryColor: GlobalVar.primaryColor,
-            // Warna aksen (tombol OK, AM/PM aktif)
             colorScheme: const ColorScheme.light(
               primary: GlobalVar.primaryColor,
-              onPrimary: Colors.white, // Warna teks di atas primary
-              surface: GlobalVar.backgroundColor, // Warna background utama picker
-              onSurface: GlobalVar.textPrimary, // Warna teks utama (jam)
+              onPrimary: Colors.white,
+              surface: GlobalVar.backgroundColor,
+              onSurface: GlobalVar.textPrimary,
             ),
-            // Tema untuk tombol
             textButtonTheme: TextButtonThemeData(
               style: TextButton.styleFrom(
-                foregroundColor: GlobalVar.secondaryColor, // Warna teks tombol OK/CANCEL
+                foregroundColor: GlobalVar.secondaryColor,
               ),
             ),
           ),
@@ -234,18 +241,16 @@ class AddScheduleLogic extends ChangeNotifier {
     );
     if (picked != null && picked != selectedTime) {
       selectedTime = picked;
-      notifyListeners(); // Beri tahu UI untuk update
+      notifyListeners();
     }
   }
 
-  // Method untuk stepper
   void incrementWeight() {
     currentWeight += dispensePerWeight;
     notifyListeners();
   }
 
   void decrementWeight() {
-    // Pastikan berat tidak kurang dari kelipatan minimum
     if (currentWeight > dispensePerWeight) {
       currentWeight -= dispensePerWeight;
       notifyListeners();
@@ -268,14 +273,14 @@ class AddScheduleLogic extends ChangeNotifier {
   }
 
   /// ==================== ON SAVE ====================
-  Future<void> onSave() async {
+  Future<void> onSave(BuildContext context) async {
     // Validasi
     if (selectedTime == null) {
-      _showSnack("Waktu jadwal harus dipilih", isError: true);
+      _showSnack(context, "Waktu jadwal harus dipilih", isError: true);
       return;
     }
     if (!validateDescription(descriptionController.text)) {
-      _showSnack("Deskripsi maksimal 12 karakter", isError: true);
+      _showSnack(context, "Deskripsi maksimal 12 karakter", isError: true);
       return;
     }
 
@@ -290,15 +295,15 @@ class AddScheduleLogic extends ChangeNotifier {
     };
 
     // Kirim ke API
-    final success = await _addScheduleData(params);
+    final success = await _addScheduleData(context, params); // Teruskan context
     if (success) {
       // Kembali ke daftar jadwal
-      Provider.of<PondDetailPageLogic>(_context, listen: false).toggleScheduleForm();
+      Provider.of<PondDetailPageLogic>(context, listen: false).toggleScheduleForm();
     }
   }
 
   /* ----------- ADD SCHEDULE DATA (API CALL) ------------ */
-  Future<bool> _addScheduleData(Map<String, dynamic> formattedParams) async {
+  Future<bool> _addScheduleData(BuildContext context, Map<String, dynamic> formattedParams) async {
     _isAddingSchedule = true;
     notifyListeners();
 
@@ -312,36 +317,33 @@ class AddScheduleLogic extends ChangeNotifier {
       Logger.debug("addScheduleData", "Response: $response");
 
       final payload = response['payload'];
-
       final errorCode = response?["error_code"];
       Logger.debug("addScheduleData", "payload: $response");
       Logger.debug("addScheduleData", "errorCode: $errorCode");
 
       String message;
       if (payload?["status"] != "success") {
-        message="Jadwal terlalu dekat dengan jadwal lain";
-        if(errorCode=="409"){
+        message = "Jadwal terlalu dekat dengan jadwal lain";
+        if (errorCode == "409") {
           Logger.debug("addScheduleData", "errorCode 409: $errorCode");
-
-          Provider.of<PondDetailPageLogic>(_context, listen: false)
-            .HandleProcessResponse(errorCode, message);
+          Provider.of<PondDetailPageLogic>(context, listen: false)
+              .HandleProcessResponse(errorCode, message);
           return false;
         }
 
         Logger.debug("addScheduleData", "errorCode 500: $errorCode");
-
-        message="Gagal menambahkan jadwal pakan";
-        Provider.of<PondDetailPageLogic>(_context, listen: false)
+        message = "Gagal menambahkan jadwal pakan";
+        Provider.of<PondDetailPageLogic>(context, listen: false)
             .HandleProcessResponse(errorCode, message);
         return false;
       }
 
-      Provider.of<PondDetailPageLogic>(_context, listen: false)
+      Provider.of<PondDetailPageLogic>(context, listen: false)
           .HandleProcessResponse("000", "Berhasil menambahkan jadwal pakan");
       return true;
     } catch (e) {
       Logger.error("addScheduleData", "Exception: $e");
-      Provider.of<PondDetailPageLogic>(_context, listen: false)
+      Provider.of<PondDetailPageLogic>(context, listen: false)
           .HandleProcessResponse("500", "Terjadi kesalahan pada sistem");
       return false;
     } finally {
@@ -350,8 +352,8 @@ class AddScheduleLogic extends ChangeNotifier {
     }
   }
   
-  void _showSnack(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(_context).showSnackBar(
+  void _showSnack(BuildContext context, String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
         backgroundColor: isError ? Colors.red : Colors.green,

@@ -30,8 +30,7 @@ class FeedUi extends StatelessWidget {
           );
         }
 
-        final currentFeedWeight =
-            logic.feedDetailData['current_feed_weight'] ?? 0;
+        final currentFeedWeight = logic.feedDetailData['current_feed_weight'] ?? 0;
         final feedCapacity = logic.feedDetailData['feed_capacity'] ?? '-';
         final isWarning = currentFeedWeight < 10; // threshold, bisa diatur
 
@@ -159,7 +158,7 @@ class FeedLogic extends ChangeNotifier {
         Provider.of<PondDetailPageLogic>(
           context,
           listen: false,
-        ).HandleProcessResponse(errorCode, "gagal mendapatkan detal pakan");
+        ).HandleProcessResponse(errorCode, "gagal mendapatkan detail pakan");
 
         isLoading = false;
         safeNotifyListeners();

@@ -1,6 +1,7 @@
 import 'package:digifloc_mobile_service/components/feed/cycle.dart';
 import 'package:digifloc_mobile_service/components/feed/feed.dart';
 import 'package:digifloc_mobile_service/components/parts/pondActivityList.dart';
+import 'package:digifloc_mobile_service/components/pond/pondActivityListPage.dart';
 import 'package:digifloc_mobile_service/components/parts/popUpConfirmationBox.dart';
 import 'package:digifloc_mobile_service/components/parts/popUpInfoBox.dart';
 import 'package:digifloc_mobile_service/components/schedule/addScheduleData.dart';
@@ -43,6 +44,28 @@ class PondDetailPage extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () => logic._toPondListPage(),
               ),
+              actions: [
+                PopupMenuButton<String>(
+                  onSelected: (value) {
+                    if (value == 'activity_list') {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const PondActivityListPage(),
+                        ),
+                      );
+                    }
+                  },
+                  itemBuilder: (BuildContext context) =>
+                      <PopupMenuEntry<String>>[
+                    const PopupMenuItem<String>(
+                      value: 'activity_list',
+                      child: Text('Aktivitas Kolam'),
+                    ),
+                  ],
+                  icon: const Icon(Icons.more_vert),
+                ),
+              ],
             ),
             body: Stack(
               children: [
@@ -261,10 +284,10 @@ class PondDetailPageUI extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          // const SizedBox(height: 10),
 
-          /// Pond Activity List
-          PondActivityListUI(),
+          // /// Pond Activity List
+          // PondActivityListUI(),
         ],
       ),
     );
