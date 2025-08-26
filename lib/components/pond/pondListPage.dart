@@ -196,8 +196,8 @@ class PondListPageUIContent extends StatelessWidget {
                 ),
                 child: Icon(
                   logic.sortType == 'asc'
-                      ? Icons.arrow_upward
-                      : Icons.arrow_downward,
+                      ? Icons.arrow_upward_sharp
+                      : Icons.arrow_downward_sharp,
                   color: GlobalVar.primaryColor,
                 ),
               ),
@@ -501,19 +501,19 @@ class PondListPageLogic extends ChangeNotifier {
       "New sortType: $sortType",
     );
     safeNotifyListeners();
-    // _searchPonds();
+     _searchPonds();
   }
 
   void updateOrderBy(String newOrderBy) {
     orderBy = newOrderBy;
     Logger.debug("PondListPageLogic - updateOrderBy", "New orderBy: $orderBy");
-    //  _searchPonds();
+      _searchPonds();
   }
 
   void updateStatus(int? newStatus) {
     status = newStatus; // null, 0, atau 1
     Logger.debug("PondListPageLogic - updateStatus", "Status: $status");
-    // _searchPonds();
+    _searchPonds();
   }
 
   void updateProvinceFilter(int? newProvinceFilter) {
@@ -622,7 +622,8 @@ class PondListPageLogic extends ChangeNotifier {
           "province: $provinceFilter, "
           "city: $cityFilter, "
           "orderBy: $orderBy, "
-          "sortType: $sortType",
+          "sortType: $sortType"
+          "st: $status",
     );
     resetScroll();
     await loadMorePonds();
@@ -777,7 +778,7 @@ class PondListPageLogic extends ChangeNotifier {
       final params = {
         "filter": filter,
         "order_by": orderBy,
-        "status": status,
+        "st": status,
         "sort_type": sortType,
         "page_number": 1,
         "page_size": effectivePageSize > 0 ? effectivePageSize : pageSize,
@@ -818,7 +819,7 @@ class PondListPageLogic extends ChangeNotifier {
       final params = {
         "filter": filter,
         "order_by": orderBy,
-        "status": status,
+        "st": status,
         "sort_type": sortType,
         "page_number": pageNumber,
         "page_size": pageSize,

@@ -1,4 +1,3 @@
-
 import 'package:digifloc_mobile_service/components/pond/pondDetailPage.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
@@ -255,6 +254,10 @@ class _PondActivityListView extends StatelessWidget {
                           pondActivity['description'] ?? "Tidak ada deskripsi";
                       final actor = pondActivity['actor_full_name'] ?? "Sistem";
 
+                      // ✅ Ambil nama aktivitas lokal, fallback ke nama asli jika tidak ada di map
+                      final displayActivity =
+                          logic.activityToLocalConversion[activity] ?? activity;
+
                       // Format timestamp
                       final formattedTime = DateFormat('dd/MM/yyyy HH:mm')
                           .format(
@@ -279,23 +282,20 @@ class _PondActivityListView extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  // === Row Atas: Activity di Kiri, Timestamp di Kanan ===
                                   Row(
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
-                                        formattedTime,
-                                        style: theme.textTheme.titleMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.blue.shade800,
-                                            ),
-                                      ),
+                                      // Gunakan displayActivity dari map konversi
                                       Chip(
                                         label: Text(
-                                          activity,
+                                          displayActivity,
                                           style: theme.textTheme.bodySmall
-                                              ?.copyWith(color: Colors.white),
+                                              ?.copyWith(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                              ),
                                         ),
                                         backgroundColor: activity == "update"
                                             ? Colors.orange
@@ -305,8 +305,20 @@ class _PondActivityListView extends StatelessWidget {
                                             ? Colors.red
                                             : Colors.blueGrey,
                                       ),
+
+                                      // Timestamp kecil di kanan
+                                      Text(
+                                        formattedTime,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: Colors.grey.shade600,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w400,
+                                            ),
+                                      ),
                                     ],
                                   ),
+
                                   const SizedBox(height: 8),
 
                                   // Aktor
@@ -352,6 +364,15 @@ class PondActivityListLogic extends ChangeNotifier {
   int lastFetchedPage = 0;
   bool isFetchingPondActivitys = false;
   List<Map<String, dynamic>> pondActivitys = [];
+
+  final activityToLocalConversion = {
+    "register": "Pendaftaran",
+    "update": "Pembaruan",
+    "connect": "Terhubung",
+    "disconnect": "Terputus",
+    "delete_feed_schedule": "Hapus jadwal",
+    "add_feed_schedule": "Menambahkan jadwal",
+  };
 
   bool isInitialized = false;
   late BuildContext _context;
@@ -415,7 +436,7 @@ class PondActivityListLogic extends ChangeNotifier {
 
     try {
       final params = {
-       "pond_id" : GlobalVar.currPondId,
+        "pond_id": GlobalVar.currPondId,
         "order_by": orderBy,
         "sort_type": sortType,
         "page_number": pageNumber,
@@ -435,7 +456,10 @@ class PondActivityListLogic extends ChangeNotifier {
         Provider.of<PondDetailPageLogic>(
           _context,
           listen: false,
-        ).HandleProcessResponse(errorCode, "Gagal mendapatkan daftar aktivitas perangkat");
+        ).HandleProcessResponse(
+          errorCode,
+          "Gagal mendapatkan daftar aktivitas perangkat",
+        );
         return false;
       }
 
@@ -457,7 +481,10 @@ class PondActivityListLogic extends ChangeNotifier {
       Provider.of<PondDetailPageLogic>(
         _context,
         listen: false,
-      ).HandleProcessResponse("500", "Gagal mendapatkan daftar aktivitas perangkat");
+      ).HandleProcessResponse(
+        "500",
+        "Gagal mendapatkan daftar aktivitas perangkat",
+      );
       return false;
     } finally {
       isFetchingPondActivitys = false;

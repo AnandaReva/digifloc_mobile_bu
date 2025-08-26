@@ -576,27 +576,29 @@ class LoginLogic with ChangeNotifier {
   /* ---------------- LOGIN ---------------- */
   Future<bool> _login(String username, String halfNonce) async {
     try {
+      final params = {"username": username, "half_nonce": halfNonce};
       final response = await RequestHelper.authProcess(
         processName: "login",
-        params: {"username": username, "half_nonce": halfNonce},
+        params: params,
       );
 
-      final status = response["status"] ?? "error";
-      final errorCode = response["error_code"] ?? "999999";
-      final payload = response["payload"];
+      Logger.debug("_login", "params: $params");
+      Logger.debug("_login", "response: $response");
 
-      if (status != "success") {
-        Logger.debug("_login", "ErrorCode: $errorCode");
-        HandleProcessResponse(errorCode, "Username atau password salah");
+      final payload = response["payload"];
+      final errorCode = response["error_code"]?.toString() ?? "999999";
+
+      if (payload?["status"] != "success") {
+        handleProcessResponse(errorCode, "Gagal login");
+        return false;
       }
 
       _salt = payload['salt'];
       _fullNonce = payload['full_nonce'];
       Logger.debug("_login", "Received salt and full_nonce from server");
-
       return true;
     } catch (e) {
-      HandleProcessResponse('500', "Gagal login");
+      handleProcessResponse('500', "Gagal login");
       return false;
     }
   }
@@ -607,23 +609,27 @@ class LoginLogic with ChangeNotifier {
     String challengeResponseParam,
   ) async {
     try {
+      final params = {
+        "full_nonce": fullNonceParam,
+        "challenge_response": challengeResponseParam,
+      };
       final response = await RequestHelper.authProcess(
         processName: "verify_challenge_response",
-        params: {
-          "full_nonce": fullNonceParam,
-          "challenge_response": challengeResponseParam,
-        },
+        params: params,
       );
 
-      final status = response["status"] ?? "error";
-      final errorCode = response["error_code"] ?? "999999";
+      Logger.debug("_verifyChallengeResponse", "params: $params");
+      Logger.debug("_verifyChallengeResponse", "response: $response");
+
       final payload = response["payload"];
+      final errorCode = response["error_code"]?.toString() ?? "999999";
 
-      if (status != "success") {
-        Logger.debug("_verifyChallengeResponse", "ErrorCode: $errorCode");
-        HandleProcessResponse(errorCode, "Username atau password salah");
+      // ✅ Kalau status success, simpan user_data & session
+      if (payload?["status"] != "success") {
+        handleProcessResponse(errorCode, "Gagal login");
+
+        return false;
       }
-
       _userData = payload['user_data'];
       _sessionId = payload['session_id'];
       _sessionSecret = payload['session_secret'];
@@ -638,10 +644,9 @@ class LoginLogic with ChangeNotifier {
         await SharedPreference.clearLocalStorageAll();
         return false;
       }
-
       return true;
     } catch (e) {
-      HandleProcessResponse('500', "Gagal login");
+      handleProcessResponse('500', "Gagal login");
       return false;
     }
   }
@@ -664,7 +669,7 @@ class LoginLogic with ChangeNotifier {
     _onRefreshUI = callback;
   }
 
-  void HandleProcessResponse(String code, String message) {
+  void handleProcessResponse(String code, String message) {
     String title;
     String defaultMsg;
     String status;
@@ -677,7 +682,7 @@ class LoginLogic with ChangeNotifier {
         break;
 
       case "401":
-        title = "Unauthorized";
+        title = "Username atau Pasword Salah";
         defaultMsg = "Gagal terotorisasi";
         status = "error";
         break;

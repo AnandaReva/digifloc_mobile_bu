@@ -4,26 +4,33 @@ import 'package:digifloc_mobile_service/utils/requestHelper.dart';
 import 'package:digifloc_mobile_service/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
+import 'package:digifloc_mobile_service/components/parts/popUpInfoBox.dart';
 
-class VerifyResetPasswordUI extends StatelessWidget {
+class VerifyResetPasswordUI extends StatefulWidget {
+  const VerifyResetPasswordUI({super.key});
+
+  @override
+  State<VerifyResetPasswordUI> createState() => _VerifyResetPasswordUIState();
+}
+
+class _VerifyResetPasswordUIState extends State<VerifyResetPasswordUI> {
   final TextEditingController _newPasswordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
   final VerifyResetPasswordLogic _logic = VerifyResetPasswordLogic();
 
-  VerifyResetPasswordUI({super.key});
-
   @override
-  Widget build(BuildContext context) {
+  void initState() {
+    super.initState();
     Logger.debug("VerifyResetPasswordUI", "📍 Loaded ");
     Logger.debug(
       "VerifyResetPasswordUI Token",
       "🔑 Token: ${GlobalVar.resetToken}",
     );
 
-    final tokenValid = _logic.isTokenValid(_logic._token);
+    // Cek token valid atau expired
+    final tokenValid = _logic.isTokenValid(_logic.token);
     if (!tokenValid) {
-      Logger.error("VerifyResetPasswordUI", "Token is invalid or expired.");
       Future.microtask(() {
         _logic.showDialog(
           context,
@@ -31,84 +38,160 @@ class VerifyResetPasswordUI extends StatelessWidget {
           "Please request a new reset link.",
           popAfter: true,
         );
+        final router = GlobalVar.router;
+        if (router != null) {
+          router.go("/login");
+        } else {
+          Logger.error("LogoutLogic", "Router not initialized.");
+        }
       });
-
-      final router = GlobalVar.router;
-      if (router != null) {
-        router.go("/login");
-      } else {
-        Logger.error("LogoutLogic", "Router not initialized.");
-      }
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text("Set New Password")),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            IconButton(
-              onPressed: () => _logic.backToLoginSCreen(context),
-              icon: const Icon(Icons.arrow_back),
-            ),
-            const SizedBox(height: 20),
-            Text("Token Debug: ${_logic._token}"),
-            const SizedBox(height: 20),
-            TextField(
-              controller: _newPasswordController,
-              decoration: const InputDecoration(labelText: "New Password"),
-              obscureText: true,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _confirmPasswordController,
-              decoration: const InputDecoration(labelText: "Confirm Password"),
-              obscureText: true,
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () async {
-                final newPassword = _newPasswordController.text.trim();
-                final confirmPassword = _confirmPasswordController.text.trim();
+    // Daftarkan callback agar bisa refresh UI kalau popup muncul
+    _logic.setRefreshCallback(() => setState(() {}));
+  }
 
-                await _logic.submitNewPassword(
-                  context,
-                  token: _logic._token,
-                  newPassword: newPassword,
-                  confirmPassword: confirmPassword,
-                );
-              },
-              child: const Text("Reset Password"),
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Scaffold(
+          appBar: AppBar(
+            title: const Text("Set New Password"),
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => _logic.backToLoginScreen(context),
             ),
-          ],
+          ),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Icon(
+                      Icons.lock_reset_rounded,
+                      size: 80,
+                      color: GlobalVar.primaryColor,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: Text(
+                      "Reset Your Password",
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Text(
+                      "Please enter your new password below.",
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // New Password
+                  TextField(
+                    controller: _newPasswordController,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: "New Password",
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Confirm Password
+                  TextField(
+                    controller: _confirmPasswordController,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: "Confirm Password",
+                      prefixIcon: const Icon(Icons.lock_person),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Reset Password Button
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        backgroundColor: GlobalVar.primaryColor,
+                      ),
+                      onPressed: () async {
+                        final newPassword = _newPasswordController.text.trim();
+                        final confirmPassword = _confirmPasswordController.text
+                            .trim();
+
+                        await _logic.submitNewPassword(
+                          context,
+                          token: _logic.token,
+                          newPassword: newPassword,
+                          confirmPassword: confirmPassword,
+                        );
+
+                        setState(() {});
+                      },
+                      child: const Text(
+                        "Reset Password",
+                        style: TextStyle(fontSize: 16, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-      ),
+
+        // Popup Info Box
+        if (GlobalVar.popUpInfoBoxVisible)
+          PopUpInfoBoxUI(
+            onClose: () {
+              setState(() {
+                GlobalVar.popUpInfoBoxVisible = false;
+              });
+            },
+          ),
+      ],
     );
   }
 }
 
+/* ----------------------------------------------------------
+ * LOGIC CLASS
+ * ---------------------------------------------------------- */
 class VerifyResetPasswordLogic {
   final _appKey = Utils.getEnv("APP_KEY") ?? '';
-  final String _token = GlobalVar.resetToken;
+  final String token = GlobalVar.resetToken;
+  VoidCallback? _onRefreshUI;
+
+  void setRefreshCallback(VoidCallback callback) {
+    _onRefreshUI = callback;
+  }
 
   bool isTokenValid(String encryptedToken) {
     try {
       final decryptedToken = Crypto.decryptAES256(encryptedToken, _appKey);
-      Logger.debug(
-        "VerifyResetPasswordLogic",
-        "Decrypted token: $decryptedToken",
-      );
       final parts = decryptedToken?.split('|');
-      Logger.debug("VerifyResetPasswordLogic", "Token parts: $parts");
-      if (parts!.length < 2) return false;
+      if (parts == null || parts.length < 2) return false;
 
       final expireTimestamp = int.tryParse(parts.last) ?? 0;
-      Logger.debug(
-        "VerifyResetPasswordLogic",
-        "Token expire timestamp: $expireTimestamp",
-      );
       final now = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
-      Logger.debug("VerifyResetPasswordLogic", "Current timestamp: $now");
 
       return now <= expireTimestamp;
     } catch (e) {
@@ -148,79 +231,21 @@ class VerifyResetPasswordLogic {
         params: {"token": token, "new_password": newPassword},
       );
 
-      Logger.info(
-        "submitNewPassword",
-        "Password reset success: ${response['payload']}",
-      );
-
       final errorCode = response['error_code'];
-      Logger.debug(
-        "VerifyResetPasswordLogic",
-        "reset_password response error_code: $errorCode",
-      );
-
       final payload = response['payload'];
-      Logger.debug(
-        "VerifyResetPasswordLogic",
-        "reset_password response payload: $payload",
-      );
 
-      Logger.debug(
-        "VerifyResetPasswordLogic",
-        "reset_password response payload: $payload",
-      );
-
-      if (payload['status'] != 'success' && errorCode != 000) {
-        Logger.error(
-          "VerifyResetPasswordLogic",
-          "Error in reset password request, errorCOde: $errorCode ",
-        );
-
-        switch (int.tryParse(errorCode)) {
-          case 400:
-            showDialog(
-              context,
-              "Bad Request",
-             ""
-            );
-            break;
-          case 401:
-            showDialog(
-              context,
-              "Unauthoried",
-            ""
-            );
-            break;
-          case 500:
-            showDialog(
-              context,
-              "Server Error",
-              "Something went wrong on our end. Please try again later.",
-            );
-            break;
-    
-          default:
-            showDialog(
-              context,
-              "Error",
-              "An unexpected error occurred. Please try again later.",
-            );
-        }
+      if (payload['status'] != 'success' && errorCode != "000") {
+        HandleProcessResponse(errorCode.toString(), "");
       } else {
-        // else {
-        Logger.debug("VerifyResetPasswordLogic", "Password successfully reset");
         showDialog(
           context,
           "Success",
           "Your password has been reset successfully.",
         );
-        // Route to login page after dialog is closed
-        Logger.info("LogoutLogic", "Redirecting to login...");
+
         final router = GlobalVar.router;
         if (router != null) {
           router.go("/login");
-        } else {
-          Logger.error("LogoutLogic", "Router not initialized.");
         }
       }
     } catch (e) {
@@ -259,12 +284,67 @@ class VerifyResetPasswordLogic {
     );
   }
 
-  void backToLoginSCreen(BuildContext context) {
+  void HandleProcessResponse(String code, String message) {
+    String title;
+    String defaultMsg;
+    String status;
+
+    switch (code) {
+      case "000":
+        title = "Sukses";
+        defaultMsg = "Proses berhasil";
+        status = "success";
+        break;
+      case "401":
+        title = "Unauthorized";
+        defaultMsg = "Gagal terotorisasi";
+        status = "error";
+        break;
+      case "403":
+        title = "Akses Ditolak";
+        defaultMsg = "Anda tidak memiliki akses";
+        status = "error";
+        break;
+      case "400":
+        title = "Bad Request";
+        defaultMsg = "Input tidak valid";
+        status = "warning";
+        break;
+      case "429":
+        title = "Terlalu Banyak Permintaan";
+        defaultMsg = "Terlalu banyak permintaan. Silakan coba lagi nanti.";
+        status = "error";
+        break;
+      case "500":
+        title = "Kesalahan Server";
+        defaultMsg = "Terjadi kesalahan pada server";
+        status = "error";
+        break;
+      default:
+        title = "Informasi";
+        defaultMsg = "Terjadi kesalahan tidak dikenal";
+        status = "info";
+        break;
+    }
+
+    _showProcessPopup(title, message.isNotEmpty ? message : defaultMsg, status);
+  }
+
+  void _showProcessPopup(String title, String message, String status) {
+    GlobalVar.status = status;
+    GlobalVar.errorTitle = title;
+    GlobalVar.errorMessage = message;
+    GlobalVar.popUpInfoBoxVisible = true;
+
+    if (_onRefreshUI != null) {
+      _onRefreshUI!();
+    }
+  }
+
+  void backToLoginScreen(BuildContext context) {
     final router = GlobalVar.router;
     if (router != null) {
       router.go("/login");
-    } else {
-      Logger.error("VerifyResetPasswordLogic", "Router not initialized.");
     }
   }
 }

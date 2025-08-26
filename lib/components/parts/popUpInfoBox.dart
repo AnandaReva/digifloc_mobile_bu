@@ -1,6 +1,5 @@
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:flutter/material.dart';
-
 import 'package:digifloc_mobile_service/globalVar.dart';
 
 // ===================== UI Wrapper =====================
@@ -54,17 +53,38 @@ class _PupUpInfoBoxUIContentState extends State<PupUpInfoBoxUIContent> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // ===================== STATUS (PALING ATAS) =====================
                   Text(
                     GlobalVar.status?.toUpperCase() ?? "-",
                     style: const TextStyle(
                       fontSize: GlobalVar.fontSizeLarge,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black,
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
+
+                 
+
+                  // ===================== ICON =====================
                   Icon(property.icon, color: property.color, size: 100),
                   const SizedBox(height: 16),
+
+                   // ===================== TITLE  =====================
+                  if (GlobalVar.errorTitle != null &&
+                      GlobalVar.errorTitle!.isNotEmpty)
+                    Text(
+                      GlobalVar.errorTitle!,
+                      style: const TextStyle(
+                        fontSize: GlobalVar.fontSizeLarge,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  const SizedBox(height: 16),
+
+                  // ===================== PESAN ERROR =====================
                   Text(
                     GlobalVar.errorMessage ?? "",
                     style: const TextStyle(
@@ -74,20 +94,19 @@ class _PupUpInfoBoxUIContentState extends State<PupUpInfoBoxUIContent> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 20),
+
+                  // ===================== BUTTON TUTUP =====================
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor:
-                          GlobalVar.primaryColor, 
-                      foregroundColor: Colors.white, 
+                      backgroundColor: GlobalVar.primaryColor,
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          10,
-                        ), 
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 20,
                         vertical: 12,
-                      ), 
+                      ),
                     ),
                     onPressed: () {
                       GlobalVar.popUpInfoBoxVisible = false;
@@ -141,8 +160,6 @@ class PopUpInfoBoxLogic {
         );
     }
   }
-
-  
 }
 
 class _Property {
@@ -157,7 +174,21 @@ class _Property {
   PopUpInfoBoxUI(
       status: "error",
       errorMessage: "Terjadi kesalahan koneksi",
-      errorTitle: "500",
+      errorTitle: "Koneksi Gagal",
+      popUpInfoBoxVisible: true,
+      onClose: () {
+        print("Popup ditutup");
+      },
+  )
+*/
+
+
+/* @hunterkiller
+  call exp :
+  PopUpInfoBoxUI(
+      status: "error",
+      errorMessage: "Terjadi kesalahan koneksi",
+      errorTitle: "KOneksi Gagal",
       popUpInfoBoxVisible: true,
       onClose: () {
         print("Popup ditutup");

@@ -2,7 +2,7 @@ import "package:digifloc_mobile_service/logger/logger.dart";
 import "package:digifloc_mobile_service/utils/requestHelper.dart";
 
 class ResetPasswordLogic {
-  Future<void> submitResetRequest(String email) async {
+  Future<void> submitResetRequest(String email, String trim) async {
     if (email.isEmpty || !email.contains('@')) {
       Logger.error("submitResetRequest", "Invalid email");
       throw Exception("Format email tidak valid");

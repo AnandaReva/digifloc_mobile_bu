@@ -72,16 +72,10 @@ class NotificationListUIContent extends StatelessWidget {
           children: [
             Chip(
               label: Text(
-                'Jumlah data: ${logic.notifications.length} / ${logic.totalData}',
+                'Jumlah Notifikasi: ${logic.notifications.length} / ${logic.totalData}',
                 style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
               ),
-              backgroundColor: theme.primaryColor,
-            ),
-            Text(
-              'Halaman ${logic.currentPage}/${logic.totalPages}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: Colors.grey.shade600,
-              ),
+              backgroundColor: GlobalVar.secondaryColor,
             ),
           ],
         ),
@@ -135,7 +129,9 @@ class NotificationListUIContent extends StatelessWidget {
                       final notif = logic.notifications[index];
                       final createdTs = notif['created_timestamp'] ?? 0;
                       final title = notif['title'] ?? "-";
-                      final message = notif['messagee'] ?? "Tidak ada pesan";
+                      final message = notif['message'] ?? "Tidak ada pesan";
+
+                      final st = notif['st'] ?? "status unkonwn";
 
                       final formattedTime = DateFormat('dd/MM/yyyy HH:mm')
                           .format(
@@ -155,14 +151,30 @@ class NotificationListUIContent extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  formattedTime,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: Colors.grey.shade600,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      formattedTime,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: Colors.grey.shade600,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                    ),
+
+                                    // ICON
+                                    if (st == 0 || st == 1)
+                                      Icon(
+                                        Icons.bookmark_add_rounded,
+                                        color: GlobalVar.primaryColor,
+                                        size: 20,
+                                      ),
+                                  ],
                                 ),
                                 const SizedBox(height: 8),
+
                                 Text(
                                   title,
                                   style: theme.textTheme.titleMedium?.copyWith(
@@ -313,16 +325,18 @@ class NotificationListLogic extends ChangeNotifier {
       // Cari notifikasi baru yang belum ada → tambahkan di atas list
       for (var notif in latestNotifications) {
         final notifMap = Map<String, dynamic>.from(notif);
-        final exists = notifications.any((d) => d['id'] == notifMap['id']);
-        if (!exists) {
+        final index = notifications.indexWhere(
+          (d) => d['id'] == notifMap['id'],
+        );
+
+        if (index == -1) {
+          // Jika notifikasi baru → tambahkan di awal list
           notifications.insert(0, notifMap);
         } else {
-          // Jika notifikasi sudah ada tapi ada update (contoh: status berubah)
-          final index =
-              notifications.indexWhere((d) => d['id'] == notifMap['id']);
-          if (index != -1) {
-            notifications[index] = notifMap;
-          }
+          // Jika notifikasi sudah ada → update field lain, tapi JANGAN ubah 'st'
+          final existingNotif = notifications[index];
+          notifMap['st'] = existingNotif['st'];
+          notifications[index] = notifMap;
         }
       }
 
@@ -390,7 +404,6 @@ class NotificationListLogic extends ChangeNotifier {
     super.dispose();
   }
 }
-
 
 /* 
 
