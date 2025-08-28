@@ -495,7 +495,6 @@ class ScheduleListLogic extends ChangeNotifier {
     try {
       final params = {
         "schedule_id": scheduleId,
-        "pond_id": GlobalVar.currPondId,
       };
 
       final response = await RequestHelper.mainProcess(

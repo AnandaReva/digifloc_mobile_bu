@@ -77,6 +77,10 @@ class NotificationListUIContent extends StatelessWidget {
               ),
               backgroundColor: GlobalVar.secondaryColor,
             ),
+            ElevatedButton(
+              onPressed: () => {},
+              child: Icon(Icons.clear_all_sharp),
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -130,8 +134,8 @@ class NotificationListUIContent extends StatelessWidget {
                       final createdTs = notif['created_timestamp'] ?? 0;
                       final title = notif['title'] ?? "-";
                       final message = notif['message'] ?? "Tidak ada pesan";
-
-                      final st = notif['st'] ?? "status unkonwn";
+                      final st = notif['st'] ?? "status unknown";
+                      final notificationId = notif['id']; // Pastikan ID ada
 
                       final formattedTime = DateFormat('dd/MM/yyyy HH:mm')
                           .format(
@@ -140,56 +144,170 @@ class NotificationListUIContent extends StatelessWidget {
                             ),
                           );
 
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: Material(
-                          borderRadius: BorderRadius.circular(14),
-                          elevation: 2,
-                          color: Colors.white,
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      formattedTime,
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: Colors.grey.shade600,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                    ),
+                      // return Dismissible(
+                      //   key: Key(notificationId.toString()),
+                      //   direction: DismissDirection.startToEnd,
+                      //   confirmDismiss: (direction) async {
+                      //     final confirm = await showDialog<bool>(
+                      //       context: context,
+                      //       builder: (ctx) => AlertDialog(
+                      //         title: const Text("Hapus Notifikasi"),
+                      //         content: const Text(
+                      //           "Apakah kamu yakin ingin menghapus notifikasi ini?",
+                      //         ),
+                      //         actions: [
+                      //           TextButton(
+                      //             onPressed: () => Navigator.pop(ctx, false),
+                      //             child: const Text("Batal"),
+                      //           ),
+                      //           ElevatedButton(
+                      //             onPressed: () => Navigator.pop(ctx, true),
+                      //             style: ElevatedButton.styleFrom(
+                      //               backgroundColor: Colors.red,
+                      //             ),
+                      //             child: const Text("Hapus"),
+                      //           ),
+                      //         ],
+                      //       ),
+                      //     );
+                      //     return confirm ?? false; // Kalau batal, jangan hapus
+                      //   },
+                      //   onDismissed: (direction) async {
 
-                                    // ICON
-                                    if (st == 0 || st == 1)
-                                      Icon(
-                                        Icons.bookmark_add_rounded,
-                                        color: GlobalVar.primaryColor,
-                                        size: 20,
+                      //     // Hapus notifikasi dari list supaya widget hilang
+                      //     logic.notifications.removeWhere(
+                      //       (item) => item["id"] == notificationId,
+                      //     );
+                      //     logic.safeNotifyListeners();
+
+                      //     // Panggil API delete
+                      //     await logic._deleteUserNotification(
+                      //       notificationId,
+                      //     );
+
+                      //   },
+                      //   background: Container(
+                      //     color: Colors.red,
+                      //     alignment: Alignment.centerLeft,
+                      //     padding: const EdgeInsets.only(left: 24),
+                      //     child: const Icon(Icons.delete, color: Colors.white),
+                      //   ),
+                      //   child: Container(
+                      //     margin: const EdgeInsets.only(bottom: 12),
+                      //     child: Material(
+                      //       borderRadius: BorderRadius.circular(14),
+                      //       elevation: 2,
+                      //       color: Colors.white,
+                      //       child: Padding(
+                      //         padding: const EdgeInsets.all(16),
+                      //         child: Column(
+                      //           crossAxisAlignment: CrossAxisAlignment.start,
+                      //           children: [
+                      //             Row(
+                      //               mainAxisAlignment:
+                      //                   MainAxisAlignment.spaceBetween,
+                      //               children: [
+                      //                 Text(
+                      //                   formattedTime,
+                      //                   style: theme.textTheme.bodySmall
+                      //                       ?.copyWith(
+                      //                         color: Colors.grey.shade600,
+                      //                         fontWeight: FontWeight.w500,
+                      //                       ),
+                      //                 ),
+                      //                 if (st == 0 || st == 1)
+                      //                   Icon(
+                      //                     Icons.bookmark_add_rounded,
+                      //                     color: GlobalVar.primaryColor,
+                      //                     size: 20,
+                      //                   ),
+                      //               ],
+                      //             ),
+                      //             const SizedBox(height: 8),
+                      //             Text(
+                      //               title,
+                      //               style: theme.textTheme.titleMedium
+                      //                   ?.copyWith(
+                      //                     fontWeight: FontWeight.bold,
+                      //                     color: Colors.black87,
+                      //                   ),
+                      //             ),
+                      //             const SizedBox(height: 6),
+                      //             Text(
+                      //               message,
+                      //               style: theme.textTheme.bodyMedium?.copyWith(
+                      //                 color: Colors.grey.shade800,
+                      //               ),
+                      //             ),
+                      //           ],
+                      //         ),
+                      //       ),
+                      //     ),
+                      //   ),
+                      // );
+
+                      return Dismissible(
+                        key: Key(notificationId.toString()),
+                        direction:
+                            DismissDirection.startToEnd, // Swipe ke kanan
+                        onDismissed: (direction) async {
+                          await logic._deleteUserNotification(notificationId);
+                        },
+                        background: Container(
+                          color: Colors.red,
+                          alignment: Alignment.centerLeft,
+                          padding: const EdgeInsets.only(left: 24),
+                          child: const Icon(Icons.delete, color: Colors.white),
+                        ),
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          child: Material(
+                            borderRadius: BorderRadius.circular(14),
+                            elevation: 2,
+                            color: Colors.white,
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        formattedTime,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: Colors.grey.shade600,
+                                              fontWeight: FontWeight.w500,
+                                            ),
                                       ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-
-                                Text(
-                                  title,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black87,
+                                      if (st == 0 || st == 1)
+                                        Icon(
+                                          Icons.bookmark_add_rounded,
+                                          color: GlobalVar.primaryColor,
+                                          size: 20,
+                                        ),
+                                    ],
                                   ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  message,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: Colors.grey.shade800,
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    title,
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black87,
+                                        ),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    message,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: Colors.grey.shade800,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -212,6 +330,8 @@ class NotificationListLogic extends ChangeNotifier {
   bool isFetchingNotificationList = false;
   List<Map<String, dynamic>> notifications = [];
 
+  bool _isDeletingNotification = false;
+
   bool isInitialized = false;
   Timer? _notificationTimer;
 
@@ -227,6 +347,23 @@ class NotificationListLogic extends ChangeNotifier {
     await _searchNotificationList();
     _startPoolingNewNotifications();
   }
+
+  void _toPondListPage() {
+    final router = GlobalVar.router;
+    if (router != null) {
+      router.go("/pond-list-page");
+    } else {
+      Logger.debug("_toPondListPage", "Router not initialized");
+    }
+  }
+
+  @override
+  void dispose() {
+    _notificationTimer?.cancel();
+    super.dispose();
+  }
+
+  /*===========================================  */
 
   void resetScroll() {
     notifications.clear();
@@ -268,7 +405,7 @@ class NotificationListLogic extends ChangeNotifier {
       final errorCode = payload['error_code'];
 
       if (payload?["status"] != "success") {
-        _handleProcessError(errorCode);
+        _handleProcessError(errorCode, "Gagal mengambil data notifikasi");
         return false;
       }
 
@@ -286,7 +423,7 @@ class NotificationListLogic extends ChangeNotifier {
       return true;
     } catch (e) {
       Logger.debug("_getNotificationList", "Exception: $e");
-      _handleProcessError("500");
+      _handleProcessError("500", "Gagal mengambil data notifikasi");
       return false;
     } finally {
       isFetchingNotificationList = false;
@@ -346,6 +483,70 @@ class NotificationListLogic extends ChangeNotifier {
     }
   }
 
+  Future<bool> _deleteUserNotification(int notificationIdParam) async {
+    if (_isDeletingNotification) return false;
+
+    _isDeletingNotification = true;
+    safeNotifyListeners();
+
+    // Simpan notifikasi yang mau dihapus untuk fallback kalau API gagal
+    final removedNotif = notifications.firstWhere(
+      (item) => item["id"] == notificationIdParam,
+      orElse: () => {},
+    );
+
+    // Hapus sementara dari list agar UI langsung update
+    notifications.removeWhere((item) => item["id"] == notificationIdParam);
+    safeNotifyListeners();
+
+    try {
+      final params = {"notification_id": notificationIdParam};
+
+      final response = await RequestHelper.mainProcess(
+        processName: "delete_user_notification_data",
+        params: params,
+      );
+
+      Logger.debug("_deleteUserNotification", "Sending params: $params");
+      Logger.debug("_deleteUserNotification", "Response: $response");
+
+      final errorCode = response["error_code"]?.toString() ?? "500";
+      final payload = response["payload"];
+
+      // Jika API gagal
+      if (payload == null || payload["status"] != "success") {
+        // Kembalikan item ke list
+        if (removedNotif.isNotEmpty) {
+          notifications.insert(0, removedNotif);
+          safeNotifyListeners();
+        }
+        _handleProcessError(errorCode, "Gagal menghapus notifikasi");
+        return false;
+      }
+
+      Logger.debug(
+        "_deleteUserNotification",
+        "Notifikasi dengan ID $notificationIdParam berhasil dihapus",
+      );
+
+      return true;
+    } catch (e, stackTrace) {
+      Logger.error("_deleteUserNotification", "Exception: $e\n$stackTrace");
+
+      // Kalau ada error, kembalikan notifikasi ke list
+      if (removedNotif.isNotEmpty) {
+        notifications.insert(0, removedNotif);
+        safeNotifyListeners();
+      }
+
+      _handleProcessError("500", "Gagal menghapus notifikasi");
+      return false;
+    } finally {
+      _isDeletingNotification = false;
+      safeNotifyListeners();
+    }
+  }
+
   /* ---------------  POP UP INFO BOX --------------------- */
 
   VoidCallback? _onRefreshUI;
@@ -354,54 +555,72 @@ class NotificationListLogic extends ChangeNotifier {
     _onRefreshUI = callback;
   }
 
-  void _handleProcessError(String code) {
+  void _handleProcessError(String code, String message) {
+    String title;
+    String defaultMsg;
+    String status;
+
     switch (code) {
+      case "000":
+        title = "Sukses";
+        defaultMsg = "Proses berhasil";
+        status = "success";
+        break;
+
       case "401":
-        _showErrorPopup("Gagal", "Gagal terotorisasi");
+        title = "Tidak Terotorisasi";
+        defaultMsg = "Gagal terotorisasi";
+        status = "error";
         break;
+
       case "403":
-        _showErrorPopup("Gagal", "Akses ditolak");
+        title = "Akses Ditolak";
+        defaultMsg = "Anda tidak memiliki akses";
+        status = "error";
         break;
+
       case "400":
-        _showErrorPopup("Gagal", "Input tidak valid");
+        title = "Input Tidak Valid";
+        defaultMsg = "Input tidak valid";
+        status = "warning";
         break;
+
       case "500":
-        _showErrorPopup("Gagal", "Terjadi kesalahan server");
+        title = "Kesalahan Server";
+        defaultMsg = "Terjadi kesalahan pada server";
+        status = "error";
         break;
+
       default:
-        _showErrorPopup("Gagal", "Terjadi kesalahan tidak dikenal");
+        title = "Informasi";
+        defaultMsg = "Terjadi kesalahan tidak dikenal";
+        status = "info";
         break;
     }
+
+    // Panggil popup
+    _showProcessPopup(title, message.isNotEmpty ? message : defaultMsg, status);
   }
 
-  void _showErrorPopup(String title, String message) {
-    Logger.debug("_showErrorPopup", "title: $title - message: $message");
+  /// Fungsi untuk memunculkan popup sesuai status
+  void _showProcessPopup(String title, String message, String status) {
+    Logger.debug(
+      "_showProcessPopup",
+      "title: $title | message: $message | status: $status",
+    );
 
-    GlobalVar.status = "error";
+    // Update GlobalVar untuk PopUpInfoBox
+    GlobalVar.status = status; // success / error / warning / info
     GlobalVar.errorTitle = title;
     GlobalVar.errorMessage = message;
     GlobalVar.popUpInfoBoxVisible = true;
 
+    // Rebuild UI agar popup tampil
     if (_onRefreshUI != null) {
       _onRefreshUI!();
     } else {
-      safeNotifyListeners();
+      // safeNotifyListeners();
     }
-  }
-
-  void _toPondListPage() {
-    final router = GlobalVar.router;
-    if (router != null) {
-      router.go("/pond-list-page");
-    } else {
-      Logger.debug("_toPondListPage", "Router not initialized");
-    }
-  }
-
-  @override
-  void dispose() {
-    _notificationTimer?.cancel();
-    super.dispose();
   }
 }
 
