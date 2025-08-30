@@ -321,9 +321,9 @@ class VerifyResetPasswordLogic {
         status = "error";
         break;
       default:
-        title = "Informasi";
+        title = "Keslahan Tidak Dikenal";
         defaultMsg = "Terjadi kesalahan tidak dikenal";
-        status = "info";
+        status = "error";
         break;
     }
 

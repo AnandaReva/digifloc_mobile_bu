@@ -706,9 +706,9 @@ class LoginLogic with ChangeNotifier {
         break;
 
       default:
-        title = "Informasi";
+        title = "Kesalahan Tidak Dikenal";
         defaultMsg = "Terjadi kesalahan tidak dikenal";
-        status = "info";
+        status = "error";
         break;
     }
 

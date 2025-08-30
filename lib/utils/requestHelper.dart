@@ -125,7 +125,7 @@ class RequestHelper {
         Uri.parse(fullUrl),
         headers: {
           "Content-Type": "application/json",
-          "session_id": sessionId,
+          "session-id": sessionId,
           "signature": signature,
           "process": processName,
         },
