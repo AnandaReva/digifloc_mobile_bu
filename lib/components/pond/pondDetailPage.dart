@@ -230,7 +230,7 @@ class PondDetailPageUI extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                  'Feed Settings',
+                  'Pengaturan Pakan',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 16),
@@ -238,7 +238,7 @@ class PondDetailPageUI extends StatelessWidget {
                   onPressed: () {
                     Logger.info(
                       "FeedSettings",
-                      "Calibrate Feed Weight clicked",
+                      "Kalibrasi Berat Pakan clicked",
                     );
                   },
                   style: ElevatedButton.styleFrom(
@@ -246,40 +246,40 @@ class PondDetailPageUI extends StatelessWidget {
                     foregroundColor: Colors.white,
                     minimumSize: const Size(double.infinity, 48),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(15),
                     ),
                   ),
-                  child: const Text('Calibrate Feed Weight'),
+                  child: const Text('Kalibrasi Berat Pakan'),
                 ),
                 const SizedBox(height: 8),
                 ElevatedButton(
                   onPressed: () {
-                    Logger.info("FeedSettings", "Change Feed Weight clicked");
+                    Logger.info("FeedSettings", "Tambah Berat Pakan clicked");
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: GlobalVar.primaryColor,
                     foregroundColor: Colors.white,
                     minimumSize: const Size(double.infinity, 48),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(15),
                     ),
                   ),
-                  child: const Text('Change Feed Weight'),
+                  child: const Text('Tambah Berat Pakan'),
                 ),
                 const SizedBox(height: 8),
                 ElevatedButton(
                   onPressed: () {
-                    Logger.info("FeedSettings", "Add New Feed Weight clicked");
+                    Logger.info("FeedSettings", "Reset Berat Pakan clicked");
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: GlobalVar.primaryColor,
                     foregroundColor: Colors.white,
                     minimumSize: const Size(double.infinity, 48),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(15),
                     ),
                   ),
-                  child: const Text('Add New Feed Weight'),
+                  child: const Text('Reset Berat Pakan'),
                 ),
               ],
             ),

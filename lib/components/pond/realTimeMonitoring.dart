@@ -78,7 +78,7 @@ class _RealTimeMonitoringUIState extends State<RealTimeMonitoringUI> {
                             foregroundColor: GlobalVar.backgroundColor,
                             minimumSize: const Size(double.infinity, 48),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(15),
                             ),
                           ),
                         ),

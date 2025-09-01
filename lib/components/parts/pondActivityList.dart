@@ -18,14 +18,7 @@ class PondActivityListUI extends StatelessWidget {
         return logic;
       },
       child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: const Padding(
-          padding: EdgeInsets.all(16),
-          child: PondActivityListUIContent(),
-        ),
+        child: const PondActivityListUIContent(),
       ),
     );
   }
@@ -73,109 +66,109 @@ class _PondActivityListView extends StatelessWidget {
     return Column(
       children: [
         // ===================== Search & Filter =====================
-        Row(
-          mainAxisSize: MainAxisSize.max,
-          children: [
-            SizedBox(
-              width: 120, // dropdown orderBy lebih kecil
-              child: DropdownButtonFormField<String>(
-                value: logic.orderBy,
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: Colors.white,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(
-                      color: Colors.green,
-                      width: 1.5,
-                    ),
-                  ),
-                ),
-                style: const TextStyle(fontSize: 11, color: Colors.black),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'timestamp',
-                    child: Text(
-                      'Waktu terakhir',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                  ),
-                ],
-                onChanged: (val) => logic.updateOrderBy(val ?? 'timestamp'),
-              ),
-            ),
-            const SizedBox(width: 5),
-            SizedBox(
-              width: 120, // dropdown activityType lebih ramping
-              child: DropdownButtonFormField<String>(
-                value: logic.activityType,
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: Colors.white,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(
-                      color: Colors.green,
-                      width: 1.5,
-                    ),
-                  ),
-                ),
-                style: const TextStyle(fontSize: 11, color: Colors.black),
-                items: const [
-                  DropdownMenuItem(
-                    value: '',
-                    child: Text('Semua', style: TextStyle(fontSize: 12)),
-                  ),
-                  DropdownMenuItem(
-                    value: 'register',
-                    child: Text('Didaftarkan', style: TextStyle(fontSize: 12)),
-                  ),
-                  DropdownMenuItem(
-                    value: 'update',
-                    child: Text('Diperbarui', style: TextStyle(fontSize: 12)),
-                  ),
-                  DropdownMenuItem(
-                    value: 'connect',
-                    child: Text('Terhubung', style: TextStyle(fontSize: 12)),
-                  ),
-                  DropdownMenuItem(
-                    value: 'disconnect',
-                    child: Text('Terputus', style: TextStyle(fontSize: 12)),
-                  ),
-                ],
-                onChanged: (val) => logic.updateActivityType(val ?? ''),
-              ),
-            ),
-            const SizedBox(width: 5),
-            SizedBox(
-              width: 40,
-              child: IconButton(
-                onPressed: () => logic.updateSortType(
-                  logic.sortType == 'asc' ? 'desc' : 'asc',
-                ),
-                icon: Icon(
-                  logic.sortType == 'asc'
-                      ? Icons.arrow_upward
-                      : Icons.arrow_downward,
-                  color: Colors.blueAccent,
-                  size: 20,
-                ),
-                tooltip: 'Urutan: ${logic.sortType.toUpperCase()}',
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
+        // Row(
+        //   mainAxisSize: MainAxisSize.max,
+        //   children: [
+        //     SizedBox(
+        //       width: 120, // dropdown orderBy lebih kecil
+        //       child: DropdownButtonFormField<String>(
+        //         value: logic.orderBy,
+        //         decoration: InputDecoration(
+        //           filled: true,
+        //           fillColor: Colors.white,
+        //           isDense: true,
+        //           contentPadding: const EdgeInsets.symmetric(
+        //             horizontal: 8,
+        //             vertical: 6,
+        //           ),
+        //           border: OutlineInputBorder(
+        //             borderRadius: BorderRadius.circular(10),
+        //             borderSide: const BorderSide(
+        //               color: Colors.green,
+        //               width: 1.5,
+        //             ),
+        //           ),
+        //         ),
+        //         style: const TextStyle(fontSize: 11, color: Colors.black),
+        //         items: const [
+        //           DropdownMenuItem(
+        //             value: 'timestamp',
+        //             child: Text(
+        //               'Waktu terakhir',
+        //               style: TextStyle(fontSize: 12),
+        //             ),
+        //           ),
+        //         ],
+        //         onChanged: (val) => logic.updateOrderBy(val ?? 'timestamp'),
+        //       ),
+        //     ),
+        //     const SizedBox(width: 5),
+        //     SizedBox(
+        //       width: 120, // dropdown activityType lebih ramping
+        //       child: DropdownButtonFormField<String>(
+        //         value: logic.activityType,
+        //         decoration: InputDecoration(
+        //           filled: true,
+        //           fillColor: Colors.white,
+        //           isDense: true,
+        //           contentPadding: const EdgeInsets.symmetric(
+        //             horizontal: 8,
+        //             vertical: 6,
+        //           ),
+        //           border: OutlineInputBorder(
+        //             borderRadius: BorderRadius.circular(10),
+        //             borderSide: const BorderSide(
+        //               color: Colors.green,
+        //               width: 1.5,
+        //             ),
+        //           ),
+        //         ),
+        //         style: const TextStyle(fontSize: 11, color: Colors.black),
+        //         items: const [
+        //           DropdownMenuItem(
+        //             value: '',
+        //             child: Text('Semua', style: TextStyle(fontSize: 12)),
+        //           ),
+        //           DropdownMenuItem(
+        //             value: 'register',
+        //             child: Text('Didaftarkan', style: TextStyle(fontSize: 12)),
+        //           ),
+        //           DropdownMenuItem(
+        //             value: 'update',
+        //             child: Text('Diperbarui', style: TextStyle(fontSize: 12)),
+        //           ),
+        //           DropdownMenuItem(
+        //             value: 'connect',
+        //             child: Text('Terhubung', style: TextStyle(fontSize: 12)),
+        //           ),
+        //           DropdownMenuItem(
+        //             value: 'disconnect',
+        //             child: Text('Terputus', style: TextStyle(fontSize: 12)),
+        //           ),
+        //         ],
+        //         onChanged: (val) => logic.updateActivityType(val ?? ''),
+        //       ),
+        //     ),
+        //     const SizedBox(width: 5),
+        //     SizedBox(
+        //       width: 40,
+        //       child: IconButton(
+        //         onPressed: () => logic.updateSortType(
+        //           logic.sortType == 'asc' ? 'desc' : 'asc',
+        //         ),
+        //         icon: Icon(
+        //           logic.sortType == 'asc'
+        //               ? Icons.arrow_upward
+        //               : Icons.arrow_downward,
+        //           color: Colors.blueAccent,
+        //           size: 20,
+        //         ),
+        //         tooltip: 'Urutan: ${logic.sortType.toUpperCase()}',
+        //       ),
+        //     ),
+        //   ],
+        // ),
+        // const SizedBox(height: 16),
 
         // ===================== Data Summary =====================
         // (Salin kode Row Data Summary Anda di sini)
@@ -187,14 +180,14 @@ class _PondActivityListView extends StatelessWidget {
                 'Jumlah data: ${logic.pondActivitys.length} / ${logic.totalData}',
                 style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
               ),
-              backgroundColor: theme.primaryColor,
+              backgroundColor: GlobalVar.secondaryColor,
             ),
-            Text(
-              'Halaman ${logic.currentPage}/${logic.totalPages}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: Colors.grey.shade600,
-              ),
-            ),
+            // Text(
+            //   'Halaman ${logic.currentPage}/${logic.totalPages}',
+            //   style: theme.textTheme.bodySmall?.copyWith(
+            //     color: Colors.grey.shade600,
+            //   ),
+            // ),
           ],
         ),
         const SizedBox(height: 12),
@@ -202,7 +195,7 @@ class _PondActivityListView extends StatelessWidget {
         // ===================== PondActivity List =====================
         ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.5,
+            maxHeight: MediaQuery.of(context).size.height,
           ),
           child: NotificationListener<ScrollNotification>(
             onNotification: (scrollInfo) {

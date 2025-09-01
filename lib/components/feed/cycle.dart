@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 
 class CycleUI extends StatefulWidget {
@@ -31,14 +32,15 @@ class _CycleUIState extends State<CycleUI> {
       builder: (context, _) {
         if (logic.isLoading) {
           return const Center(
-            child: CircularProgressIndicator(color: Colors.blue),
+            child: CircularProgressIndicator(color: GlobalVar.primaryColor),
           );
         }
 
         return Card(
+          color: GlobalVar.backgroundColor,
           elevation: 2,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(15),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
@@ -46,28 +48,28 @@ class _CycleUIState extends State<CycleUI> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Cultivation Cycle',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  'Siklus Budidaya',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 16),
 
                 if (!logic.isCycleStarted) ...[
                   Text(
-                    'Cycle not started yet',
+                    'Siklus budidaya belum dimulai',
                     style: TextStyle(color: Colors.grey[600]),
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: logic.startCycle,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
-                      foregroundColor: Colors.white,
+                      backgroundColor: GlobalVar.primaryColor,
+                      foregroundColor: GlobalVar.backgroundColor,
                       minimumSize: const Size(double.infinity, 48),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(15),
                       ),
                     ),
-                    child: const Text('Start Cycle'),
+                    child: const Text('Mulai Siklus'),
                   ),
                 ] else ...[
                   Row(
@@ -78,7 +80,7 @@ class _CycleUIState extends State<CycleUI> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Day ${logic.currentDay}',
+                            'Hari ${logic.currentDay}',
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -91,14 +93,18 @@ class _CycleUIState extends State<CycleUI> {
                         ],
                       ),
 
-                      const Icon(Icons.arrow_forward, color: Colors.blue),
+                      const Icon(
+                        Icons.arrow_forward_rounded, 
+                        color: GlobalVar.primaryColor,
+                        size: 36,
+                      ),
 
                       /// Info tanggal selesai
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            'Day ${logic.totalDay}',
+                            'Hari ${logic.totalDay}',
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -117,14 +123,14 @@ class _CycleUIState extends State<CycleUI> {
                   ElevatedButton(
                     onPressed: logic.stopCycle,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
-                      foregroundColor: Colors.white,
+                      backgroundColor: GlobalVar.primaryColor,
+                      foregroundColor: GlobalVar.backgroundColor,
                       minimumSize: const Size(double.infinity, 48),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(15),
                       ),
                     ),
-                    child: const Text('Stop Cycle'),
+                    child: const Text('Hentikan Siklus'),
                   ),
                 ],
               ],
