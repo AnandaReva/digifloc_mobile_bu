@@ -6,14 +6,10 @@ class AppInfo {
   final String _appName;
   final String _appVersion;
 
-  // Tambahkan variabel interval baru (private)
-  final int _notificationCountInterval = 10;
-  final int _notificationListInterval = 10;
-  final int _pondListInterval = 10;
 
   AppInfo._internal()
     : _appName = "DigiFloc",
-      _appVersion = "0.6.9"; // release,feature,commit
+      _appVersion = "0.6.10"; // release,feature,commit
 
   /*      feature list :
         1 Auth
@@ -48,21 +44,6 @@ class AppInfo {
   // Getter untuk App Info
   static String get getAppName => _instance._appName;
   static String get getAppVersion => _instance._appVersion;
-
-  // ===========================
-  // Getter untuk interval baru
-  // ===========================
-  static int get getNotificationCountInterval =>
-      _instance._notificationCountInterval;
-
-  static int get getNotificationListInterval =>
-      _instance._notificationListInterval;
-
-  static int get getPondListInterval => _instance._pondListInterval;
-
-  // ===========================
-  // Setter untuk interval baru
-  // ===========================
 }
 
 /* @hunterrkiller

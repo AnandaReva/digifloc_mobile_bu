@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class FeedUi extends StatelessWidget {
+  const FeedUi({super.key});
+
   @override
   Widget build(BuildContext context) {
     return Consumer<FeedLogic>(
@@ -14,30 +16,26 @@ class FeedUi extends StatelessWidget {
         if (!logic.isInitialized) {
           Future.microtask(() => logic.init(context));
         }
+
+        /// === CARD CONTENT ===
+        Widget cardContent;
+
         // Saat masih loading
         if (logic.isLoading) {
-          return _buildCard(
-            title: 'DigiFeed',
-            child: const Center(child: CircularProgressIndicator()),
-          );
+          cardContent = const Center(child: CircularProgressIndicator());
         }
-
         // Kalau data kosong
-        if (logic.feedDetailData.isEmpty) {
-          return _buildCard(
-            title: 'DigiFeed',
-            child: const Center(child: Text('Data feed belum tersedia')),
-          );
+        else if (logic.feedDetailData.isEmpty) {
+          cardContent = const Center(child: Text('Data feed belum tersedia'));
         }
+        // Kalau data tersedia
+        else {
+          final currentFeedWeight =
+              logic.feedDetailData['current_feed_weight'] ?? 0;
+          final feedCapacity = logic.feedDetailData['feed_capacity'] ?? '-';
+          final isWarning = currentFeedWeight < 10; // threshold, bisa diatur
 
-        final currentFeedWeight = logic.feedDetailData['current_feed_weight'] ?? 0;
-        final feedCapacity = logic.feedDetailData['feed_capacity'] ?? '-';
-        final isWarning = currentFeedWeight < 10; // threshold, bisa diatur
-
-        return _buildCard(
-          title: 'DigiFeed',
-          color: GlobalVar.backgroundColor,
-          child: Column(
+          cardContent = Column(
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -47,12 +45,9 @@ class FeedUi extends StatelessWidget {
                     color: isWarning ? Colors.red : Colors.blue,
                     size: 50,
                   ),
-                  Text(
+                  const Text(
                     'Estimasi Sisa Pakan',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
                   ),
                   Text(
                     '$currentFeedWeight kg',
@@ -79,40 +74,36 @@ class FeedUi extends StatelessWidget {
                 child: const Text('Berikan Pakan Sekarang'),
               ),
             ],
+          );
+        }
+
+        /// === CARD WRAPPER ===
+        return Card(
+          color: GlobalVar.backgroundColor,
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(15.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'DigiFeed',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                cardContent,
+              ],
+            ),
           ),
         );
       },
-    );
-  }
-
-  Widget _buildCard({
-    required String title,
-    String? subtitle,
-    Color? color,
-    required Widget child,
-  }) {
-    return Card(
-      color: color,
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      child: Padding(
-        padding: const EdgeInsets.all(15.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: Colors.black),
-            ),
-            if (subtitle != null) ...[
-              const SizedBox(height: 4),
-              Text(subtitle, style: TextStyle(color: Colors.grey[600])),
-            ],
-            const SizedBox(height: 12),
-            child,
-          ],
-        ),
-      ),
     );
   }
 }
@@ -126,7 +117,7 @@ class FeedLogic extends ChangeNotifier {
     if (isInitialized) return;
     isInitialized = true;
 
-        Logger.debug("FeedLogic", "Initializing...");
+    Logger.debug("FeedLogic", "Initializing...");
     await _getFeedDetail(context);
   }
 
@@ -155,10 +146,12 @@ class FeedLogic extends ChangeNotifier {
 
       // Kalau error → panggil handleProcessError parent
       if (payload == null || payload["status"] != "success") {
-        Provider.of<PondDetailPageLogic>(
-          context,
-          listen: false,
-        ).HandleProcessResponse(errorCode, "gagal mendapatkan detail pakan");
+        if (context.mounted) {
+          Provider.of<PondDetailPageLogic>(
+            context,
+            listen: false,
+          ).HandleProcessResponse(errorCode, "gagal mendapatkan detail pakan");
+        }
 
         isLoading = false;
         safeNotifyListeners();
@@ -175,10 +168,12 @@ class FeedLogic extends ChangeNotifier {
       Logger.debug("FeedLogic._getFeedDetail", "Exception: $e\n$stackTrace");
       isLoading = false;
 
-
-      Provider.of<PondDetailPageLogic>(context, listen: false)
-    .HandleProcessResponse("500", "Gagal mendapatkan detail pakan");
-
+      if (context.mounted) {
+        Provider.of<PondDetailPageLogic>(
+          context,
+          listen: false,
+        ).HandleProcessResponse("500", "Gagal mendapatkan detail pakan");
+      }
 
       safeNotifyListeners();
     }

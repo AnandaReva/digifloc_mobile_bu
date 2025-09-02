@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:digifloc_mobile_service/components/auth/logout.dart';
+import 'package:digifloc_mobile_service/config/config.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:digifloc_mobile_service/utils/requestHelper.dart';
 import 'package:flutter/material.dart';
@@ -231,7 +232,7 @@ class AppBarLogic extends ChangeNotifier {
     // Timer looping interval
     _notificationTimer = Timer.periodic(
       Duration(
-        milliseconds: (AppInfo.getNotificationCountInterval * 1000).round(),
+        milliseconds: (Config.getNotificationCountInterval * 1000).round(),
       ),
       (timer) async {
         await _getNotificationCount();

@@ -6,6 +6,7 @@ import "dart:core";
 
 import "package:digifloc_mobile_service/components/parts/popUpInfoBox.dart";
 import "package:digifloc_mobile_service/config/appInfo.dart";
+import "package:digifloc_mobile_service/config/config.dart";
 import "package:digifloc_mobile_service/globalVar.dart";
 import "package:digifloc_mobile_service/logger/logger.dart";
 import "package:digifloc_mobile_service/components/parts/appBar.dart";
@@ -501,13 +502,13 @@ class PondListPageLogic extends ChangeNotifier {
       "New sortType: $sortType",
     );
     safeNotifyListeners();
-     _searchPonds();
+    _searchPonds();
   }
 
   void updateOrderBy(String newOrderBy) {
     orderBy = newOrderBy;
     Logger.debug("PondListPageLogic - updateOrderBy", "New orderBy: $orderBy");
-      _searchPonds();
+    _searchPonds();
   }
 
   void updateStatus(int? newStatus) {
@@ -753,11 +754,11 @@ class PondListPageLogic extends ChangeNotifier {
     _pollingTimer?.cancel(); // Pastikan timer lama dihentikan dulu
 
     _pollingTimer = Timer.periodic(
-      Duration(seconds: AppInfo.getPondListInterval),
+      Duration(seconds: Config.getPondListInterval),
       (timer) async {
         Logger.debug(
           "PondListPageLogic - Polling",
-          "Refreshing pond list every ${AppInfo.getPondListInterval} seconds",
+          "Refreshing pond list every ${Config.getPondListInterval} seconds",
         );
 
         // Ambil ulang data pond dari API

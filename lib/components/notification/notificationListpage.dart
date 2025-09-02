@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:digifloc_mobile_service/components/parts/popUpInfoBox.dart';
 import 'package:digifloc_mobile_service/config/appInfo.dart';
+import 'package:digifloc_mobile_service/config/config.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:digifloc_mobile_service/utils/requestHelper.dart';
@@ -438,7 +439,7 @@ class NotificationListLogic extends ChangeNotifier {
     // Jalankan timer periodic
     _notificationTimer = Timer.periodic(
       Duration(
-        milliseconds: (AppInfo.getNotificationListInterval * 1000).round(),
+        milliseconds: (Config.getNotificationListInterval * 1000).round(),
       ),
       (_) async {
         await _updateNotificationListSilently();
