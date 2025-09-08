@@ -18,7 +18,7 @@ class PondActivityListPage extends StatelessWidget {
         padding: EdgeInsets.all(16.0),
         child: PondActivityListUI(),
       ),
-      backgroundColor: Colors.grey[200],
+      backgroundColor: GlobalVar.backgroundColor,
     );
   }
 }

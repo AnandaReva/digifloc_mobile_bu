@@ -9,9 +9,54 @@ import 'package:digifloc_mobile_service/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-
 class RealTimeMonitoringUI extends StatelessWidget {
-  const RealTimeMonitoringUI({super.key});
+  final Map<String, dynamic>? sensorsThreshold;
+
+  const RealTimeMonitoringUI({super.key, required this.sensorsThreshold});
+
+  Color _getTextColor(String key, dynamic value) {
+    if (value == null) return Colors.grey;
+
+    final double? val = double.tryParse(value.toString());
+    if (val == null) return Colors.grey;
+
+    switch (key) {
+      case "temperature":
+        final minTh = sensorsThreshold?["temperature_min_th"];
+        final maxTh = sensorsThreshold?["temperature_max_th"];
+        if (minTh == null || maxTh == null) {
+          return GlobalVar.warningColor; // ⚠️ threshold tidak lengkap
+        }
+        if (val < minTh || val > maxTh) {
+          return GlobalVar.dangerColor; // ❌ di luar batas
+        }
+        break;
+
+      case "ph":
+        final minTh = sensorsThreshold?["ph_min_th"];
+        final maxTh = sensorsThreshold?["ph_max_th"];
+        if (minTh == null || maxTh == null) {
+          return GlobalVar.warningColor;
+        }
+        if (val < minTh || val > maxTh) {
+          return GlobalVar.dangerColor;
+        }
+        break;
+
+      case "current":
+        final minTh = sensorsThreshold?["current_min_th"];
+        final maxTh = sensorsThreshold?["current_max_th"];
+        if (minTh == null || maxTh == null) {
+          return GlobalVar.warningColor;
+        }
+        if (val < minTh || val > maxTh) {
+          return GlobalVar.dangerColor;
+        }
+        break;
+    }
+
+    return Colors.black; // ✅ normal
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +111,7 @@ class RealTimeMonitoringUI extends StatelessWidget {
                               foregroundColor: GlobalVar.backgroundColor,
                               minimumSize: const Size(double.infinity, 48),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(15),
                               ),
                             ),
                           ),
@@ -74,126 +119,130 @@ class RealTimeMonitoringUI extends StatelessWidget {
                       ),
                     ),
                   ] else ...[
-                    // === Tampilan sensor card langsung di sini ===
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const Text(
+                      "Aktivitas Sensor",
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
                       children: [
-                        const Text(
-                          "Aktivitas Sensor",
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                        // === Sensor Suhu Kolam ===
+                        Expanded(
+                          child: Container(
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.grey[300]!),
+                            ),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.thermostat,
+                                  color: GlobalVar.primaryColor,
+                                  size: 32,
+                                ),
+                                const SizedBox(height: 8),
+                                const Text(
+                                  "Suhu Kolam",
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  "${logic.currSensorData["temperature"] ?? "NaN"}°C",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: _getTextColor(
+                                      "temperature",
+                                      logic.currSensorData["temperature"],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            // === Sensor Suhu Kolam ===
-                            Expanded(
-                              child: Container(
-                                margin: const EdgeInsets.only(right: 8),
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.grey[300]!),
-                                ),
-                                child: Column(
-                                  children: [
-                                    Icon(
-                                      Icons.thermostat,
-                                      color: GlobalVar.primaryColor,
-                                      size: 32,
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      "Suhu Kolam",
-                                      style: TextStyle(color: Colors.grey[600]),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      "${logic.currSensorData["temperature"] ?? "NaN"}°C",
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
 
-                            // === Sensor PH Kolam ===
-                            Expanded(
-                              child: Container(
-                                margin: const EdgeInsets.only(right: 8),
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.grey[300]!),
-                                ),
-                                child: Column(
-                                  children: [
-                                    // Icon(
-                                    //   Icons.water_drop,
-                                    //   color: logic.isPhWarning
-                                    //       ? Colors.red
-                                    //       : GlobalVar.primaryColor,
-                                    //   size: 32,
-                                    // ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      "PH Kolam",
-                                      style: TextStyle(color: Colors.grey[600]),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      "${logic.currSensorData["ph"] ?? "NaN"}A",
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                        // === Sensor PH Kolam ===
+                        Expanded(
+                          child: Container(
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.grey[300]!),
                             ),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.water_drop,
+                                  color: GlobalVar.primaryColor,
+                                  size: 32,
+                                ),
+                                const SizedBox(height: 8),
+                                const Text(
+                                  "PH Kolam",
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  "${logic.currSensorData["ph"] ?? "NaN"}",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: _getTextColor(
+                                      "ph",
+                                      logic.currSensorData["ph"],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
 
-                            // === Sensor Arus Aerator ===
-                            Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.grey[300]!),
-                                ),
-                                child: Column(
-                                  children: [
-                                    Icon(
-                                      Icons.flash_on,
-                                      color: GlobalVar.primaryColor,
-                                      size: 32,
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      "Arus Aerator",
-                                      style: TextStyle(color: Colors.grey[600]),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      "${logic.currSensorData["current"] ?? "NaN"}A",
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                        // === Sensor Arus Aerator ===
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.grey[300]!),
                             ),
-                          ],
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.flash_on,
+                                  color: GlobalVar.primaryColor,
+                                  size: 32,
+                                ),
+                                const SizedBox(height: 8),
+                                const Text(
+                                  "Arus Aerator",
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  "${logic.currSensorData["current"] ?? "NaN"}A",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: _getTextColor(
+                                      "current",
+                                      logic.currSensorData["current"],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -403,6 +452,10 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
             }
             _disconnectWs();
           }
+          Logger.debug(
+            "RealTimeMonitoringLogic",
+            "Subscribed to pond ${GlobalVar.currPondId}",
+          );
           break;
 
         case "message":

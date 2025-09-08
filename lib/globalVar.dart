@@ -77,6 +77,7 @@ class GlobalVar {
   static int get currPondId => _currPondId;
   static set currPondId(int value) => _currPondId = value;
 
+
   //====================== UI CONST ========================//
   static const Color primaryColor = Color(0xFF33A6E2);
   static const Color secondaryColor = Color(0xFF007CB5);

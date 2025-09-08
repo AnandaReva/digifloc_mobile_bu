@@ -14,7 +14,7 @@ import 'package:digifloc_mobile_service/startup/startup.dart';
 import 'package:digifloc_mobile_service/components/auth/resetPassword.dart';
 import 'package:digifloc_mobile_service/components/onboarding/welcomeScreen.dart';
 
-import 'package:digifloc_mobile_service/globalVar.dart'; 
+import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 
 import 'package:go_router/go_router.dart';
@@ -22,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:app_links/app_links.dart';
+import 'package:intl/date_symbol_data_http_request.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,6 +36,9 @@ Future<void> main() async {
 
     exit(1);
   }
+
+  // ============= TIME ============= //
+  await initializeDateFormatting('id_ID', "id_ID");
 
   // ============= SYSTEM UI ============= //
 
@@ -116,8 +120,7 @@ Future<void> main() async {
 
       GoRoute(
         path: '/notification',
-        builder: (context, state) =>
-            NotificationListUI(),
+        builder: (context, state) => NotificationListUI(),
       ),
     ],
   );

@@ -241,9 +241,9 @@ class AddScheduleLogic extends ChangeNotifier {
           data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
           child: Theme(
             data: ThemeData.light().copyWith(
-              primaryColor: GlobalVar.primaryColor,
+              primaryColor: const Color.fromARGB(255, 99, 194, 245),
               colorScheme: const ColorScheme.light(
-                primary: GlobalVar.primaryColor,
+                primary: Color.fromARGB(255, 99, 194, 245),
                 onPrimary: Colors.white,
                 surface: GlobalVar.backgroundColor,
                 onSurface: GlobalVar.textPrimary,
@@ -280,7 +280,7 @@ class AddScheduleLogic extends ChangeNotifier {
 
   /// ==================== VALIDATION & FORMATTING ====================
   bool validateDescription(String value) {
-    return value.trim().length <= 12;
+    return value.trim().length <= 50;
   }
 
   dynamic parseScheduledFeedWeight(double value) {
@@ -301,7 +301,7 @@ class AddScheduleLogic extends ChangeNotifier {
       return;
     }
     if (!validateDescription(descriptionController.text)) {
-      _showSnack(context, "Deskripsi maksimal 12 karakter", isError: true);
+      _showSnack(context, "Deskripsi maksimal 50 karakter", isError: true);
       return;
     }
 

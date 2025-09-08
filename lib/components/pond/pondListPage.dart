@@ -5,7 +5,7 @@ import "dart:convert";
 import "dart:core";
 
 import "package:digifloc_mobile_service/components/parts/popUpInfoBox.dart";
-import "package:digifloc_mobile_service/config/appInfo.dart";
+
 import "package:digifloc_mobile_service/config/config.dart";
 import "package:digifloc_mobile_service/globalVar.dart";
 import "package:digifloc_mobile_service/logger/logger.dart";
@@ -13,6 +13,7 @@ import "package:digifloc_mobile_service/components/parts/appBar.dart";
 
 import "package:digifloc_mobile_service/utils/requestHelper.dart";
 import "package:digifloc_mobile_service/utils/sharedfPreference.dart";
+import "package:digifloc_mobile_service/utils/utils.dart";
 
 import "package:flutter/material.dart";
 import "package:provider/provider.dart";
@@ -287,6 +288,15 @@ class PondListPageUIContent extends StatelessWidget {
                 final isActive = pond['st'] == 1;
                 final feedWeight = pond['current_feed_weight'] ?? 0;
                 final temperature = pond['temperature'] ?? 0;
+
+                /* sensor treshold */
+                final phMinTH = pond['ph_min_th'] ?? 0;
+                final phMaxTH = pond['ph_max_th'] ?? 0;
+                final currentMinTH = pond['current_min_th'] ?? 0;
+                final currentMaxTH = pond['current_max_th'] ?? 0;
+                final temperatureMinTH = pond['temperature_min_th'] ?? 0;
+                final temperatureMaxTH = pond['temperature_max_th'] ?? 0;
+
                 final ph = pond['ph'] ?? 0;
 
                 return InkWell(
@@ -313,13 +323,19 @@ class PondListPageUIContent extends StatelessWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                pond['name'] ?? 'Nama Kolam',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
+                              SizedBox(
+                                width: 150, // kira-kira cukup untuk 12 karakter
+                                child: Text(
+                                  pond['name'] ?? 'Nama Kolam',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
+
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
@@ -348,6 +364,7 @@ class PondListPageUIContent extends StatelessWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
+                              // Feed Weight
                               Column(
                                 children: [
                                   Icon(
@@ -371,24 +388,25 @@ class PondListPageUIContent extends StatelessWidget {
                                   ),
                                 ],
                               ),
+
+                              // Current (arus listrik)
                               Column(
                                 children: [
                                   Icon(
-                                    Icons.thermostat,
+                                    Icons
+                                        .flash_on, // ✅ ganti dari Icons.electri
                                     color: !isActive
                                         ? GlobalVar.nonActiveColor
-                                        : temperature <
-                                                  GlobalVar
-                                                      .temperatureLowerLimit ||
-                                              temperature >
-                                                  GlobalVar
-                                                      .temperatureUpperLimit
+                                        : (pond['current'] ?? 0) <
+                                                  currentMinTH ||
+                                              (pond['current'] ?? 0) >
+                                                  currentMaxTH
                                         ? GlobalVar.dangerColor
                                         : GlobalVar.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    "${isActive ? pond['temperature'] ?? 0 : 0}° C",
+                                    "${isActive ? pond['current'] ?? 0 : 0} A",
                                     style: TextStyle(
                                       color: isActive
                                           ? Colors.black
@@ -398,20 +416,46 @@ class PondListPageUIContent extends StatelessWidget {
                                   ),
                                 ],
                               ),
+
+                              // Temperature
+                              Column(
+                                children: [
+                                  Icon(
+                                    Icons.thermostat,
+                                    color: !isActive
+                                        ? GlobalVar.nonActiveColor
+                                        : temperature < temperatureMinTH ||
+                                              temperature > temperatureMaxTH
+                                        ? GlobalVar.dangerColor
+                                        : GlobalVar.primaryColor,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    "${isActive ? temperature : 0}° C",
+                                    style: TextStyle(
+                                      color: isActive
+                                          ? Colors.black
+                                          : Colors.grey,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              // pH
                               Column(
                                 children: [
                                   Icon(
                                     Icons.water_drop_outlined,
                                     color: !isActive
                                         ? GlobalVar.nonActiveColor
-                                        : ph < GlobalVar.phLowerLimit ||
-                                              ph > GlobalVar.phUpperLimit
+                                        : ph < phMinTH || ph > phMaxTH
                                         ? GlobalVar.dangerColor
                                         : GlobalVar.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    "${isActive ? pond['ph'] ?? 0 : 0}",
+                                    "${isActive ? ph : 0}",
                                     style: TextStyle(
                                       color: isActive
                                           ? Colors.black
@@ -422,6 +466,16 @@ class PondListPageUIContent extends StatelessWidget {
                                 ],
                               ),
                             ],
+                          ),
+
+                          Text(
+                            isActive
+                                ? "Waktu Terakhir: ${Utils.epochToDate(pond['last_sensor_timestamp'])}"
+                                : "Aktivitas Terakhir: ${Utils.epochToDate(pond['last_activity_timestamp'])}",
+                            style: TextStyle(
+                              color: isActive ? Colors.black : Colors.grey,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ],
                       ),

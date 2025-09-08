@@ -1,6 +1,5 @@
 import 'package:digifloc_mobile_service/components/feed/cycle.dart';
 import 'package:digifloc_mobile_service/components/feed/feed.dart';
-import 'package:digifloc_mobile_service/components/parts/pondActivityList.dart';
 import 'package:digifloc_mobile_service/components/pond/pondActivityListPage.dart';
 import 'package:digifloc_mobile_service/components/parts/popUpConfirmationBox.dart';
 import 'package:digifloc_mobile_service/components/parts/popUpInfoBox.dart';
@@ -58,11 +57,11 @@ class PondDetailPage extends StatelessWidget {
                   },
                   itemBuilder: (BuildContext context) =>
                       <PopupMenuEntry<String>>[
-                    const PopupMenuItem<String>(
-                      value: 'activity_list',
-                      child: Text('Aktivitas Kolam'),
-                    ),
-                  ],
+                        const PopupMenuItem<String>(
+                          value: 'activity_list',
+                          child: Text('Aktivitas Kolam'),
+                        ),
+                      ],
                   icon: const Icon(Icons.more_vert),
                 ),
               ],
@@ -138,7 +137,6 @@ class PondDetailPageUI extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-
           /// Feed Section
           FeedUi(),
           const SizedBox(height: 10),
@@ -147,7 +145,9 @@ class PondDetailPageUI extends StatelessWidget {
           Card(
             color: GlobalVar.backgroundColor,
             elevation: 2,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Column(
@@ -158,8 +158,8 @@ class PondDetailPageUI extends StatelessWidget {
                     children: [
                       Text(
                         logic.isAddingSchedule
-                            ? 'Tambah Jadwal Pakan'
-                            : 'Daftar Jadwal Pakan',
+                            ? 'Tambah Jadwal'
+                            : 'Jadwal Pakan',
                         style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w600,
@@ -173,10 +173,14 @@ class PondDetailPageUI extends StatelessWidget {
                               ? const SizedBox(
                                   width: 20,
                                   height: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                  ),
                                 )
                               : Icon(
-                                  logic.isAddingSchedule ? Icons.arrow_back : Icons.add,
+                                  logic.isAddingSchedule
+                                      ? Icons.arrow_back
+                                      : Icons.add,
                                   color: GlobalVar.backgroundColor,
                                 ),
                           onPressed: logic.isFetchingFeedDetail
@@ -198,14 +202,17 @@ class PondDetailPageUI extends StatelessWidget {
                         ? const AddScheduleUI(key: ValueKey('addForm'))
                         : const ScheduleListUI(key: ValueKey('listView')),
                   ),
-                ]
-              )
-            )
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 10),
 
           /// Real-time Monitoring
-          RealTimeMonitoringUI(),
+          RealTimeMonitoringUI(
+            // current pond data
+            sensorsThreshold: logic.sensorsThreshold,
+          ),
           const SizedBox(height: 10),
 
           /// Cultivation Cycle Information
@@ -230,7 +237,7 @@ class PondDetailPageUI extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                  'Feed Settings',
+                  'Pengaturan Pakan',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 16),
@@ -238,7 +245,7 @@ class PondDetailPageUI extends StatelessWidget {
                   onPressed: () {
                     Logger.info(
                       "FeedSettings",
-                      "Calibrate Feed Weight clicked",
+                      "Kalibrasi Berat Pakan clicked",
                     );
                   },
                   style: ElevatedButton.styleFrom(
@@ -246,40 +253,40 @@ class PondDetailPageUI extends StatelessWidget {
                     foregroundColor: Colors.white,
                     minimumSize: const Size(double.infinity, 48),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(15),
                     ),
                   ),
-                  child: const Text('Calibrate Feed Weight'),
+                  child: const Text('Kalibrasi Berat Pakan'),
                 ),
                 const SizedBox(height: 8),
                 ElevatedButton(
                   onPressed: () {
-                    Logger.info("FeedSettings", "Change Feed Weight clicked");
+                    Logger.info("FeedSettings", "Tambah Berat Pakan clicked");
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: GlobalVar.primaryColor,
                     foregroundColor: Colors.white,
                     minimumSize: const Size(double.infinity, 48),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(15),
                     ),
                   ),
-                  child: const Text('Change Feed Weight'),
+                  child: const Text('Tambah Berat Pakan'),
                 ),
                 const SizedBox(height: 8),
                 ElevatedButton(
                   onPressed: () {
-                    Logger.info("FeedSettings", "Add New Feed Weight clicked");
+                    Logger.info("FeedSettings", "Reset Berat Pakan clicked");
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: GlobalVar.primaryColor,
                     foregroundColor: Colors.white,
                     minimumSize: const Size(double.infinity, 48),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(15),
                     ),
                   ),
-                  child: const Text('Add New Feed Weight'),
+                  child: const Text('Reset Berat Pakan'),
                 ),
               ],
             ),
@@ -298,6 +305,7 @@ class PondDetailPageLogic extends ChangeNotifier {
   // ========================== State ==========================
 
   Map<String, dynamic>? pondDetailData;
+  Map<String, dynamic>? sensorsThreshold;
 
   bool isAddingSchedule = false;
   bool isFetchingFeedDetail = false;
@@ -349,6 +357,7 @@ class PondDetailPageLogic extends ChangeNotifier {
   // ===================== API =======================
 
   // ---------------  POND DETAIL -------------------//
+  // ---------------  POND DETAIL -------------------//
   Future<void> _getPondDetail(int pondIdParam) async {
     try {
       final params = {"pond_id": pondIdParam};
@@ -374,12 +383,61 @@ class PondDetailPageLogic extends ChangeNotifier {
       pondDetailData = Map<String, dynamic>.from(payload['pond_detail'] ?? {});
       Logger.debug("_getPondDetail - pondDetailData: ", pondDetailData);
 
+      final thresholdKeys = [
+        "current_min_th",
+        "current_max_th",
+        "ph_min_th",
+        "ph_max_th",
+        "temperature_min_th",
+        "temperature_max_th",
+      ];
+      // ✅ Periksa null safety → kalau ada null langsung throw
+      for (final key in thresholdKeys) {
+        if (pondDetailData?[key] == null) {
+          Logger.debug("_getPondDetail", "Threshold $key is null!");
+          throw Exception("Nilai threshold $key tidak boleh null");
+        }
+      }
+
+      sensorsThreshold = {
+        for (final key in thresholdKeys) key: pondDetailData?[key],
+      };
+      
+
+      Logger.debug("_getPondDetail - sensorsThreshold: ", sensorsThreshold);
+
       safeNotifyListeners();
     } catch (e, stackTrace) {
       Logger.debug("_getPondDetail", "Exception: $e\nStackTrace: $stackTrace");
       HandleProcessResponse("500", "Gagal mendaptkan detail kolam");
     }
   }
+
+  /* process: verify_challenge_response
+
+    payload: {
+    "status": "success",
+    "pond_detail": {
+      "id": 101,
+      "name": "Kolam Ikan Lele",
+      "status": 1,
+      "address": "Jl. Raya Kolam No. 5, Bandung",
+      "last_timestamp": 1694179200,
+      "data": {
+      },
+      "province_id": 32,
+      "province_name": "Jawa Barat",
+      "city_id": 3273,
+      "city_name": "Bandung",
+      "current_min_th": 5.0,
+      "current_max_th": 10.0,
+      "ph_min_th": 6.5,
+      "ph_max_th": 8.0,
+      "temperature_min_th": 25.0,
+      "temperature_max_th": 30.0
+    }
+  }
+  */
 
   /* ---------------  POP UP INFO BOX --------------------- */
 
