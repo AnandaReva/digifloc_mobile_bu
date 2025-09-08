@@ -2,8 +2,6 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 
-
-
 class FirebaseMessage {
   final msgService = FirebaseMessaging.instance;
 
@@ -27,6 +25,7 @@ class FirebaseMessage {
     }
   }
 
+  /* {id: 664, type: alert, title: ⚠️ Suhu Air Tidak Aman, message: Suhu air saat ini 33.38°C. Jagalah suhu antara 28.0°C – 32.0°C untuk pertumbuhan optimal., timestamp: 1756962950, read_timestamp: 0, sent_timestamp: 0, st: 2}, {id: 661, type: alert, title: ⚠️ Suhu Air Tidak Aman, message: Suhu air saat ini 33.38°C. Jagalah suhu antara 28.0°C – 32.0°C untuk pertumbuhan optimal., timestamp: 1756962940, read_timestamp: 0, sent_timestamp: 0, st: 2},  */
   /// Handle pesan, return (title, body, error)
   Future<(String, String, String?)> handleNotification(
     RemoteMessage msg,
@@ -35,10 +34,14 @@ class FirebaseMessage {
       var title = msg.notification?.title ?? "Unknown title";
       var body = msg.notification?.body ?? "No body";
 
+      // ambil type dari data (bukan dari msg.notification)
+      var type = msg.data["type"] ?? "default";
+
       Logger.info("handleNotification", 'Notification Title: $title');
       Logger.info("handleNotification", 'Notification Body: $body');
+      Logger.info("handleNotification", 'Notification Type: $type');
 
-      await LocalNotification.showNotification(title, body);
+      await LocalNotification.showNotification(title, body, type: type);
 
       return (title, body, null);
     } catch (e) {
@@ -51,7 +54,6 @@ class FirebaseMessage {
     final fcm = FirebaseMessage();
     await fcm.handleNotification(msg);
   }
-
 }
 
 class LocalNotification {
@@ -71,19 +73,24 @@ class LocalNotification {
   }
 
   /// Show notifikasi
-  static Future<void> showNotification(String title, String body) async {
-    const AndroidNotificationDetails androidDetails =
-        AndroidNotificationDetails(
-          'channel_id',
-          'channel_name',
-          channelDescription: 'channel description',
-          importance: Importance.high,
-          priority: Priority.high,
-        );
-
-    const NotificationDetails notifDetails = NotificationDetails(
-      android: androidDetails,
+  static Future<void> showNotification(
+    String title,
+    String body, {
+    String? type, // 🔔 tambahkan parameter type
+  }) async {
+    // kalau type = alert → pakai suara khusus
+    final androidDetails = AndroidNotificationDetails(
+      'channel_id',
+      'channel_name',
+      channelDescription: 'channel description',
+      importance: Importance.high,
+      priority: Priority.high,
+      sound: type == "alert"
+          ? const RawResourceAndroidNotificationSound('alert') // raw/alert.wav
+          : null, // default sound
     );
+
+    final notifDetails = NotificationDetails(android: androidDetails);
 
     await _plugin.show(
       0, // id notifikasi
@@ -92,7 +99,4 @@ class LocalNotification {
       notifDetails,
     );
   }
-
-
-
 }

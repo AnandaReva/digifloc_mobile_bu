@@ -22,7 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:app_links/app_links.dart';
-import 'package:intl/date_symbol_data_http_request.dart';
+
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,9 +36,6 @@ Future<void> main() async {
 
     exit(1);
   }
-
-  // ============= TIME ============= //
-  await initializeDateFormatting('id_ID', "id_ID");
 
   // ============= SYSTEM UI ============= //
 
@@ -76,11 +73,16 @@ Future<void> main() async {
     // ============ LOCAL NOTIFICATION ========//
     bool isFcmTokenOk = await StartUp.checkFCMToken();
     if (!isFcmTokenOk) {
-      Logger.error("StartUp", "❌ FCM token invalid. Forcing re-login...");
+      Logger.error("main", "❌ FCM token invalid. Forcing re-login...");
 
       isAuthenticated = false;
       await SharedPreference.clearLocalStorageAll();
     }
+
+    Logger.debug("main", "user authenticated , getting user timezone");
+    // ============ TIMEZONE INIT ============//
+
+    StartUp.getTimezone();
   } else {
     Logger.warning(
       "main",

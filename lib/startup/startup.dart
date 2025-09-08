@@ -1,10 +1,12 @@
 // lib/startup/startup.dart
 
 import 'package:digifloc_mobile_service/business/notification/localNotification.dart';
+import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
 import 'package:digifloc_mobile_service/utils/sharedfPreference.dart';
 import 'package:digifloc_mobile_service/utils/utils.dart';
 import 'package:digifloc_mobile_service/utils/requestHelper.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 class StartUp {
   // env cehck
@@ -154,6 +156,64 @@ class StartUp {
       Logger.error("storeFCMTokenToDB", "error: $e\n$stack");
       return false;
     }
+  }
+
+  static Future<void> getTimezone() async {
+    try {
+      var storedTimezoneDynamic = await SharedPreference.getLocalStorage(
+        "timezone",
+      );
+      String? storedTimezone = storedTimezoneDynamic as String?;
+
+      Logger.debug("StartUp", "storedTimezone: $storedTimezone");
+
+      bool isValid(String? value) =>
+          value != null && value.trim().isNotEmpty && value != "null";
+
+      if (isValid(storedTimezone)) {
+        Logger.debug("StartUp", "📌 Timezone from cache: $storedTimezone");
+        GlobalVar.timeZone = storedTimezone!;
+
+        // ✅ Initialize locale sesuai timezone
+        await _initLocaleFromTimezone(GlobalVar.timeZone);
+        return;
+      }
+
+      // Timezone belum ada → generate baru
+      DateTime now = DateTime.now();
+      String timeZoneName = now.timeZoneName;
+      GlobalVar.timeZone = timeZoneName;
+
+      await SharedPreference.setLocalStorage("timezone", timeZoneName);
+      Logger.info("StartUp", "🔄 New Timezone stored: $timeZoneName");
+
+      // ✅ Initialize locale sesuai timezone
+      await _initLocaleFromTimezone(GlobalVar.timeZone);
+
+      return;
+    } catch (e) {
+      Logger.error("StartUp", "❌ Error getTimezone: ${e.toString()}");
+      return;
+    }
+  }
+
+  /// Helper: pilih locale berdasarkan timezone
+  static Future<void> _initLocaleFromTimezone(String timeZone) async {
+    // Default ke English
+    String locale = "en_US";
+
+    if (timeZone.contains("Jakarta")) {
+      locale = "id_ID";
+    } else if (timeZone.contains("Singapore") ||
+        timeZone.contains("Kuala_Lumpur")) {
+      locale = "ms_MY";
+    } else if (timeZone.contains("Tokyo")) {
+      locale = "ja_JP";
+    }
+
+    Logger.info("StartUp", "🌍 Initializing locale: $locale for TZ: $timeZone");
+
+    await initializeDateFormatting(locale, null);
   }
 
   /* @hunterkiller

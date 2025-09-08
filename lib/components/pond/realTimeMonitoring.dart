@@ -267,13 +267,6 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
 
   bool get isConnected => _isConnected;
 
-  bool isPhWarning(ph) {
-    if (ph is num) {
-      return ph < 6.5 || ph > 9.0;
-    }
-    return false;
-  }
-
   RealTimeMonitoringLogic(this.context);
 
   // ============================================================
@@ -290,16 +283,18 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
         return;
       }
 
-      // Jika belum ada koneksi global, buat baru
-      if (GlobalVar.ws == null || GlobalVar.ws!.readyState != WebSocket.open) {
-        Logger.debug("RealTimeMonitoringLogic", "Membuat koneksi WS baru...");
-        GlobalVar.ws = await WebSocket.connect(url);
-
-        // Set ping agar otomatis menutup bila idle
-        GlobalVar.ws!.pingInterval = const Duration(seconds: 30);
-      } else {
-        Logger.debug("RealTimeMonitoringLogic", "Reuse koneksi WS global");
+      // Jangan reuse WS lama
+      if (GlobalVar.ws != null) {
+        await _wsSubscription?.cancel();
+        try {
+          GlobalVar.ws!.close();
+        } catch (_) {}
+        GlobalVar.ws = null;
       }
+
+      Logger.debug("RealTimeMonitoringLogic", "Make new WS conn...");
+      GlobalVar.ws = await WebSocket.connect(url);
+      GlobalVar.ws!.pingInterval = const Duration(seconds: 30);
 
       // Cancel subscription lama
       await _wsSubscription?.cancel();
@@ -452,25 +447,40 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
             }
             _disconnectWs();
           }
-          Logger.debug(
-            "RealTimeMonitoringLogic",
-            "Subscribed to pond ${GlobalVar.currPondId}",
-          );
           break;
 
-        case "message":
+        case "unsubscribe":
           final payload = decoded["payload"];
-          final dataStr = payload?["data"];
-          if (dataStr != null) {
-            currSensorData = json.decode(dataStr);
-            notifyListeners();
+          final description = payload?["description"] ?? "Pond disconnected";
+          Logger.info(
+            "RealTimeMonitoringLogic",
+            "Unsubscribe received: $description",
+          );
+
+          // --- Step 1: Update status & sensor ---
+          currSensorData = {}; // Kosongkan sensor
+          _isConnected = false;
+
+          // --- Step 2: Cancel subscription & WS instance ---
+          _wsSubscription?.cancel();
+          _wsSubscription = null;
+          GlobalVar.ws = null;
+
+          notifyListeners(); // Agar UI update otomatis
+
+          // --- Step 3: Optional: tampilkan response / notifikasi ---
+          if (context.mounted) {
+            Provider.of<PondDetailPageLogic>(
+              context,
+              listen: false,
+            ).HandleProcessResponse("403", "Diputus oleh server");
           }
           break;
 
         default:
           Logger.debug(
             "RealTimeMonitoringLogic",
-            "Unhandled WS message type: ${decoded["type"]}",
+            "Unhandled WS type: ${decoded["type"]}",
           );
       }
     } catch (e) {

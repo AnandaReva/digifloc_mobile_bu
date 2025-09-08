@@ -77,6 +77,10 @@ class GlobalVar {
   static int get currPondId => _currPondId;
   static set currPondId(int value) => _currPondId = value;
 
+  static String _timeZone = "";
+  static String get timeZone => _timeZone;
+  static set timeZone(String value) => _timeZone = value;
+
 
   //====================== UI CONST ========================//
   static const Color primaryColor = Color(0xFF33A6E2);
