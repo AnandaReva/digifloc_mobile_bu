@@ -46,7 +46,7 @@ class LoginScreenUI extends StatelessWidget {
 }
 
 class _LoginContentWrapper extends StatefulWidget {
-  const _LoginContentWrapper({Key? key}) : super(key: key);
+  const _LoginContentWrapper();
 
   @override
   State<_LoginContentWrapper> createState() => _LoginContentWrapperState();

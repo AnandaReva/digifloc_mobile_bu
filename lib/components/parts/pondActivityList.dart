@@ -445,7 +445,7 @@ class PondActivityListLogic extends ChangeNotifier {
       Logger.debug("_getPondActivityList - response", response);
 
       final errorCode = response['error_code'];
-      if (response?["status"] != "success") {
+      if (response["status"] != "success") {
         Provider.of<PondDetailPageLogic>(
           _context,
           listen: false,

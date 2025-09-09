@@ -201,8 +201,9 @@ class CycleLogic extends ChangeNotifier {
   /// Hitung total hari
   int get totalDay {
     if (cycleData?['estimated_end_date'] == null ||
-        cycleData?['start_date'] == null)
+        cycleData?['start_date'] == null) {
       return 0;
+    }
 
     final startDate = DateTime.fromMillisecondsSinceEpoch(
       cycleData!['start_date'],

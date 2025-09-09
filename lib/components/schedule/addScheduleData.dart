@@ -344,7 +344,7 @@ class AddScheduleLogic extends ChangeNotifier {
       Logger.debug("addScheduleData", "Response: $response");
 
       final payload = response['payload'];
-      final errorCode = response?["error_code"];
+      final errorCode = response["error_code"];
       Logger.debug("addScheduleData", "payload: $response");
       Logger.debug("addScheduleData", "errorCode: $errorCode");
 

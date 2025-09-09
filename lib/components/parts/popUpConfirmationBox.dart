@@ -11,11 +11,11 @@ class PopUpConfirmationUI extends StatelessWidget {
   final VoidCallback? onClose;
 
   const PopUpConfirmationUI({
-    Key? key,
+    super.key,
     this.onConfirm,
     this.onCancel,
     this.onClose,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

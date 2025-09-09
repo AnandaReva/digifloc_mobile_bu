@@ -208,10 +208,22 @@ class PondDetailPageUI extends StatelessWidget {
           ),
           const SizedBox(height: 10),
 
-          /// Real-time Monitoring
-          RealTimeMonitoringUI(
-            // current pond data
-            sensorsThreshold: logic.sensorsThreshold,
+          /// Real-time Monitoring pakai Consumer
+          Consumer<PondDetailPageLogic>(
+            builder: (context, pondLogic, _) {
+              if (pondLogic.sensorsThreshold == null) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16.0),
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              }
+
+              return RealTimeMonitoringUI(
+                sensorsThreshold: pondLogic.sensorsThreshold,
+              );
+            },
           ),
           const SizedBox(height: 10),
 
@@ -291,15 +303,12 @@ class PondDetailPageUI extends StatelessWidget {
               ],
             ),
           ),
-          // const SizedBox(height: 10),
-
-          // /// Pond Activity List
-          // PondActivityListUI(),
         ],
       ),
     );
   }
 }
+
 
 class PondDetailPageLogic extends ChangeNotifier {
   // ========================== State ==========================

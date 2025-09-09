@@ -25,7 +25,7 @@ class ResetPasswordScreenUI extends StatelessWidget {
 }
 
 class _ResetPasswordContentWrapper extends StatefulWidget {
-  const _ResetPasswordContentWrapper({super.key});
+  const _ResetPasswordContentWrapper();
 
   @override
   State<_ResetPasswordContentWrapper> createState() =>
@@ -350,7 +350,7 @@ class ResetPasswordLogic with ChangeNotifier {
         final remainingTime = payload?["remaining_time"] ?? 60;
         handleProcesResponse(
           "429",
-          "Terlalu banyak percobaan. Coba lagi dalam ${remainingTime} detik",
+          "Terlalu banyak percobaan. Coba lagi dalam $remainingTime detik",
         );
         return;
       }

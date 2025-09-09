@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:digifloc_mobile_service/components/parts/loadingSpinner.dart';
 import 'package:digifloc_mobile_service/components/pond/pondDetailPage.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';
@@ -13,8 +14,231 @@ class RealTimeMonitoringUI extends StatelessWidget {
   final Map<String, dynamic>? sensorsThreshold;
 
   const RealTimeMonitoringUI({super.key, required this.sensorsThreshold});
+  // Logger.debug("RealTimeMonitoringUI - sensor treshhold form parent", "this.sensorsThreshold");
 
-  Color _getTextColor(String key, dynamic value) {
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<RealTimeMonitoringLogic>(
+      create: (context) {
+        final logic = RealTimeMonitoringLogic(
+          context,
+          sensorsThreshold: sensorsThreshold,
+        );
+        logic.init();
+        return logic;
+      },
+      child: Consumer<RealTimeMonitoringLogic>(
+        builder: (context, logic, _) {
+          return LoadingSpinnerUI(
+            child: Card(
+              color: GlobalVar.backgroundColor,
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "DigiSense",
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    if (!logic.isConnected) ...[
+                      // === Kondisi tidak terkoneksi ===
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.wifi_off_rounded,
+                              size: 48,
+                              color: Colors.redAccent,
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              "Tidak terhubung ke perangkat kolam",
+                              style: TextStyle(fontSize: 14),
+                            ),
+                            const SizedBox(height: 12),
+                            ElevatedButton.icon(
+                              onPressed: logic.init,
+                              icon: const Icon(Icons.refresh),
+                              label: const Text("Coba Lagi"),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: GlobalVar.primaryColor,
+                                foregroundColor: GlobalVar.backgroundColor,
+                                minimumSize: const Size(double.infinity, 48),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ] else ...[
+                      const Text(
+                        "Aktivitas Sensor",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          // === Sensor Suhu Kolam ===
+                          Expanded(
+                            child: Container(
+                              margin: const EdgeInsets.only(right: 8),
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.grey[300]!),
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    Icons.thermostat,
+                                    color: GlobalVar.primaryColor,
+                                    size: 32,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    "Suhu Kolam",
+                                    style: TextStyle(color: Colors.grey),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    "${logic.currSensorData["temperature"] ?? "NaN"}°C",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: logic.getSensorTextColor(
+                                        "temperature",
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          // === Sensor PH Kolam ===
+                          Expanded(
+                            child: Container(
+                              margin: const EdgeInsets.only(right: 8),
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.grey[300]!),
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    Icons.water_drop,
+                                    color: GlobalVar.primaryColor,
+                                    size: 32,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    "PH Kolam",
+                                    style: TextStyle(color: Colors.grey),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    "${logic.currSensorData["ph"] ?? "NaN"}",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: logic.getSensorTextColor("ph"),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          // === Sensor Arus Aerator ===
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.grey[300]!),
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    Icons.flash_on,
+                                    color: GlobalVar.primaryColor,
+                                    size: 32,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    "Arus Aerator",
+                                    style: TextStyle(color: Colors.grey),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    "${logic.currSensorData["current"] ?? "NaN"}A",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: logic.getSensorTextColor(
+                                        "current",
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ================= LOGIC =================
+class RealTimeMonitoringLogic extends ChangeNotifier {
+  RealTimeMonitoringLogic(this.context, {this.sensorsThreshold});
+
+  final BuildContext context;
+
+  StreamSubscription? _wsSubscription;
+  Map<String, dynamic> currSensorData = {};
+  Map<String, dynamic>? sensorsThreshold;
+
+  bool _isConnected = false;
+  bool _isDisposed = false;
+
+  bool get isConnected => _isConnected;
+
+  // ============================================================
+  // ===========  SENSOR CHECKING & COLOR LOGIC  ================
+  // ============================================================
+
+  Color getSensorTextColor(String key) {
+    final value = currSensorData[key];
     if (value == null) return Colors.grey;
 
     final double? val = double.tryParse(value.toString());
@@ -25,10 +249,10 @@ class RealTimeMonitoringUI extends StatelessWidget {
         final minTh = sensorsThreshold?["temperature_min_th"];
         final maxTh = sensorsThreshold?["temperature_max_th"];
         if (minTh == null || maxTh == null) {
-          return GlobalVar.warningColor; // ⚠️ threshold tidak lengkap
+          return GlobalVar.warningColor;
         }
         if (val < minTh || val > maxTh) {
-          return GlobalVar.dangerColor; // ❌ di luar batas
+          return GlobalVar.dangerColor;
         }
         break;
 
@@ -58,223 +282,23 @@ class RealTimeMonitoringUI extends StatelessWidget {
     return Colors.black; // ✅ normal
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider<RealTimeMonitoringLogic>(
-      create: (context) {
-        final logic = RealTimeMonitoringLogic(context);
-        logic.init();
-        return logic;
-      },
-      child: Consumer<RealTimeMonitoringLogic>(
-        builder: (context, logic, _) {
-          return Card(
-            color: GlobalVar.backgroundColor,
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "DigiSense",
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // === Jika tidak terkoneksi ===
-                  if (!logic.isConnected) ...[
-                    Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.wifi_off_rounded,
-                            size: 48,
-                            color: Colors.redAccent,
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            "Tidak terhubung ke perangkat kolam",
-                            style: TextStyle(fontSize: 14),
-                          ),
-                          const SizedBox(height: 12),
-                          ElevatedButton.icon(
-                            onPressed: logic._reconnectWithDelay,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text("Coba Lagi"),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: GlobalVar.primaryColor,
-                              foregroundColor: GlobalVar.backgroundColor,
-                              minimumSize: const Size(double.infinity, 48),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ] else ...[
-                    const Text(
-                      "Aktivitas Sensor",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        // === Sensor Suhu Kolam ===
-                        Expanded(
-                          child: Container(
-                            margin: const EdgeInsets.only(right: 8),
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.grey[300]!),
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.thermostat,
-                                  color: GlobalVar.primaryColor,
-                                  size: 32,
-                                ),
-                                const SizedBox(height: 8),
-                                const Text(
-                                  "Suhu Kolam",
-                                  style: TextStyle(color: Colors.grey),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  "${logic.currSensorData["temperature"] ?? "NaN"}°C",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: _getTextColor(
-                                      "temperature",
-                                      logic.currSensorData["temperature"],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        // === Sensor PH Kolam ===
-                        Expanded(
-                          child: Container(
-                            margin: const EdgeInsets.only(right: 8),
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.grey[300]!),
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.water_drop,
-                                  color: GlobalVar.primaryColor,
-                                  size: 32,
-                                ),
-                                const SizedBox(height: 8),
-                                const Text(
-                                  "PH Kolam",
-                                  style: TextStyle(color: Colors.grey),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  "${logic.currSensorData["ph"] ?? "NaN"}",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: _getTextColor(
-                                      "ph",
-                                      logic.currSensorData["ph"],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        // === Sensor Arus Aerator ===
-                        Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.grey[300]!),
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.flash_on,
-                                  color: GlobalVar.primaryColor,
-                                  size: 32,
-                                ),
-                                const SizedBox(height: 8),
-                                const Text(
-                                  "Arus Aerator",
-                                  style: TextStyle(color: Colors.grey),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  "${logic.currSensorData["current"] ?? "NaN"}A",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: _getTextColor(
-                                      "current",
-                                      logic.currSensorData["current"],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-// ================= LOGIC =================
-class RealTimeMonitoringLogic extends ChangeNotifier {
-  final BuildContext context;
-  StreamSubscription? _wsSubscription;
-  Map<String, dynamic> currSensorData = {};
-  bool _isConnected = false;
-  bool _isDisposed = false;
-
-  bool get isConnected => _isConnected;
-
-  RealTimeMonitoringLogic(this.context);
-
   // ============================================================
   // ================ 1. INIT & LIFECYCLE =======================
   // ============================================================
 
-  /// Inisialisasi koneksi WebSocket
+  /// Inisialisasi lifecycle
   Future<void> init() async {
+    
+    Logger.debug("realTimeMonitoringLogic - init - sensorsThreshold: ", sensorsThreshold );
+    await connectPond();
+
+
+  }
+
+  /// Connect ke WS & subscribe pond
+  Future<void> connectPond() async {
+    LoadingSpinnerLogic.show();
+
     try {
       final url = await getWsUrl();
       if (url == null) {
@@ -283,7 +307,7 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
         return;
       }
 
-      // Jangan reuse WS lama
+      // Tutup WS lama
       if (GlobalVar.ws != null) {
         await _wsSubscription?.cancel();
         try {
@@ -305,7 +329,7 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
           if (_isDisposed) return;
           _isConnected = true;
           notifyListeners();
-          Logger.debug("RealTimeMonitoringLogic", "Received: $message");
+          Logger.debug("RealTimeMonitoringLogic", "Received message: $message");
           _handleWsMessage(message);
         },
         onError: (err) {
@@ -334,8 +358,10 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
       if (_isDisposed) return;
       _isConnected = false;
       notifyListeners();
-      Logger.error("RealTimeMonitoringLogic", "WS init error: $e");
+      Logger.error("RealTimeMonitoringLogic", "WS connect error: $e");
       _reconnectWithDelay();
+    } finally {
+      LoadingSpinnerLogic.hide();
     }
   }
 
@@ -385,8 +411,8 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
   Future<void> _reconnectWithDelay() async {
     if (_isDisposed) return;
     Logger.debug("RealTimeMonitoringLogic", "Reconnect...");
-    await Future.delayed(const Duration(seconds: 3));
-    await init();
+    // await Future.delayed(const Duration(seconds: 3));
+    await connectPond();
   }
 
   void _disconnectWs() {
@@ -432,18 +458,29 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
 
       switch (decoded["type"]) {
         case "sensor_data":
-          currSensorData = decoded["payload"] ?? {};
+          final payload = decoded["payload"];
+          if (payload != null) {
+            final rawData = payload["data"];
+            if (rawData is String) {
+              currSensorData = json.decode(rawData);
+            } else if (rawData is Map) {
+              currSensorData = Map<String, dynamic>.from(rawData);
+            }
+          }
           notifyListeners();
           break;
 
         case "subscribe_response":
-          final status = decoded["payload"]?["status"];
+          final payload = decoded["payload"];
+          final status = payload?["status"];
           if (status != "success") {
+            final errorMessage =
+                payload?["desc"] ?? "Gagal terhubung ke perangkat";
             if (context.mounted) {
               Provider.of<PondDetailPageLogic>(
                 context,
                 listen: false,
-              ).HandleProcessResponse("500", "Gagal terhubung ke perangkat");
+              ).HandleProcessResponse("500", errorMessage);
             }
             _disconnectWs();
           }
@@ -487,8 +524,4 @@ class RealTimeMonitoringLogic extends ChangeNotifier {
       Logger.error("RealTimeMonitoringLogic", "Failed to parse message: $e");
     }
   }
-
-  /* =========== */
-
-  // check if ph , current and temperature normal
 }

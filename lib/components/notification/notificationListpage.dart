@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:digifloc_mobile_service/components/parts/popUpInfoBox.dart';
-import 'package:digifloc_mobile_service/config/appInfo.dart';
 import 'package:digifloc_mobile_service/config/config.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/logger/logger.dart';

@@ -332,7 +332,7 @@ class ScheduleListLogic extends ChangeNotifier {
       );
 
       final errorCode = response['error_code'];
-      if (response?["status"] != "success") {
+      if (response["status"] != "success") {
         Provider.of<PondDetailPageLogic>(
           _context, // ✅ Gunakan context tersimpan
           listen: false,
