@@ -1,0 +1,53 @@
+import 'package:digifloc_mobile_service/features/common/ui/notification/notificationListpage.dart';
+import 'package:digifloc_mobile_service/features/onboarding/onboarding_ui.dart';
+import 'package:digifloc_mobile_service/features/pond/pond_activity/ui/pond_activity_list_ui.dart';
+import 'package:digifloc_mobile_service/features/sso/login/ui/login_ui.dart';
+import 'package:digifloc_mobile_service/features/sso/reset-password/ui/reset_password_ui.dart';
+import 'package:digifloc_mobile_service/features/sso/reset-password/ui/verify_reset_password_ui.dart';
+
+import 'package:go_router/go_router.dart';
+
+
+
+class AppRouter {
+  final bool isAuthenticated;
+
+  AppRouter({required this.isAuthenticated});
+
+  late final GoRouter router = GoRouter(
+    initialLocation: isAuthenticated ? '/pond-list-page' : '/welcome',
+    routes: [
+      GoRoute(
+        path: '/welcome',
+        builder: (context, state) => const OnboardingUi(),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => LoginUi(),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (context, state) => ResetPasswordUi(),
+      ),
+      GoRoute(
+        path: '/reset-password-verify',
+        builder: (context, state) => VerifyResetPasswordUI(),
+      ),
+      GoRoute(
+        path: '/pond-list-page',
+        builder: (context, state) => PondActivityListPage(),
+      ),
+      GoRoute(
+        path: '/pond-detail/:pondId',
+        builder: (context, state) {
+          final pondId = int.parse(state.params['pondId']!);
+          return PondDetailPage(pondId: pondId);
+        },
+      ),
+      GoRoute(
+        path: '/notification',
+        builder: (context, state) => NotificationListUI(),
+      ),
+    ],
+  );
+}

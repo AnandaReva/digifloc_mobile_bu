@@ -1,0 +1,40 @@
+// lib/core/config/app_constants.dart
+
+class AppConstants {
+  // =================== APP INFO =================== //
+  static const String appName = "DigiFloc";
+  static const String appVersion = "0.6.14"; // release.feature.commit
+
+  // =================== INTERVAL CONFIG =================== //
+  static const int notificationCountInterval = 10;
+  static const int notificationListInterval = 10;
+  static const int pondListInterval = 10;
+
+  // =================== FEATURE LIST (DOC ONLY) =================== //
+  /*
+    1. Auth
+       - Login (Done @hunterkiller) 
+       - Reset Password (Done @hunterkiller) 
+       - Logout (Done @hunterkiller)
+
+    2. Pond
+       - Pond list (@hunterkiller)
+       - Pond detail (@hunterkiller)
+
+    3. Schedule
+       - Schedule list (@hunterkiller)
+       - Delete schedule (@somad)
+       - Add schedule (@miwk)
+
+    4. Pond Activity
+       - Pond Activity List (@hunterkiller)
+
+    5. Realtime Monitoring
+       - Realtime monitoring (@hunterkiller)
+       - Notification (@hunterkiller)
+
+    6. Realtime Notification
+       - Notification count (@hunterkiller)
+       - Notification list (@hunterkiller)
+  */
+}

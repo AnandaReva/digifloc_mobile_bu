@@ -1,28 +1,17 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:digifloc_mobile_service/components/notification/notificationListpage.dart';
-import 'package:digifloc_mobile_service/components/pond/pondDetailPage.dart';
-import 'package:digifloc_mobile_service/components/pond/pondListPage.dart';
-
-import 'package:digifloc_mobile_service/utils/sharedfPreference.dart';
+import 'package:digifloc_mobile_service/core/router/app_router.dart';
+import 'package:digifloc_mobile_service/core/startup/startup.dart';
+import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
-import 'package:digifloc_mobile_service/components/auth/login.dart';
-import 'package:digifloc_mobile_service/components/auth/verifyResetPassword.dart';
-import 'package:digifloc_mobile_service/startup/startup.dart';
-import 'package:digifloc_mobile_service/components/auth/resetPassword.dart';
-import 'package:digifloc_mobile_service/components/onboarding/welcomeScreen.dart';
-
-import 'package:digifloc_mobile_service/globalVar.dart';
-import 'package:digifloc_mobile_service/logger/logger.dart';
-
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:app_links/app_links.dart';
-
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -90,58 +79,18 @@ Future<void> main() async {
     );
   }
 
-  // Router init
-  final router = GoRouter(
-    initialLocation: isAuthenticated ? '/pond-list-page' : '/welcome',
-    routes: [
-      GoRoute(
-        path: '/welcome',
-        builder: (context, state) => const WelcomeScreen(),
-      ),
-      GoRoute(path: '/login', builder: (context, state) => LoginScreenUI()),
-
-      GoRoute(
-        path: '/reset-password',
-        builder: (context, state) => ResetPasswordScreenUI(),
-      ),
-      GoRoute(
-        path: '/reset-password-verify',
-        builder: (context, state) => VerifyResetPasswordUI(),
-      ),
-
-      GoRoute(
-        path: '/pond-list-page',
-        builder: (context, state) => PondListPageui(),
-      ),
-
-      GoRoute(
-        path: '/pond-detail',
-        builder: (context, state) =>
-            PondDetailPage(pondId: GlobalVar.currPondId),
-      ),
-
-      GoRoute(
-        path: '/notification',
-        builder: (context, state) => NotificationListUI(),
-      ),
-    ],
-  );
-
-  GlobalVar.router = router;
+  final appRouter = AppRouter(isAuthenticated: isAuthenticated);
 
   // Deep link handler
   final AppLinks appLinks = AppLinks();
-
-  // Initial link
   final Uri? initialUri = await appLinks.getInitialLink();
-  _handleIncomingUri(initialUri, router);
+  _handleIncomingUri(initialUri, appRouter.router);
 
-  // Listen to future links
   appLinks.uriLinkStream.listen((Uri? uri) {
-    _handleIncomingUri(uri, router);
+    _handleIncomingUri(uri, appRouter.router);
   });
 
-  runApp(MyApp(router: router));
+  runApp(MyApp(router: appRouter.router));
 }
 
 class MyApp extends StatelessWidget {
