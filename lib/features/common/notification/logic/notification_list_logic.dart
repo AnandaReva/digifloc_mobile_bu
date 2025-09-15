@@ -89,8 +89,9 @@ class NotificationListLogic extends ChangeNotifier {
       );
 
       if (response["success"] != true) {
-        _handleProcessError(
-          response["error_code"]?.toString() ?? "500",
+        showPopup(
+          "error",
+          "Gagal",
           response["error_message"] ?? "Gagal mengambil data notifikasi",
         );
         return false;
@@ -98,10 +99,7 @@ class NotificationListLogic extends ChangeNotifier {
 
       final payload = response["payload"];
       if (payload?["status"] != "success") {
-        _handleProcessError(
-          payload?["error_code"],
-          "Gagal mengambil data notifikasi",
-        );
+        showPopup("error", "Gagal", "Gagal mengambil data notifikasi");
         return false;
       }
 
@@ -123,7 +121,7 @@ class NotificationListLogic extends ChangeNotifier {
       return true;
     } catch (e) {
       Logger.debug("_getNotificationList", "Exception: $e");
-      _handleProcessError("500", "Gagal mengambil data notifikasi");
+      showPopup("error", "Kesalahan", "Gagal mengambil data notifikasi");
       return false;
     } finally {
       isFetchingNotificationList = false;
@@ -189,7 +187,6 @@ class NotificationListLogic extends ChangeNotifier {
         safeNotifyListeners();
       },
       onError: (code, message) {
-        _handleProcessError(code, message);
         showPopup("error", "Gagal", message);
       },
       onUpdateTotalData: (newTotal) {
@@ -199,11 +196,8 @@ class NotificationListLogic extends ChangeNotifier {
     );
   }
 
-  void _handleProcessError(String? code, String message) {
-    Logger.error("NotificationListLogic", "Error $code: $message");
-  }
-
   void showPopup(String status, String title, String message) {
+    Logger.error("NotificationListLogic", "Error [$status] $title: $message");
     popupInfo = PopupInfoModel(
       status: status,
       errorTitle: title,

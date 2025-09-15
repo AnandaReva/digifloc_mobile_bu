@@ -1,20 +1,40 @@
-//lib/features/common/presentation/logic/popup_info_logic.dart
-
 import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/features/common/pop_up_info/model/popup_info_model.dart';
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 
-class PopupInfoLogic {
-  final PopupInfoModel popupInfo;
+class PopupInfoLogic extends ChangeNotifier {
+  PopupInfoModel _popupInfo = const PopupInfoModel(visible: false);
 
-  PopupInfoLogic(this.popupInfo);
+  PopupInfoModel get popupInfo => _popupInfo;
 
+  /// Tampilkan popup
+  void show({
+    required String status,
+    String? title,
+    String? message,
+  }) {
+    _popupInfo = PopupInfoModel(
+      visible: true,
+      status: status,
+      errorTitle: title,
+      errorMessage: message,
+    );
+    notifyListeners();
+  }
+
+  /// Sembunyikan popup
+  void hide() {
+    _popupInfo = _popupInfo.copyWith(visible: false);
+    notifyListeners();
+  }
+
+  /// Mapping warna + ikon berdasarkan status
   Property getProperty() {
-    switch (popupInfo.status) {
+    switch (_popupInfo.status) {
       case "success":
         return Property(color: AppTheme.successColor, icon: Icons.check_circle);
       case "error":
-        return Property(color: AppTheme.dangerColor , icon: Icons.error);
+        return Property(color: AppTheme.dangerColor, icon: Icons.error);
       case "info":
         return Property(color: Colors.blue, icon: Icons.info);
       case "warning":

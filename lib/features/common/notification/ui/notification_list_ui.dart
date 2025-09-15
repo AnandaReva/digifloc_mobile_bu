@@ -1,8 +1,7 @@
-
-
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/features/common/loading_spinner/loadingSpinner.dart';
 import 'package:digifloc_mobile_service/features/common/notification/logic/notification_list_logic.dart';
+import 'package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/common/pop_up_info/ui/popup_info_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -13,44 +12,53 @@ class NotificationListUi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => NotificationListLogic()..init(),
-      child: Consumer<NotificationListLogic>(
-        builder: (context, logic, child) {
-          return LoadingSpinnerUI(
-            child: Stack(
-              children: [
-                Scaffold(
-                  appBar: AppBar(
-                    backgroundColor: AppTheme.primaryColor,
-                    foregroundColor: Colors.white,
-                    title: Text(
-                      "Notifikasi",
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => NotificationListLogic()..init(),
+          child: Consumer<NotificationListLogic>(
+            builder: (context, logic, child) {
+              return LoadingSpinnerUI(
+                child: Stack(
+                  children: [
+                    Consumer<PopupInfoLogic>(
+                      builder: (context, popup, _) {
+                        return PopupInfoUi(
+                          model: popup.popupInfo,
+                          property: popup.getProperty(),
+                          onClose: popup.hide,
+                        );
+                      },
                     ),
-                    centerTitle: true,
-                    leading: IconButton(
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: () => logic.toPondListPage(),
+                    Scaffold(
+                      appBar: AppBar(
+                        backgroundColor: AppTheme.primaryColor,
+                        foregroundColor: Colors.white,
+                        title: Text(
+                          "Notifikasi",
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        centerTitle: true,
+                        leading: IconButton(
+                          icon: const Icon(Icons.arrow_back),
+                          onPressed: () => logic.toPondListPage(),
+                        ),
+                      ),
+                      backgroundColor: AppTheme.backgroundColor,
+                      body: const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: NotificationListUIContent(),
+                      ),
                     ),
-                  ),
-                  backgroundColor: AppTheme.backgroundColor,
-                  body: const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: NotificationListUIContent(),
-                  ),
+                  ],
                 ),
+              );
+            },
+          ),
+        ),
 
-                if (logic.popupInfo.visible)
-                  PopupInfoUi(
-                    model: logic.popupInfo,
-                    onClose: () => logic.hidePopup(),
-                  ),
-              ],
-            ),
-          );
-        },
-      ),
+        ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
+      ],
     );
   }
 }

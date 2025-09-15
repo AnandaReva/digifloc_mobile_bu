@@ -1,25 +1,22 @@
-//lib/features/common/presentation/ui/popup_info_ui.dart
-
-import 'package:flutter/material.dart';
-import 'package:digifloc_mobile_service/features/common/pop_up_info/model/popup_info_model.dart';
 import 'package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart';
+import 'package:digifloc_mobile_service/features/common/pop_up_info/model/popup_info_model.dart';
+import 'package:flutter/material.dart';
 
 class PopupInfoUi extends StatelessWidget {
   final PopupInfoModel model;
+  final Property property;
   final VoidCallback onClose;
 
   const PopupInfoUi({
     super.key,
     required this.model,
+    required this.property,
     required this.onClose,
   });
 
   @override
   Widget build(BuildContext context) {
     if (!model.visible) return const SizedBox.shrink();
-
-    final logic = PopupInfoLogic(model);
-    final property = logic.getProperty();
 
     return Stack(
       children: [
@@ -37,7 +34,7 @@ class PopupInfoUi extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // ===================== STATUS =====================
+                  // STATUS
                   Text(
                     model.status?.toUpperCase() ?? "-",
                     style: const TextStyle(
@@ -49,11 +46,11 @@ class PopupInfoUi extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
 
-                  // ===================== ICON =====================
+                  // ICON
                   Icon(property.icon, color: property.color, size: 100),
                   const SizedBox(height: 16),
 
-                  // ===================== TITLE =====================
+                  // TITLE
                   if (model.errorTitle != null &&
                       model.errorTitle!.isNotEmpty)
                     Text(
@@ -66,7 +63,7 @@ class PopupInfoUi extends StatelessWidget {
                     ),
                   const SizedBox(height: 16),
 
-                  // ===================== PESAN ERROR =====================
+                  // PESAN ERROR
                   Text(
                     model.errorMessage ?? "",
                     style: const TextStyle(
@@ -77,7 +74,7 @@ class PopupInfoUi extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
 
-                  // ===================== BUTTON TUTUP =====================
+                  // BUTTON TUTUP
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: property.color,
@@ -108,19 +105,3 @@ class PopupInfoUi extends StatelessWidget {
     );
   }
 }
-
-
-/* @hunterKiller
-  call exp : PopupInfoUi(
-  model: const PopupInfo(
-    visible: true,
-    status: "error",
-    errorMessage: "Terjadi kesalahan koneksi",
-    errorTitle: "Koneksi Gagal",
-  ),
-  onClose: () {
-    print("Popup ditutup");
-  },
-);
-
- */

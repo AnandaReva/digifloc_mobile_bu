@@ -1,6 +1,6 @@
 
+import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/features/sso/login/logout/logic/logout_logic.dart';
-import 'package:digifloc_mobile_service/globalVar.dart';
 
 import 'package:flutter/material.dart';
 
@@ -11,7 +11,7 @@ class LogoutUi extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       icon: const CircleAvatar(
-        backgroundColor: GlobalVar.secondaryColor,
+        backgroundColor: AppTheme.secondaryColor,
         child: Icon(Icons.logout, color: Colors.white),
       ), // Gambar pintu terbuka
       tooltip: "Logout",
@@ -25,11 +25,11 @@ class LogoutUi extends StatelessWidget {
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
                 //get color from globarvar
-                child: const Text("Batal", style: TextStyle(color: GlobalVar.primaryColor)),
+                child: const Text("Batal", style: TextStyle(color: AppTheme.primaryColor)),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text("Keluar", style: TextStyle(color: GlobalVar.primaryColor)),
+                child: const Text("Keluar", style: TextStyle(color: AppTheme.primaryColor)),
               ),
             ],
           ),

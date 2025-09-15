@@ -3,10 +3,10 @@
 
 import 'package:digifloc_mobile_service/core/api/sso/api_sso_service.dart';
 
-class Loginrepository {
+class LoginRepository {
   final ApiSsoService api;
 
-  Loginrepository(this.api);
+  LoginRepository(this.api);
 
   Future<Map<String, dynamic>> login(String username, String halfNonce) async {
     return await api.process(

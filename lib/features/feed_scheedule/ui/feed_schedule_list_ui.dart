@@ -1,7 +1,7 @@
+import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/features/feed_scheedule/logic/feed_schedule_list_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/pond_detail/logic/pond_detail_logic.dart';
-import 'package:digifloc_mobile_service/globalVar.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -91,7 +91,7 @@ class FeedScheduleListUiContent extends StatelessWidget {
 
                         return Material(
                           borderRadius: BorderRadius.circular(15),
-                          color: GlobalVar.backgroundColor,
+                          color: AppTheme.backgroundColor,
                           child: InkWell(
                             onTap: () {
                               logic.toggleExpanded(schedule.id ?? 0);
@@ -117,7 +117,7 @@ class FeedScheduleListUiContent extends StatelessWidget {
                                                 ?.copyWith(
                                                   fontWeight: FontWeight.bold,
                                                   color:
-                                                      GlobalVar.secondaryColor,
+                                                      AppTheme.secondaryColor,
                                                 ),
                                           ),
                                         ),
@@ -128,7 +128,7 @@ class FeedScheduleListUiContent extends StatelessWidget {
                                                 : scheduleDescription),
                                             style: theme.textTheme.bodyMedium
                                                 ?.copyWith(
-                                                  color: GlobalVar.textPrimary,
+                                                  color: AppTheme.textPrimary,
                                                 ),
                                           ),
                                       ],
@@ -199,7 +199,7 @@ class FeedScheduleListUiContent extends StatelessWidget {
                                       scheduleDescription,
                                       style: theme.textTheme.bodyMedium
                                           ?.copyWith(
-                                            color: GlobalVar.textPrimary,
+                                            color: AppTheme.textPrimary,
                                           ),
                                     ),
                                   ),
@@ -208,7 +208,7 @@ class FeedScheduleListUiContent extends StatelessWidget {
                                 const Divider(
                                   height: 1,
                                   thickness: 1,
-                                  color: GlobalVar.textSecondary,
+                                  color: AppTheme.textSecondary,
                                 ),
                               ],
                             ),

@@ -2,8 +2,8 @@ import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/core/repository/main/feed_schedule_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/pond_detail/logic/pond_detail_logic.dart';
-import 'package:digifloc_mobile_service/features/pond/pond_detail/model/pond_detail_model.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -19,14 +19,25 @@ class FeedScheduleAddLogic extends ChangeNotifier {
   final double dispensePerWeight;
   double currentWeight;
 
-  final FeedScheduleRepository _repository;
-
   FeedScheduleAddLogic({required double initialDispenseWeight})
-    : dispensePerWeight = initialDispenseWeight,
-      currentWeight = initialDispenseWeight,
-      _repository = FeedScheduleRepository(ApiMainService());
+      : dispensePerWeight = initialDispenseWeight,
+        currentWeight = initialDispenseWeight;
 
-  // Method untuk menampilkan Time Picker
+  // ==================== POPUP HELPER ====================
+  void ShowPopup(
+    BuildContext context, {
+    required String status,
+    required String title,
+    required String message,
+  }) {
+    context.read<PopupInfoLogic>().show(
+          status: status,
+          title: title,
+          message: message,
+        );
+  }
+
+  // ==================== TIME PICKER ====================
   Future<void> selectTime(BuildContext context) async {
     final TimeOfDay? picked = await showTimePicker(
       context: context,
@@ -61,6 +72,7 @@ class FeedScheduleAddLogic extends ChangeNotifier {
     }
   }
 
+  // ==================== WEIGHT CONTROL ====================
   void incrementWeight() {
     currentWeight += dispensePerWeight;
     notifyListeners();
@@ -73,7 +85,7 @@ class FeedScheduleAddLogic extends ChangeNotifier {
     }
   }
 
-  /// ==================== VALIDATION & FORMATTING ====================
+  // ==================== VALIDATION & FORMATTING ====================
   bool validateDescription(String value) {
     return value.trim().length <= 50;
   }
@@ -88,25 +100,37 @@ class FeedScheduleAddLogic extends ChangeNotifier {
     return "$hour:$minute";
   }
 
-  /// ==================== ON SAVE ====================
+  // ==================== ON SAVE ====================
   Future<void> onSave(BuildContext context) async {
     if (selectedTime == null) {
-      _showSnack(context, "Waktu jadwal harus dipilih", isError: true);
+      ShowPopup(
+        context,
+        status: "error",
+        title: "Validasi",
+        message: "Waktu jadwal harus dipilih",
+      );
       return;
     }
     if (!validateDescription(descriptionController.text)) {
-      _showSnack(context, "Deskripsi maksimal 50 karakter", isError: true);
+      ShowPopup(
+        context,
+        status: "error",
+        title: "Validasi",
+        message: "Deskripsi maksimal 50 karakter",
+      );
       return;
     }
 
     final pondDetail =
-        Provider.of<PondDetailLogic>(
-              context,
-              listen: false,
-            ).pondDetailData;
+        Provider.of<PondDetailLogic>(context, listen: false).pondDetailData;
 
     if (pondDetail == null || pondDetail.id <= 0) {
-      _showSnack(context, "Kolam tidak valid", isError: true);
+      ShowPopup(
+        context,
+        status: "error",
+        title: "Data Tidak Valid",
+        message: "Kolam tidak valid",
+      );
       return;
     }
 
@@ -123,14 +147,12 @@ class FeedScheduleAddLogic extends ChangeNotifier {
     );
 
     if (success) {
-      Provider.of<PondDetailLogic>(
-        context,
-        listen: false,
-      ).toggleScheduleForm();
+      // Tutup form setelah berhasil
+      Provider.of<PondDetailLogic>(context, listen: false).toggleScheduleForm();
     }
   }
 
-  /* ----------- ADD SCHEDULE DATA (API CALL) ------------ */
+  // ==================== API CALL ====================
   Future<bool> _addScheduleData(
     BuildContext context, {
     required int unitId,
@@ -152,15 +174,12 @@ class FeedScheduleAddLogic extends ChangeNotifier {
         description: description,
       );
 
-      Logger.debug(
-        "addScheduleData",
-        "Params: {"
-            "unit_id: $unitId, "
-            "schedule: $schedule, "
-            "scheduled_feed_weight: $scheduledFeedWeight, "
-            "description: $description"
-            "}",
-      );
+      Logger.debug("addScheduleData", "Params: {"
+          "unit_id: $unitId, "
+          "schedule: $schedule, "
+          "scheduled_feed_weight: $scheduledFeedWeight, "
+          "description: $description"
+          "}");
       Logger.debug("addScheduleData", "Response: $response");
 
       final payload = response['payload'];
@@ -171,43 +190,35 @@ class FeedScheduleAddLogic extends ChangeNotifier {
         if (errorCode == "409") {
           message = "Jadwal terlalu dekat dengan jadwal lain";
         }
-
-        Provider.of<PondDetailLogic>(
+        ShowPopup(
           context,
-          listen: false,
-        ).HandleProcessResponse(errorCode, message);
+          status: "error",
+          title: "Gagal",
+          message: message,
+        );
         return false;
       }
 
-      Provider.of<PondDetailLogic>(
+      ShowPopup(
         context,
-        listen: false,
-      ).HandleProcessResponse("000", "Berhasil menambahkan jadwal pakan");
+        status: "success",
+        title: "Berhasil",
+        message: "Jadwal pakan berhasil ditambahkan",
+      );
       return true;
     } catch (e) {
       Logger.error("addScheduleData", "Exception: $e");
-      Provider.of<PondDetailLogic>(
+      ShowPopup(
         context,
-        listen: false,
-      ).HandleProcessResponse("500", "Terjadi kesalahan pada sistem");
+        status: "error",
+        title: "Kesalahan",
+        message: "Terjadi kesalahan pada sistem",
+      );
       return false;
     } finally {
       _isAddingSchedule = false;
       notifyListeners();
     }
-  }
-
-  void _showSnack(
-    BuildContext context,
-    String message, {
-    bool isError = false,
-  }) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? Colors.red : Colors.green,
-      ),
-    );
   }
 
   @override

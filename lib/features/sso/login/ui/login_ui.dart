@@ -1,5 +1,7 @@
 // lib/components/auth/login.dart
 import "package:digifloc_mobile_service/core/utils/logger.dart";
+import "package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart";
+import "package:digifloc_mobile_service/features/common/pop_up_info/ui/popup_info_ui.dart";
 import "package:digifloc_mobile_service/features/sso/login/logic/login_logic.dart";
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import "package:flutter/material.dart";
@@ -15,9 +17,14 @@ class LoginUi extends StatelessWidget {
 
     // Hide status bar
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
-    return ChangeNotifierProvider(
-      create: (_) => LoginLogic(),
-      child: const _LoginContentWrapper(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => LoginLogic(),
+          child: const _LoginContentWrapper(),
+        ),
+        ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
+      ],
     );
   }
 }
@@ -91,6 +98,15 @@ class _LoginContentState extends State<_LoginContent> {
   Widget build(BuildContext context) {
     return Stack(
       children: [
+        Consumer<PopupInfoLogic>(
+          builder: (context, popup, _) {
+            return PopupInfoUi(
+              model: popup.popupInfo,
+              property: popup.getProperty(),
+              onClose: popup.hide,
+            );
+          },
+        ),
         Scaffold(
           body: SizedBox(
             width: double.infinity,
@@ -147,12 +163,11 @@ class _LoginContentState extends State<_LoginContent> {
                                 left: 0,
                                 child: GestureDetector(
                                   onTap: () {
-                                   
                                     widget.logic.toOnBoarding();
                                   },
                                   child: Icon(
                                     Icons.arrow_back_ios,
-                                    size: AppTheme.fontSizeLarge  ,
+                                    size: AppTheme.fontSizeLarge,
                                     color: AppTheme.textPrimary,
                                   ),
                                 ),
@@ -346,6 +361,7 @@ class _LoginContentState extends State<_LoginContent> {
                                       }
 
                                       await widget.logic.submitLogin(
+                                        context,
                                         username,
                                         password,
                                       );
@@ -414,13 +430,6 @@ class _LoginContentState extends State<_LoginContent> {
             ),
           ),
         ),
-
-     /*    if (AppTheme.popUpInfoBoxVisible)
-          PopUpInfoBoxUI(
-            onClose: () {
-              widget.logic.closePopup();
-            },
-          ), */
       ],
     );
   }

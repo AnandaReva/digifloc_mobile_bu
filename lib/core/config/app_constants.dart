@@ -3,7 +3,7 @@
 class AppConstants {
   // =================== APP INFO =================== //
   static const String appName = "DigiFloc";
-  static const String appVersion = "0.6.16"; // release.feature.commit
+  static const String appVersion = "0.6.17"; // release.feature.commit
 
   // =================== INTERVAL CONFIG =================== //
   static const int notificationCountInterval = 10;

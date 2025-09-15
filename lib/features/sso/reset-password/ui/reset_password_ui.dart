@@ -1,5 +1,6 @@
 import "package:digifloc_mobile_service/core/config/app_theme.dart";
 import "package:digifloc_mobile_service/core/utils/logger.dart";
+import "package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart";
 import "package:digifloc_mobile_service/features/common/pop_up_info/ui/popup_info_ui.dart";
 import "package:digifloc_mobile_service/features/sso/reset-password/logic/reset_password_logic.dart";
 
@@ -17,8 +18,11 @@ class ResetPasswordUi extends StatelessWidget {
     // Sembunyikan status bar
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
 
-    return ChangeNotifierProvider(
-      create: (_) => ResetPasswordLogic(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ResetPasswordLogic()),
+        ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
+      ],
       child: const _ResetPasswordContentWrapper(),
     );
   }
@@ -58,6 +62,16 @@ class _ResetPasswordContentWrapperState
       builder: (context, logic, child) {
         return Stack(
           children: [
+            // === POPUP ===
+            Consumer<PopupInfoLogic>(
+              builder: (context, popup, _) {
+                return PopupInfoUi(
+                  model: popup.popupInfo,
+                  property: popup.getProperty(),
+                  onClose: popup.hide,
+                );
+              },
+            ),
             Scaffold(
               body: SizedBox(
                 width: double.infinity,
@@ -226,6 +240,7 @@ class _ResetPasswordContentWrapperState
                                     ? null
                                     : () async {
                                         await logic.submitResetRequest(
+                                          context,
                                           emailController.text.trim(),
                                         );
                                       },
@@ -288,8 +303,6 @@ class _ResetPasswordContentWrapperState
                 ),
               ),
             ),
-
-            PopupInfoUi(model: popup.model, onClose: popup.hide),
           ],
         );
       },

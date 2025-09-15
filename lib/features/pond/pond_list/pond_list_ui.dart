@@ -1,14 +1,12 @@
-import "dart:async";
-import "dart:convert";
 import "dart:core";
 
-import "package:digifloc_mobile_service/core/utils/logger.dart";
-import "package:digifloc_mobile_service/core/utils/sharedfPreference.dart";
+import "package:digifloc_mobile_service/core/config/app_theme.dart";
 import "package:digifloc_mobile_service/core/utils/utils.dart";
 
 import "package:digifloc_mobile_service/features/common/app_bar/ui/app_bar_ui.dart";
+import "package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart";
+import "package:digifloc_mobile_service/features/common/pop_up_info/ui/popup_info_ui.dart";
 import "package:digifloc_mobile_service/features/pond/pond_list/logic/pond_list_logic.dart";
-import "package:digifloc_mobile_service/globalVar.dart";
 
 import "package:flutter/material.dart";
 import "package:provider/provider.dart";
@@ -18,33 +16,42 @@ class PondListPageUI extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) {
-        return PondListPageLogic()..init();
-      },
-      child: Consumer<PondListPageLogic>(
-        builder: (context, logic, child) {
-          return Stack(
-            children: [
-              Scaffold(
-                appBar: AppBarUI(),
-                backgroundColor: GlobalVar.backgroundColor,
-                body: const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: PondListPageUIContent(),
-                ),
-              ),
-              if (GlobalVar.popUpInfoBoxVisible)
-                PopUpInfoBoxUI(
-                  onClose: () {
-                    GlobalVar.popUpInfoBoxVisible = false;
-                    logic.safeNotifyListeners();
-                  },
-                ),
-            ],
-          );
-        },
-      ),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) {
+            return PondListPageLogic()..init();
+          },
+          child: Consumer<PondListPageLogic>(
+            builder: (context, logic, child) {
+              return Stack(
+                children: [
+                  Consumer<PopupInfoLogic>(
+                    builder: (context, popup, _) {
+                      return PopupInfoUi(
+                        model: popup.popupInfo,
+                        property: popup.getProperty(),
+                        onClose: popup.hide,
+                      );
+                    },
+                  ),
+
+                  Scaffold(
+                    appBar: AppBarUI(),
+                    backgroundColor: AppTheme.backgroundColor,
+                    body: const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: PondListPageUIContent(),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+
+        ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
+      ],
     );
   }
 }
@@ -67,7 +74,7 @@ class PondListPageUIContent extends StatelessWidget {
                 value: logic.state.orderBy,
                 icon: const Icon(
                   Icons.expand_more,
-                  color: GlobalVar.textPrimary,
+                  color: AppTheme.textPrimary,
                 ),
                 dropdownColor: Colors.white,
                 borderRadius: BorderRadius.circular(10),
@@ -82,21 +89,21 @@ class PondListPageUIContent extends StatelessWidget {
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                      color: GlobalVar.textPrimary,
+                      color: AppTheme.textPrimary,
                       width: 1.5,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                      color: GlobalVar.textPrimary,
+                      color: AppTheme.textPrimary,
                       width: 1.5,
                     ),
                   ),
                 ),
                 style: const TextStyle(
                   fontSize: 11,
-                  color: GlobalVar.textPrimary,
+                  color: AppTheme.textPrimary,
                 ),
                 items: const [
                   DropdownMenuItem(
@@ -124,7 +131,7 @@ class PondListPageUIContent extends StatelessWidget {
               child: DropdownButtonFormField<String>(
                 icon: const Icon(
                   Icons.expand_more,
-                  color: GlobalVar.textPrimary,
+                  color: AppTheme.textPrimary,
                 ),
                 value: logic.state.status?.toString() ?? '',
                 dropdownColor: Colors.white,
@@ -140,21 +147,21 @@ class PondListPageUIContent extends StatelessWidget {
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                      color: GlobalVar.textPrimary,
+                      color: AppTheme.textPrimary,
                       width: 1.5,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                      color: GlobalVar.textPrimary,
+                      color: AppTheme.textPrimary,
                       width: 1.5,
                     ),
                   ),
                 ),
                 style: const TextStyle(
                   fontSize: 11,
-                  color: GlobalVar.textPrimary,
+                  color: AppTheme.textPrimary,
                 ),
                 items: const [
                   DropdownMenuItem(
@@ -198,14 +205,14 @@ class PondListPageUIContent extends StatelessWidget {
               icon: Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: GlobalVar.primaryColor.withOpacity(0.15),
+                  color: AppTheme.primaryColor.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
                   logic.state.sortType == 'asc'
                       ? Icons.arrow_upward_sharp
                       : Icons.arrow_downward_sharp,
-                  color: GlobalVar.primaryColor,
+                  color: AppTheme.primaryColor,
                 ),
               ),
               tooltip: 'Urutan: ${logic.state.sortType.toUpperCase()}',
@@ -231,14 +238,14 @@ class PondListPageUIContent extends StatelessWidget {
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                      color: GlobalVar.textPrimary,
+                      color: AppTheme.textPrimary,
                       width: 1.5,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                      color: GlobalVar.secondaryColor,
+                      color: AppTheme.secondaryColor,
                       width: 1.5,
                     ),
                   ),
@@ -260,7 +267,8 @@ class PondListPageUIContent extends StatelessWidget {
               icon: const Icon(Icons.search),
               tooltip: 'Cari kolam',
               onPressed: () {
-                logic.searchPonds();
+              
+                logic.searchPonds(context);
               },
             ),
           ],
@@ -281,7 +289,7 @@ class PondListPageUIContent extends StatelessWidget {
               if (!logic.state.isFetchingPonds &&
                   scrollInfo.metrics.pixels ==
                       scrollInfo.metrics.maxScrollExtent) {
-                logic.loadMorePonds();
+                logic.loadMorePonds(context);
               }
               return false;
             },
@@ -347,8 +355,8 @@ class PondListPageUIContent extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: isActive
-                                      ? GlobalVar.primaryColor
-                                      : GlobalVar.nonActiveColor,
+                                      ? AppTheme.primaryColor
+                                      : AppTheme.nonActiveColor,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
@@ -374,19 +382,16 @@ class PondListPageUIContent extends StatelessWidget {
                                   Icon(
                                     Icons.set_meal,
                                     color: !isActive
-                                        ? GlobalVar.nonActiveColor
-                                        : feedWeight <
-                                              GlobalVar.feedCapacityLowerLimit
-                                        ? GlobalVar.dangerColor
-                                        : GlobalVar.primaryColor,
+                                        ? AppTheme.nonActiveColor                                     
+                                        : AppTheme.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
                                     "${((pond['feed_capacity_weight'] ?? 0).toDouble()).toStringAsFixed(2)} kg",
                                     style: TextStyle(
                                       color: isActive
-                                          ? GlobalVar.textPrimary
-                                          : GlobalVar.nonActiveColor,
+                                          ? AppTheme.textPrimary
+                                          : AppTheme.nonActiveColor,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -399,21 +404,21 @@ class PondListPageUIContent extends StatelessWidget {
                                   Icon(
                                     Icons.flash_on,
                                     color: !isActive
-                                        ? GlobalVar.nonActiveColor
+                                        ? AppTheme.nonActiveColor
                                         : (pond['current'] ?? 0) <
                                                   currentMinTH ||
                                               (pond['current'] ?? 0) >
                                                   currentMaxTH
-                                        ? GlobalVar.dangerColor
-                                        : GlobalVar.primaryColor,
+                                        ? AppTheme.dangerColor
+                                        : AppTheme.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
                                     "${isActive ? ((pond['current'] ?? 0).toDouble()).toStringAsFixed(2) : "0.00"} A",
                                     style: TextStyle(
                                       color: isActive
-                                          ? GlobalVar.textPrimary
-                                          : GlobalVar.nonActiveColor,
+                                          ? AppTheme.textPrimary
+                                          : AppTheme.nonActiveColor,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -426,19 +431,19 @@ class PondListPageUIContent extends StatelessWidget {
                                   Icon(
                                     Icons.thermostat,
                                     color: !isActive
-                                        ? GlobalVar.nonActiveColor
+                                        ? AppTheme.nonActiveColor
                                         : temperature < temperatureMinTH ||
                                               temperature > temperatureMaxTH
-                                        ? GlobalVar.dangerColor
-                                        : GlobalVar.primaryColor,
+                                        ? AppTheme.dangerColor
+                                        : AppTheme.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
                                     "${isActive ? temperature.toStringAsFixed(2) : "0.00"}° C",
                                     style: TextStyle(
                                       color: isActive
-                                          ? GlobalVar.textPrimary
-                                          : GlobalVar.nonActiveColor,
+                                          ? AppTheme.textPrimary
+                                          : AppTheme.nonActiveColor,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -451,18 +456,18 @@ class PondListPageUIContent extends StatelessWidget {
                                   Icon(
                                     Icons.water_drop_outlined,
                                     color: !isActive
-                                        ? GlobalVar.nonActiveColor
+                                        ? AppTheme.nonActiveColor
                                         : ph < phMinTH || ph > phMaxTH
-                                        ? GlobalVar.dangerColor
-                                        : GlobalVar.primaryColor,
+                                        ? AppTheme.dangerColor
+                                        : AppTheme.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
                                     "${isActive ? ph.toStringAsFixed(2) : "0.00"}",
                                     style: TextStyle(
                                       color: isActive
-                                          ? GlobalVar.textPrimary
-                                          : GlobalVar.nonActiveColor,
+                                          ? AppTheme.textPrimary
+                                          : AppTheme.nonActiveColor,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -477,9 +482,9 @@ class PondListPageUIContent extends StatelessWidget {
                                 ? "Waktu Terakhir: ${Utils.epochToDate(pond['last_sensor_timestamp'])}"
                                 : "Aktivitas Terakhir: ${Utils.epochToDate(pond['last_activity_timestamp'])}",
                             style: TextStyle(
-                              color: GlobalVar.textPrimary,
+                              color: AppTheme.textPrimary,
                               fontWeight: FontWeight.w200,
-                              fontSize: GlobalVar.fontSizeSmall,
+                              fontSize: AppTheme.fontSizeSmall,
                             ),
                           ),
                         ],

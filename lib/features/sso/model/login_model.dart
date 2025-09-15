@@ -1,4 +1,4 @@
-// lib/core/models/login_model.dart
+
 
 class LoginModel {
   String usernameLogin;

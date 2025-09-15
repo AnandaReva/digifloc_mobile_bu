@@ -1,31 +1,52 @@
-class PondActivityModel {
-  final int id;
-  final String type;
-  final String description;
-  final int timestamp;
+class PondActivityListModel {
+  final String sortType;
+  final String orderBy;
+  final String activityType;
+  final int pageSize;
+  final int currentPage;
+  final int totalPages;
+  final int totalData;
+  final int lastFetchedPage;
+  final bool isFetchingPondActivities;
+  final List<Map<String, dynamic>> pondActivities;
 
-  PondActivityModel({
-    required this.id,
-    required this.type,
-    required this.description,
-    required this.timestamp,
+  PondActivityListModel({
+    this.sortType = "desc",
+    this.orderBy = "timestamp",
+    this.activityType = "",
+    this.pageSize = 10,
+    this.currentPage = 1,
+    this.totalPages = 0,
+    this.totalData = 0,
+    this.lastFetchedPage = 0,
+    this.isFetchingPondActivities = false,
+    this.pondActivities = const [],
   });
 
-  factory PondActivityModel.fromJson(Map<String, dynamic> json) {
-    return PondActivityModel(
-      id: json['id'] ?? 0,
-      type: json['type'] ?? '',
-      description: json['description'] ?? '',
-      timestamp: json['timestamp'] ?? 0,
+  PondActivityListModel copyWith({
+    String? sortType,
+    String? orderBy,
+    String? activityType,
+    int? pageSize,
+    int? currentPage,
+    int? totalPages,
+    int? totalData,
+    int? lastFetchedPage,
+    bool? isFetchingPondActivities,
+    List<Map<String, dynamic>>? pondActivities,
+  }) {
+    return PondActivityListModel(
+      sortType: sortType ?? this.sortType,
+      orderBy: orderBy ?? this.orderBy,
+      activityType: activityType ?? this.activityType,
+      pageSize: pageSize ?? this.pageSize,
+      currentPage: currentPage ?? this.currentPage,
+      totalPages: totalPages ?? this.totalPages,
+      totalData: totalData ?? this.totalData,
+      lastFetchedPage: lastFetchedPage ?? this.lastFetchedPage,
+      isFetchingPondActivities:
+          isFetchingPondActivities ?? this.isFetchingPondActivities,
+      pondActivities: pondActivities ?? this.pondActivities,
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      "id": id,
-      "type": type,
-      "description": description,
-      "timestamp": timestamp,
-    };
   }
 }

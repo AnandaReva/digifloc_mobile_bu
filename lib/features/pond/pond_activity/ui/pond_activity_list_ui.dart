@@ -1,6 +1,5 @@
-
-import 'package:digifloc_mobile_service/globalVar.dart';
-
+import 'package:digifloc_mobile_service/core/config/app_theme.dart';
+import 'package:digifloc_mobile_service/features/pond/pond_activity/logic/pond_activity__list_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -16,9 +15,7 @@ class PondActivityListUI extends StatelessWidget {
         Future.microtask(() => logic.init(context));
         return logic;
       },
-      child: Container(
-        child: const PondActivityListUIContent(),
-      ),
+      child: const PondActivityListUIContent(),
     );
   }
 }
@@ -36,7 +33,6 @@ class PondActivityListUIContent extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ===================== Header & Controls =====================
             _PondActivityListView(
               key: const ValueKey('listView'),
               logic: logic,
@@ -49,7 +45,6 @@ class PondActivityListUIContent extends StatelessWidget {
   }
 }
 
-// Widget untuk Daftar Jadwal (kode yang sudah ada, dipindahkan ke sini)
 class _PondActivityListView extends StatelessWidget {
   const _PondActivityListView({
     super.key,
@@ -64,148 +59,38 @@ class _PondActivityListView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // ===================== Search & Filter =====================
-        // Row(
-        //   mainAxisSize: MainAxisSize.max,
-        //   children: [
-        //     SizedBox(
-        //       width: 120, // dropdown orderBy lebih kecil
-        //       child: DropdownButtonFormField<String>(
-        //         value: logic.orderBy,
-        //         decoration: InputDecoration(
-        //           filled: true,
-        //           fillColor: Colors.white,
-        //           isDense: true,
-        //           contentPadding: const EdgeInsets.symmetric(
-        //             horizontal: 8,
-        //             vertical: 6,
-        //           ),
-        //           border: OutlineInputBorder(
-        //             borderRadius: BorderRadius.circular(10),
-        //             borderSide: const BorderSide(
-        //               color: Colors.green,
-        //               width: 1.5,
-        //             ),
-        //           ),
-        //         ),
-        //         style: const TextStyle(fontSize: 11, color: Colors.black),
-        //         items: const [
-        //           DropdownMenuItem(
-        //             value: 'timestamp',
-        //             child: Text(
-        //               'Waktu terakhir',
-        //               style: TextStyle(fontSize: 12),
-        //             ),
-        //           ),
-        //         ],
-        //         onChanged: (val) => logic.updateOrderBy(val ?? 'timestamp'),
-        //       ),
-        //     ),
-        //     const SizedBox(width: 5),
-        //     SizedBox(
-        //       width: 120, // dropdown activityType lebih ramping
-        //       child: DropdownButtonFormField<String>(
-        //         value: logic.activityType,
-        //         decoration: InputDecoration(
-        //           filled: true,
-        //           fillColor: Colors.white,
-        //           isDense: true,
-        //           contentPadding: const EdgeInsets.symmetric(
-        //             horizontal: 8,
-        //             vertical: 6,
-        //           ),
-        //           border: OutlineInputBorder(
-        //             borderRadius: BorderRadius.circular(10),
-        //             borderSide: const BorderSide(
-        //               color: Colors.green,
-        //               width: 1.5,
-        //             ),
-        //           ),
-        //         ),
-        //         style: const TextStyle(fontSize: 11, color: Colors.black),
-        //         items: const [
-        //           DropdownMenuItem(
-        //             value: '',
-        //             child: Text('Semua', style: TextStyle(fontSize: 12)),
-        //           ),
-        //           DropdownMenuItem(
-        //             value: 'register',
-        //             child: Text('Didaftarkan', style: TextStyle(fontSize: 12)),
-        //           ),
-        //           DropdownMenuItem(
-        //             value: 'update',
-        //             child: Text('Diperbarui', style: TextStyle(fontSize: 12)),
-        //           ),
-        //           DropdownMenuItem(
-        //             value: 'connect',
-        //             child: Text('Terhubung', style: TextStyle(fontSize: 12)),
-        //           ),
-        //           DropdownMenuItem(
-        //             value: 'disconnect',
-        //             child: Text('Terputus', style: TextStyle(fontSize: 12)),
-        //           ),
-        //         ],
-        //         onChanged: (val) => logic.updateActivityType(val ?? ''),
-        //       ),
-        //     ),
-        //     const SizedBox(width: 5),
-        //     SizedBox(
-        //       width: 40,
-        //       child: IconButton(
-        //         onPressed: () => logic.updateSortType(
-        //           logic.sortType == 'asc' ? 'desc' : 'asc',
-        //         ),
-        //         icon: Icon(
-        //           logic.sortType == 'asc'
-        //               ? Icons.arrow_upward
-        //               : Icons.arrow_downward,
-        //           color: Colors.blueAccent,
-        //           size: 20,
-        //         ),
-        //         tooltip: 'Urutan: ${logic.sortType.toUpperCase()}',
-        //       ),
-        //     ),
-        //   ],
-        // ),
-        // const SizedBox(height: 16),
-
-        // ===================== Data Summary =====================
-        // (Salin kode Row Data Summary Anda di sini)
+        // Header Info
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Chip(
               label: Text(
-                'Jumlah data: ${logic.pondActivitys.length} / ${logic.totalData}',
+                'Jumlah data: ${logic.state.pondActivities.length} / ${logic.state.totalData}',
                 style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
               ),
-              backgroundColor: GlobalVar.secondaryColor,
+              backgroundColor: AppTheme.secondaryColor,
             ),
-            // Text(
-            //   'Halaman ${logic.currentPage}/${logic.totalPages}',
-            //   style: theme.textTheme.bodySmall?.copyWith(
-            //     color: Colors.grey.shade600,
-            //   ),
-            // ),
           ],
         ),
         const SizedBox(height: 12),
 
-        // ===================== PondActivity List =====================
+        // List
         ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height,
           ),
           child: NotificationListener<ScrollNotification>(
             onNotification: (scrollInfo) {
-              if (!logic.isFetchingPondActivitys &&
+              if (!logic.state.isFetchingPondActivities &&
                   scrollInfo.metrics.pixels >=
                       scrollInfo.metrics.maxScrollExtent - 200) {
-                logic.loadMorepondActivitys();
+                logic.loadMorePondActivities();
               }
               return false;
             },
-            child: logic.pondActivitys.isEmpty && !logic.isFetchingPondActivitys
+            child:
+                logic.state.pondActivities.isEmpty &&
+                    !logic.state.isFetchingPondActivities
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -229,32 +114,31 @@ class _PondActivityListView extends StatelessWidget {
                     shrinkWrap: true,
                     physics: const AlwaysScrollableScrollPhysics(),
                     itemCount:
-                        logic.pondActivitys.length +
-                        (logic.isFetchingPondActivitys ? 1 : 0),
+                        logic.state.pondActivities.length +
+                        (logic.state.isFetchingPondActivities ? 1 : 0),
                     itemBuilder: (context, index) {
-                      if (index >= logic.pondActivitys.length) {
+                      if (index >= logic.state.pondActivities.length) {
                         return const Padding(
                           padding: EdgeInsets.all(16),
                           child: Center(child: CircularProgressIndicator()),
                         );
                       }
 
-                      final pondActivity = logic.pondActivitys[index];
+                      final pondActivity = logic.state.pondActivities[index];
+
                       final timestamp = pondActivity['timestamp'] ?? 0;
                       final activity = pondActivity['activity'] ?? "-";
                       final description =
                           pondActivity['description'] ?? "Tidak ada deskripsi";
                       final actor = pondActivity['actor_full_name'] ?? "Sistem";
 
-                      // ✅ Ambil nama aktivitas lokal, fallback ke nama asli jika tidak ada di map
                       final displayActivity =
                           logic.activityToLocalConversion[activity] ?? activity;
 
-                      // Format timestamp
                       final formattedTime = DateFormat('dd/MM/yyyy HH:mm')
                           .format(
                             DateTime.fromMillisecondsSinceEpoch(
-                              timestamp * 1000,
+                              (timestamp is int ? timestamp : 0) * 1000,
                             ),
                           );
 
@@ -267,7 +151,7 @@ class _PondActivityListView extends StatelessWidget {
                           child: InkWell(
                             borderRadius: BorderRadius.circular(14),
                             onTap: () {
-                              //  before/after modal
+                              // TODO: bisa munculin modal detail kalau perlu
                             },
                             child: Padding(
                               padding: const EdgeInsets.all(16),
@@ -279,7 +163,6 @@ class _PondActivityListView extends StatelessWidget {
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      // Gunakan displayActivity dari map konversi
                                       Chip(
                                         label: Text(
                                           displayActivity,
@@ -297,8 +180,6 @@ class _PondActivityListView extends StatelessWidget {
                                             ? Colors.red
                                             : Colors.blueGrey,
                                       ),
-
-                                      // Timestamp kecil di kanan
                                       Text(
                                         formattedTime,
                                         style: theme.textTheme.bodySmall
@@ -310,20 +191,14 @@ class _PondActivityListView extends StatelessWidget {
                                       ),
                                     ],
                                   ),
-
                                   const SizedBox(height: 8),
-
-                                  // Aktor
                                   Text(
                                     "Oleh: $actor",
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: Colors.grey.shade700,
                                     ),
                                   ),
-
                                   const SizedBox(height: 8),
-
-                                  // Deskripsi
                                   Text(
                                     description,
                                     style: theme.textTheme.bodyMedium?.copyWith(

@@ -1,6 +1,6 @@
+import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/features/feed_cycle.dart/logic/feed_cycle_logic.dart';
 import 'package:flutter/material.dart';
-import 'package:digifloc_mobile_service/globalVar.dart';
 
 
 class FeedCycleUi extends StatefulWidget {
@@ -33,12 +33,12 @@ class _CycleUIState extends State<FeedCycleUi> {
       builder: (context, _) {
         if (logic.isLoading) {
           return const Center(
-            child: CircularProgressIndicator(color: GlobalVar.primaryColor),
+            child: CircularProgressIndicator(color: AppTheme.primaryColor),
           );
         }
 
         return Card(
-          color: GlobalVar.backgroundColor,
+          color: AppTheme.backgroundColor,
           elevation: 2,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
@@ -63,8 +63,8 @@ class _CycleUIState extends State<FeedCycleUi> {
                   ElevatedButton(
                     onPressed: logic.startCycle,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: GlobalVar.primaryColor,
-                      foregroundColor: GlobalVar.backgroundColor,
+                      backgroundColor: AppTheme.primaryColor,
+                      foregroundColor: AppTheme.backgroundColor,
                       minimumSize: const Size(double.infinity, 48),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15),
@@ -96,7 +96,7 @@ class _CycleUIState extends State<FeedCycleUi> {
 
                       const Icon(
                         Icons.arrow_forward_rounded, 
-                        color: GlobalVar.primaryColor,
+                        color: AppTheme.primaryColor,
                         size: 36,
                       ),
 
@@ -124,8 +124,8 @@ class _CycleUIState extends State<FeedCycleUi> {
                   ElevatedButton(
                     onPressed: logic.stopCycle,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: GlobalVar.primaryColor,
-                      foregroundColor: GlobalVar.backgroundColor,
+                      backgroundColor: AppTheme.primaryColor,
+                      foregroundColor: AppTheme.backgroundColor,
                       minimumSize: const Size(double.infinity, 48),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15),

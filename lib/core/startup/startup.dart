@@ -89,7 +89,7 @@ class StartUp {
           value != null && value.trim().isNotEmpty && value != "null";
 
       final api = ApiSsoService();
-      final repo = Loginrepository(api);
+      final repo = LoginRepository(api);
 
       // 🔹 Jika token lama masih valid → sync ke DB
       if (isValid(storedToken)) {
