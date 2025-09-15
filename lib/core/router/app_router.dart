@@ -37,7 +37,7 @@ class AppRouter {
       ),
       GoRoute(
         path: '/pond-list-page',
-        builder: (context, state) => PondActivityListPage(),
+        builder: (context, state) => PondActivityListUI(),
       ),
       GoRoute(
         path: '/pond-detail/:pondId',

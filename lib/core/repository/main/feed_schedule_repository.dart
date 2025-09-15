@@ -26,7 +26,7 @@ class FeedScheduleRepository {
     );
   }
 
-  Future<Map<String, dynamic>> addSchedule({
+  Future<Map<String, dynamic>> addScheduleData({
     required int unitId,
     required String schedule,
     required double scheduledFeedWeight,

@@ -1,4 +1,4 @@
-class PondDetailDataModel {
+class PondDetailModel {
   final int id;
   final String name;
   final int status;
@@ -10,7 +10,7 @@ class PondDetailDataModel {
   final int cityId;
   final String cityName;
 
-  PondDetailDataModel({
+  PondDetailModel({
     required this.id,
     required this.name,
     required this.status,
@@ -23,8 +23,8 @@ class PondDetailDataModel {
     required this.cityName,
   });
 
-  factory PondDetailDataModel.fromJson(Map<String, dynamic> json) {
-    return PondDetailDataModel(
+  factory PondDetailModel.fromJson(Map<String, dynamic> json) {
+    return PondDetailModel(
       id: json['id'] ?? 0,
       name: json['name'] ?? '',
       status: json['status'] ?? 0,

@@ -1,4 +1,4 @@
-import 'package:digifloc_mobile_service/features/pond/pond_detail/model/pond_detail_data_model.dart';
+import 'package:digifloc_mobile_service/features/pond/pond_detail/model/pond_detail_model.dart';
 import 'package:digifloc_mobile_service/features/pond/pond_detail/model/pond_sensors_treshold_model.dart';
 import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
@@ -10,7 +10,7 @@ class PondDetailLogic extends ChangeNotifier {
   final PondRepository repo = PondRepository(ApiMainService());
 
   /// State pond detail dan sensor threshold dipisah
-  PondDetailDataModel? pondDetailData;
+  PondDetailModel? pondDetailData;
   PondSensorsTresholdModel? sensorsThreshold;
 
   bool isAddingSchedule = false;
@@ -77,7 +77,7 @@ class PondDetailLogic extends ChangeNotifier {
       // Parse pond detail dan sensors threshold secara terpisah
       final pondDetailJson = payload['pond_detail'] ?? {};
 
-      pondDetailData = PondDetailDataModel.fromJson(pondDetailJson);
+      pondDetailData = PondDetailModel.fromJson(pondDetailJson);
       sensorsThreshold = PondSensorsTresholdModel.fromJson(pondDetailJson);
 
       safeNotifyListeners();

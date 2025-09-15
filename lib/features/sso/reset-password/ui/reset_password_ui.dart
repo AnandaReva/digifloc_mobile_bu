@@ -1,10 +1,11 @@
+import "package:digifloc_mobile_service/core/config/app_theme.dart";
 import "package:digifloc_mobile_service/core/utils/logger.dart";
+import "package:digifloc_mobile_service/features/common/pop_up_info/ui/popup_info_ui.dart";
 import "package:digifloc_mobile_service/features/sso/reset-password/logic/reset_password_logic.dart";
 
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:provider/provider.dart";
-import "package:digifloc_mobile_service/globalVar.dart";
 
 class ResetPasswordUi extends StatelessWidget {
   const ResetPasswordUi({super.key});
@@ -110,14 +111,12 @@ class _ResetPasswordContentWrapperState
                                   left: 0,
                                   child: GestureDetector(
                                     onTap: () {
-                                      if (GlobalVar.router != null) {
-                                        GlobalVar.router!.go('/login');
-                                      }
+                                      logic.toLoginPage();
                                     },
                                     child: Icon(
                                       Icons.arrow_back_ios,
-                                      size: GlobalVar.fontSizeLarge,
-                                      color: GlobalVar.textPrimary,
+                                      size: AppTheme.fontSizeLarge,
+                                      color: AppTheme.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -125,38 +124,38 @@ class _ResetPasswordContentWrapperState
                                   child: Text(
                                     'Reset Password',
                                     style: TextStyle(
-                                      fontSize: GlobalVar.fontSizeLarge,
+                                      fontSize: AppTheme.fontSizeLarge,
                                       fontWeight: FontWeight.w600,
-                                      color: GlobalVar.textPrimary,
+                                      color: AppTheme.textPrimary,
                                     ),
                                   ),
                                 ),
                               ],
                             ),
 
-                            SizedBox(height: GlobalVar.paddingXL),
+                            SizedBox(height: AppTheme.paddingXL),
 
                             Text(
                               'Masukkan email Anda untuk menerima link reset password',
                               style: TextStyle(
-                                fontSize: GlobalVar.fontSizeRegular,
-                                color: GlobalVar.textSecondary,
+                                fontSize: AppTheme.fontSizeRegular,
+                                color: AppTheme.textSecondary,
                                 height: 1.4,
                               ),
                             ),
 
-                            SizedBox(height: GlobalVar.paddingXL),
+                            SizedBox(height: AppTheme.paddingXL),
 
                             // Label email
                             Text(
                               'Email',
                               style: TextStyle(
-                                fontSize: GlobalVar.fontSizeRegular,
+                                fontSize: AppTheme.fontSizeRegular,
                                 fontWeight: FontWeight.w500,
-                                color: GlobalVar.textPrimary,
+                                color: AppTheme.textPrimary,
                               ),
                             ),
-                            SizedBox(height: GlobalVar.paddingSmall),
+                            SizedBox(height: AppTheme.paddingSmall),
 
                             // Input email
                             TextField(
@@ -166,11 +165,11 @@ class _ResetPasswordContentWrapperState
                               decoration: InputDecoration(
                                 hintText: 'Masukkan email Anda',
                                 hintStyle: TextStyle(
-                                  color: GlobalVar.textSecondary,
+                                  color: AppTheme.textSecondary,
                                 ),
                                 suffixIcon: Icon(
                                   Icons.email_outlined,
-                                  color: GlobalVar.textSecondary,
+                                  color: AppTheme.textSecondary,
                                 ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
@@ -189,7 +188,7 @@ class _ResetPasswordContentWrapperState
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
                                   borderSide: const BorderSide(
-                                    color: GlobalVar.primaryColor,
+                                    color: AppTheme.primaryColor,
                                     width: 2,
                                   ),
                                 ),
@@ -199,7 +198,7 @@ class _ResetPasswordContentWrapperState
                                 ),
                               ),
                               style: TextStyle(
-                                fontSize: GlobalVar.fontSizeRegular,
+                                fontSize: AppTheme.fontSizeRegular,
                               ),
                             ),
 
@@ -233,12 +232,12 @@ class _ResetPasswordContentWrapperState
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: logic.isLoading
                                       ? Colors.grey
-                                      : GlobalVar.primaryColor,
+                                      : AppTheme.primaryColor,
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(
-                                      GlobalVar.paddingXL,
+                                      AppTheme.paddingXL,
                                     ),
                                   ),
                                 ),
@@ -257,27 +256,25 @@ class _ResetPasswordContentWrapperState
                                     : Text(
                                         'Kirim Link Reset',
                                         style: TextStyle(
-                                          fontSize: GlobalVar.fontSizeMedium,
+                                          fontSize: AppTheme.fontSizeMedium,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
                               ),
                             ),
 
-                            SizedBox(height: GlobalVar.paddingLarge),
+                            SizedBox(height: AppTheme.paddingLarge),
 
                             Center(
                               child: GestureDetector(
                                 onTap: () {
-                                  if (GlobalVar.router != null) {
-                                    GlobalVar.router!.go('/login');
-                                  }
+                                  logic.toLoginPage();
                                 },
                                 child: Text(
                                   'Kembali ke Login',
                                   style: TextStyle(
-                                    fontSize: GlobalVar.fontSizeRegular,
-                                    color: GlobalVar.primaryColor,
+                                    fontSize: AppTheme.fontSizeRegular,
+                                    color: AppTheme.primaryColor,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -292,19 +289,10 @@ class _ResetPasswordContentWrapperState
               ),
             ),
 
-            if (GlobalVar.popUpInfoBoxVisible)
-              PopUpInfoBoxUI(
-                onClose: () {
-                  logic.closePopup();
-                },
-              ),
+            PopupInfoUi(model: popup.model, onClose: popup.hide),
           ],
         );
       },
     );
   }
 }
-
-
-
-

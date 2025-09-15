@@ -5,12 +5,16 @@ import 'package:digifloc_mobile_service/core/config/app_constants.dart';
 import 'package:digifloc_mobile_service/core/repository/main/user_notification_repository.dart';
 import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/features/common/notification/logic/notification_delete_data_logic.dart';
 import 'package:digifloc_mobile_service/features/common/notification/model/notification_list_model.dart';
+import 'package:digifloc_mobile_service/features/common/pop_up_info/model/popup_info_model.dart';
 import 'package:flutter/material.dart';
-
 
 class NotificationListLogic extends ChangeNotifier {
   final repo = UserNotificationRepository(ApiMainService());
+  final deleteLogic = NotificationDeleteDataLogic();
+
+  PopupInfoModel popupInfo = PopupInfoModel();
 
   int pageSize = 10;
   int currentPage = 1;
@@ -94,14 +98,19 @@ class NotificationListLogic extends ChangeNotifier {
 
       final payload = response["payload"];
       if (payload?["status"] != "success") {
-        _handleProcessError(payload?["error_code"], "Gagal mengambil data notifikasi");
+        _handleProcessError(
+          payload?["error_code"],
+          "Gagal mengambil data notifikasi",
+        );
         return false;
       }
 
       totalData = payload["total_data"];
       final List list = payload["notification_list"] ?? [];
 
-      final newList = list.map((n) => NotificationListModel.fromJson(n)).toList();
+      final newList = list
+          .map((n) => NotificationListModel.fromJson(n))
+          .toList();
 
       for (var notif in newList) {
         if (!notifications.any((d) => d.id == notif.id)) {
@@ -144,7 +153,9 @@ class NotificationListLogic extends ChangeNotifier {
       if (payload?["status"] != "success") return;
 
       final List list = payload["notification_list"] ?? [];
-      final latest = list.map((n) => NotificationListModel.fromJson(n)).toList();
+      final latest = list
+          .map((n) => NotificationListModel.fromJson(n))
+          .toList();
 
       for (var notif in latest) {
         final index = notifications.indexWhere((d) => d.id == notif.id);
@@ -169,63 +180,41 @@ class NotificationListLogic extends ChangeNotifier {
   }
 
   Future<bool> deleteUserNotification(int notificationIdParam) async {
-    LoadingSpinnerLogic.show();
-    safeNotifyListeners();
-
-    final removedNotif = notifications.firstWhere(
-      (item) => item.id == notificationIdParam,
-      orElse: () => NotificationListModel(id: -1, title: "", message: ""),
-    );
-
-    notifications.removeWhere((item) => item.id == notificationIdParam);
-    safeNotifyListeners();
-
-    try {
-      final response = await repo.deleteUserNotification(notificationIdParam);
-
-      if (response["success"] != true) {
-        if (removedNotif.id != -1) {
-          notifications.insert(0, removedNotif);
-          safeNotifyListeners();
-        }
-        _handleProcessError(
-          response["error_code"]?.toString() ?? "500",
-          response["error_message"] ?? "Gagal menghapus notifikasi",
-        );
-        return false;
-      }
-
-      final payload = response["payload"];
-      if (payload == null || payload["status"] != "success") {
-        if (removedNotif.id != -1) {
-          notifications.insert(0, removedNotif);
-          safeNotifyListeners();
-        }
-        _handleProcessError("500", "Gagal menghapus notifikasi");
-        return false;
-      }
-
-      totalData = totalData - 1;
-      Logger.debug(
-        "_deleteUserNotification",
-        "Notifikasi dengan ID $notificationIdParam berhasil dihapus",
-      );
-      return true;
-    } catch (e, stackTrace) {
-      Logger.error("_deleteUserNotification", "Exception: $e\n$stackTrace");
-      if (removedNotif.id != -1) {
-        notifications.insert(0, removedNotif);
+    return await deleteLogic.deleteUserNotification(
+      notificationId: notificationIdParam,
+      notifications: notifications,
+      totalData: totalData,
+      onUpdateList: (updatedList) {
+        notifications = updatedList;
         safeNotifyListeners();
-      }
-      _handleProcessError("500", "Gagal menghapus notifikasi");
-      return false;
-    } finally {
-      LoadingSpinnerLogic.hide();
-      safeNotifyListeners();
-    }
+      },
+      onError: (code, message) {
+        _handleProcessError(code, message);
+        showPopup("error", "Gagal", message);
+      },
+      onUpdateTotalData: (newTotal) {
+        totalData = newTotal;
+        safeNotifyListeners();
+      },
+    );
   }
 
   void _handleProcessError(String? code, String message) {
     Logger.error("NotificationListLogic", "Error $code: $message");
+  }
+
+  void showPopup(String status, String title, String message) {
+    popupInfo = PopupInfoModel(
+      status: status,
+      errorTitle: title,
+      errorMessage: message,
+      visible: true,
+    );
+    safeNotifyListeners();
+  }
+
+  void hidePopup() {
+    popupInfo = popupInfo.copyWith(visible: false);
+    safeNotifyListeners();
   }
 }

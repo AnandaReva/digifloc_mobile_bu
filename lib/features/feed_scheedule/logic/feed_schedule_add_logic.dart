@@ -1,6 +1,9 @@
+import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
+import 'package:digifloc_mobile_service/core/repository/main/feed_schedule_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/features/pond/pond_detail/ui/pond_detail_ui.dart';
+import 'package:digifloc_mobile_service/features/pond/pond_detail/logic/pond_detail_logic.dart';
+import 'package:digifloc_mobile_service/features/pond/pond_detail/model/pond_detail_model.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -16,9 +19,12 @@ class FeedScheduleAddLogic extends ChangeNotifier {
   final double dispensePerWeight;
   double currentWeight;
 
+  final FeedScheduleRepository _repository;
+
   FeedScheduleAddLogic({required double initialDispenseWeight})
     : dispensePerWeight = initialDispenseWeight,
-      currentWeight = initialDispenseWeight;
+      currentWeight = initialDispenseWeight,
+      _repository = FeedScheduleRepository(ApiMainService());
 
   // Method untuk menampilkan Time Picker
   Future<void> selectTime(BuildContext context) async {
@@ -27,7 +33,6 @@ class FeedScheduleAddLogic extends ChangeNotifier {
       initialTime: selectedTime ?? TimeOfDay.now(),
       builder: (BuildContext context, Widget? child) {
         return MediaQuery(
-          // Paksa TimePicker menggunakan format 24 jam
           data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
           child: Theme(
             data: ThemeData.light().copyWith(
@@ -85,7 +90,6 @@ class FeedScheduleAddLogic extends ChangeNotifier {
 
   /// ==================== ON SAVE ====================
   Future<void> onSave(BuildContext context) async {
-    // Validasi
     if (selectedTime == null) {
       _showSnack(context, "Waktu jadwal harus dipilih", isError: true);
       return;
@@ -95,21 +99,31 @@ class FeedScheduleAddLogic extends ChangeNotifier {
       return;
     }
 
+    final pondDetail =
+        Provider.of<PondDetailLogic>(
+              context,
+              listen: false,
+            ).pondDetailData;
+
+    if (pondDetail == null || pondDetail.id <= 0) {
+      _showSnack(context, "Kolam tidak valid", isError: true);
+      return;
+    }
+
     // Format data
     final formattedSchedule = formatSchedule(selectedTime!);
     final dynamic formattedWeight = parseScheduledFeedWeight(currentWeight);
-    final params = {
-      "unit_id": GlobalVar.currPondId,
-      "schedule": formattedSchedule,
-      "scheduled_feed_weight": formattedWeight,
-      "description": descriptionController.text,
-    };
 
-    // Kirim ke API
-    final success = await _addScheduleData(context, params); // Teruskan context
+    final success = await _addScheduleData(
+      context,
+      unitId: pondDetail.id,
+      schedule: formattedSchedule,
+      scheduledFeedWeight: formattedWeight,
+      description: descriptionController.text,
+    );
+
     if (success) {
-      // Kembali ke daftar jadwal
-      Provider.of<PondDetailUiLogic>(
+      Provider.of<PondDetailLogic>(
         context,
         listen: false,
       ).toggleScheduleForm();
@@ -118,55 +132,61 @@ class FeedScheduleAddLogic extends ChangeNotifier {
 
   /* ----------- ADD SCHEDULE DATA (API CALL) ------------ */
   Future<bool> _addScheduleData(
-    BuildContext context,
-    Map<String, dynamic> formattedParams,
-  ) async {
+    BuildContext context, {
+    required int unitId,
+    required String schedule,
+    required dynamic scheduledFeedWeight,
+    required String description,
+  }) async {
     _isAddingSchedule = true;
     notifyListeners();
 
     try {
-      final response = await RequestHelper.mainProcess(
-        processName: "add_schedule_data",
-        params: formattedParams,
+      final api = ApiMainService();
+      final repo = FeedScheduleRepository(api);
+
+      final response = await repo.addScheduleData(
+        unitId: unitId,
+        schedule: schedule,
+        scheduledFeedWeight: scheduledFeedWeight,
+        description: description,
       );
 
-      Logger.debug("addScheduleData", "Sending params: $formattedParams");
+      Logger.debug(
+        "addScheduleData",
+        "Params: {"
+            "unit_id: $unitId, "
+            "schedule: $schedule, "
+            "scheduled_feed_weight: $scheduledFeedWeight, "
+            "description: $description"
+            "}",
+      );
       Logger.debug("addScheduleData", "Response: $response");
 
       final payload = response['payload'];
       final errorCode = response["error_code"];
-      Logger.debug("addScheduleData", "payload: $response");
-      Logger.debug("addScheduleData", "errorCode: $errorCode");
 
-      String message;
       if (payload?["status"] != "success") {
-        message = "Jadwal terlalu dekat dengan jadwal lain";
+        String message = "Gagal menambahkan jadwal pakan";
         if (errorCode == "409") {
-          Logger.debug("addScheduleData", "errorCode 409: $errorCode");
-          Provider.of<PondDetailUiLogic>(
-            context,
-            listen: false,
-          ).HandleProcessResponse(errorCode, message);
-          return false;
+          message = "Jadwal terlalu dekat dengan jadwal lain";
         }
 
-        Logger.debug("addScheduleData", "errorCode 500: $errorCode");
-        message = "Gagal menambahkan jadwal pakan";
-        Provider.of<PondDetailUiLogic>(
+        Provider.of<PondDetailLogic>(
           context,
           listen: false,
         ).HandleProcessResponse(errorCode, message);
         return false;
       }
 
-      Provider.of<PondDetailUiLogic>(
+      Provider.of<PondDetailLogic>(
         context,
         listen: false,
       ).HandleProcessResponse("000", "Berhasil menambahkan jadwal pakan");
       return true;
     } catch (e) {
       Logger.error("addScheduleData", "Exception: $e");
-      Provider.of<PondDetailUiLogic>(
+      Provider.of<PondDetailLogic>(
         context,
         listen: false,
       ).HandleProcessResponse("500", "Terjadi kesalahan pada sistem");

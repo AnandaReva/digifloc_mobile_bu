@@ -1,3 +1,4 @@
+import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/features/sso/reset-password/model/reset_password_model.dart';
 import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/core/api/sso/api_sso_service.dart';
@@ -7,6 +8,17 @@ import 'package:digifloc_mobile_service/globalVar.dart';
 
 class ResetPasswordLogic extends ChangeNotifier {
   ResetPasswordModel state = ResetPasswordModel();
+
+  String get emailError => state.emailError;
+  bool get isLoading => state.isLoading;
+
+
+  void setResetToken(String token) {
+    state = state.copyWith(resetToken: token);
+    notifyListeners();
+  }
+
+  String? get resetToken => state.resetToken;
 
   void closePopup() {
     GlobalVar.popUpInfoBoxVisible = false;
@@ -65,11 +77,11 @@ class ResetPasswordLogic extends ChangeNotifier {
     }
   }
 
-  void setResetToken(String token) {
-    state = state.copyWith(resetToken: token);
-    notifyListeners();
+  ///
+  void toLoginPage(){
+    Logger.debug("[ResetPasswordLogic] - toLoginPage");
+    final appRouter = AppRouter(isAuthenticated: false);
+    appRouter.router.go("/login");
   }
 
-  String? get resetToken => state.resetToken;
-  
 }

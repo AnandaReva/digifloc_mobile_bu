@@ -1,6 +1,11 @@
-
-import 'package:digifloc_mobile_service/core/utils/logger.dart' show Logger;
+import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
+import 'package:digifloc_mobile_service/core/repository/main/pond_repository.dart';
+import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/features/pond/pond_activity/model/pond_activity_model.dart';
+import 'package:digifloc_mobile_service/features/pond/pond_detail/logic/pond_detail_logic.dart';
+import 'package:digifloc_mobile_service/features/pond/pond_detail/model/pond_detail_model.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class PondActivityLogic extends ChangeNotifier {
   String sortType = "desc";
@@ -11,8 +16,9 @@ class PondActivityLogic extends ChangeNotifier {
   int totalPages = 0;
   int totalData = 0;
   int lastFetchedPage = 0;
-  bool isFetchingPondActivitys = false;
-  List<Map<String, dynamic>> pondActivitys = [];
+  bool isFetchingPondActivities = false;
+
+  List<PondActivityModel> pondActivities = [];
 
   final activityToLocalConversion = {
     "register": "Pendaftaran",
@@ -30,7 +36,7 @@ class PondActivityLogic extends ChangeNotifier {
     if (isInitialized) return;
     isInitialized = true;
     _context = context;
-    Logger.debug("PondActivityListLogic", "Initializing...");
+    Logger.debug("PondActivityLogic", "Initializing...");
     await _searchPondActivities();
   }
 
@@ -54,7 +60,7 @@ class PondActivityLogic extends ChangeNotifier {
   }
 
   void resetScroll() {
-    pondActivitys.clear();
+    pondActivities.clear();
     lastFetchedPage = 0;
     currentPage = 1;
     totalPages = 0;
@@ -63,11 +69,11 @@ class PondActivityLogic extends ChangeNotifier {
 
   Future<void> _searchPondActivities() async {
     resetScroll();
-    await loadMorepondActivitys();
+    await loadMorePondActivities();
   }
 
-  Future<void> loadMorepondActivitys() async {
-    if (isFetchingPondActivitys ||
+  Future<void> loadMorePondActivities() async {
+    if (isFetchingPondActivities ||
         (totalPages > 0 && lastFetchedPage >= totalPages)) {
       return;
     }
@@ -78,35 +84,36 @@ class PondActivityLogic extends ChangeNotifier {
   }
 
   Future<bool> _getPondActivityList(int pageNumber) async {
-    if (GlobalVar.currPondId <= 0) return false;
+    final pondDetail = Provider.of<PondDetailLogic>(_context, listen: false)
+        .pondDetailData as PondDetailModel?;
 
-    isFetchingPondActivitys = true;
+    if (pondDetail == null || pondDetail.id <= 0) {
+      Logger.debug("_getPondActivityList", "Invalid pond detail");
+      return false;
+    }
+
+    isFetchingPondActivities = true;
     safeNotifyListeners();
 
     try {
-      final params = {
-        "pond_id": GlobalVar.currPondId,
-        "order_by": orderBy,
-        "sort_type": sortType,
-        "page_number": pageNumber,
-        "page_size": pageSize,
-        "activity_type": activityType,
-      };
+      final api = ApiMainService();
+      final repo = PondRepository(api);
 
-      final response = await RequestHelper.mainProcess(
-        processName: "get_pond_activity_list",
-        params: params,
+      final response = await repo.getPondActivityList(
+        pondId: pondDetail.id,
+        orderBy: orderBy,
+        sortType: sortType,
+        pageNumber: pageNumber,
+        pageSize: pageSize,
+        activityType: activityType,
       );
 
       Logger.debug("_getPondActivityList - response", response);
 
-      final errorCode = response['error_code'];
       if (response["status"] != "success") {
-        Provider.of<PondDetailPageLogic>(
-          _context,
-          listen: false,
-        ).HandleProcessResponse(
-          errorCode,
+        Provider.of<PondDetailLogic>(_context, listen: false)
+            .HandleProcessResponse(
+          response['error_code'],
           "Gagal mendapatkan daftar aktivitas perangkat",
         );
         return false;
@@ -114,11 +121,12 @@ class PondActivityLogic extends ChangeNotifier {
 
       final payload = response['payload'];
       totalData = payload["total_data"];
-      final List newPondActivitys = payload["activity_list"] ?? [];
+      final List newPondActivities = payload["activity_list"] ?? [];
 
-      for (var pondActivity in newPondActivitys) {
-        if (!pondActivitys.any((d) => d['id'] == pondActivity['id'])) {
-          pondActivitys.add(Map<String, dynamic>.from(pondActivity));
+      for (var activity in newPondActivities) {
+        final activityModel = PondActivityModel.fromJson(activity);
+        if (!pondActivities.any((d) => d.id == activityModel.id)) {
+          pondActivities.add(activityModel);
         }
       }
 
@@ -127,16 +135,14 @@ class PondActivityLogic extends ChangeNotifier {
       return true;
     } catch (e) {
       Logger.debug("_getPondActivityList", "Exception: $e");
-      Provider.of<PondDetailPageLogic>(
-        _context,
-        listen: false,
-      ).HandleProcessResponse(
+      Provider.of<PondDetailLogic>(_context, listen: false)
+          .HandleProcessResponse(
         "500",
         "Gagal mendapatkan daftar aktivitas perangkat",
       );
       return false;
     } finally {
-      isFetchingPondActivitys = false;
+      isFetchingPondActivities = false;
       safeNotifyListeners();
     }
   }

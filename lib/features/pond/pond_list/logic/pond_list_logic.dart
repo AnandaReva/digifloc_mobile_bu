@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
+import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/features/pond/pond_list/models/pond_list_model.dart';
 import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/core/repository/main/pond_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/globalVar.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -78,10 +78,10 @@ class PondListPageLogic extends ChangeNotifier {
   }
 
   void toPondDetail(int pondId) {
-    GlobalVar.currPondId = pondId;
-    Logger.debug("[PondListLogic] - toPondDetail - currpondId: ", currPondId);
-    final router = GlobalVar.router;
-    if (router != null) router.push("/pond-detail");
+    Logger.debug("[PondListLogic] - toPondDetail - currpondId: ", pondId);
+
+    final appRouter = AppRouter(isAuthenticated: true);
+    appRouter.router.push("/pond-detail/$pondId"); // <-- pakai pondId
   }
 
   /// =================== API / Repository ===================

@@ -1,7 +1,9 @@
-import 'dart:async';
+
 
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
+import 'package:digifloc_mobile_service/features/common/loading_spinner/loadingSpinner.dart';
 import 'package:digifloc_mobile_service/features/common/notification/logic/notification_list_logic.dart';
+import 'package:digifloc_mobile_service/features/common/pop_up_info/ui/popup_info_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -38,12 +40,11 @@ class NotificationListUi extends StatelessWidget {
                     child: NotificationListUIContent(),
                   ),
                 ),
-                if (GlobalVar.popUpInfoBoxVisible)
-                  PopUpInfoBoxUI(
-                    onClose: () {
-                      GlobalVar.popUpInfoBoxVisible = false;
-                      logic.safeNotifyListeners();
-                    },
+
+                if (logic.popupInfo.visible)
+                  PopupInfoUi(
+                    model: logic.popupInfo,
+                    onClose: () => logic.hidePopup(),
                   ),
               ],
             ),

@@ -1,33 +1,33 @@
-import 'package:digifloc_mobile_service/features/feed_scheedule/model/feed_schedule_model.dart';
+import 'package:digifloc_mobile_service/core/repository/main/feed_schedule_repository.dart';
+import 'package:digifloc_mobile_service/features/feed_scheedule/logic/feed_schedule_delete_data.dart';
 import 'package:flutter/material.dart';
-import 'package:digifloc_mobile_service/core/utils/requestHelper.dart.txt';
-import 'package:digifloc_mobile_service/globalVar.dart';
-import 'package:digifloc_mobile_service/core/utils/logger.dart';
 
-import 'package:provider/provider.dart';
+import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/globalVar.dart';
+import 'package:digifloc_mobile_service/features/feed_scheedule/model/feed_schedule_model.dart';
+import 'package:digifloc_mobile_service/features/feed_scheedule/model/feed_schedule_list_model.dart';
+
+
+import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 
 class FeedScheduleListLogic extends ChangeNotifier {
-  bool isInitialized = false;
+  FeedScheduleListModel state = FeedScheduleListModel();
+
+  late final FeedScheduleDeleteData _deleteUseCase;
+
+  FeedScheduleListLogic() {
+    _deleteUseCase = FeedScheduleDeleteData(
+      repository: FeedScheduleRepository(ApiMainService()),
+    );
+  }
+
   late BuildContext _context;
 
-  String sortType = "desc";
-  String orderBy = "schedule";
-  int pageSize = 10;
-  int currentPage = 1;
-  int totalPages = 0;
-  int totalData = 0;
-  int lastFetchedPage = 0;
-  bool isFetchingSchedules = false;
-  bool isDeletingSchedule = false;
-
-  List<FeedScheduleModel> schedules = [];
-
   Future<void> init(BuildContext context) async {
-    if (isInitialized) return;
-    isInitialized = true;
-
+    if (state.isInitialized) return;
     _context = context;
     Logger.debug("FeedScheduleListLogic", "Initializing...");
+    state = state.copyWith(isInitialized: true);
     await _searchSchedules();
   }
 
@@ -38,20 +38,22 @@ class FeedScheduleListLogic extends ChangeNotifier {
   }
 
   void updateSortType(String newSortType) {
-    sortType = newSortType;
+    state = state.copyWith(sortType: newSortType);
     _searchSchedules();
   }
 
   void updateOrderBy(String newOrderBy) {
-    orderBy = newOrderBy;
+    state = state.copyWith(orderBy: newOrderBy);
     _searchSchedules();
   }
 
   void resetScroll() {
-    schedules.clear();
-    lastFetchedPage = 0;
-    currentPage = 1;
-    totalPages = 0;
+    state = state.copyWith(
+      schedules: [],
+      lastFetchedPage: 0,
+      currentPage: 1,
+      totalPages: 0,
+    );
     safeNotifyListeners();
   }
 
@@ -61,116 +63,128 @@ class FeedScheduleListLogic extends ChangeNotifier {
   }
 
   Future<void> loadMoreSchedules() async {
-    if (isFetchingSchedules ||
-        (totalPages > 0 && lastFetchedPage >= totalPages)) {
+    if (state.isFetchingSchedules ||
+        (state.totalPages > 0 && state.lastFetchedPage >= state.totalPages)) {
       return;
     }
 
-    final nextPage = lastFetchedPage + 1;
+    final nextPage = state.lastFetchedPage + 1;
     final success = await _getScheduleList(nextPage);
-    if (success) lastFetchedPage = nextPage;
+    if (success) {
+      state = state.copyWith(lastFetchedPage: nextPage);
+    }
   }
 
   Future<bool> _getScheduleList(int pageNumber) async {
     if (GlobalVar.currPondId <= 0) return false;
-    isFetchingSchedules = true;
+    state = state.copyWith(isFetchingSchedules: true);
     safeNotifyListeners();
 
     try {
-      final params = {
-        "pond_id": GlobalVar.currPondId,
-        "order_by": orderBy,
-        "sort_type": sortType,
-        "page_number": pageNumber,
-        "page_size": pageSize,
-      };
+      final api = ApiMainService();
+      final repo = FeedScheduleRepository(api);
 
-      final response = await RequestHelper.mainProcess(
-        processName: "get_schedule_list",
-        params: params,
-      );
+      final response = await repo.getScheduleList(GlobalVar.currPondId);
 
       if (response["status"] != "success") {
-        Provider.of<PondDetailPageLogic>(_context, listen: false)
-            .HandleProcessResponse(
-              response['error_code'],
-              "Gagal mendapatkan daftar jadwal pakan",
-            );
+       /*  Provider.of<PondDetailLogic>(
+          _context,
+          listen: false,
+        ).HandleProcessResponse(
+          response['error_code'],
+          "Gagal mendapatkan daftar jadwal pakan",
+        ); */
         return false;
       }
 
       final payload = response['payload'];
-      totalData = payload["total_data"];
       final List newSchedules = payload["schedule_list"] ?? [];
 
+      final updatedSchedules = List<FeedScheduleModel>.from(state.schedules);
       for (var s in newSchedules) {
-        final schedule = ScheduleModel.fromJson(s);
-        if (!schedules.any((d) => d.id == schedule.id)) {
-          schedules.add(schedule);
+        final schedule = FeedScheduleModel.fromJson(s);
+        if (!updatedSchedules.any((d) => d.id == schedule.id)) {
+          updatedSchedules.add(schedule);
         }
       }
 
-      totalPages = (payload["total_data"] / pageSize).ceil();
-      currentPage = pageNumber;
+      final totalData = payload["total_data"];
+      final totalPages = (totalData / state.pageSize).ceil();
+
+      state = state.copyWith(
+        schedules: updatedSchedules,
+        totalData: totalData,
+        totalPages: totalPages,
+        currentPage: pageNumber,
+      );
+
       return true;
     } catch (e) {
-      Provider.of<PondDetailPageLogic>(_context, listen: false)
-          .HandleProcessResponse("500", "Gagal mendapatkan daftar jadwal pakan");
+     /*  Provider.of<PondDetailLogic>(
+        _context,
+        listen: false,
+      ).HandleProcessResponse("500", "Gagal mendapatkan daftar jadwal pakan"); */
       return false;
     } finally {
-      isFetchingSchedules = false;
+      state = state.copyWith(isFetchingSchedules: false);
       safeNotifyListeners();
     }
   }
 
   Future<bool> deleteSchedule(int scheduleId) async {
-    isDeletingSchedule = true;
+    state = state.copyWith(isDeletingSchedule: true);
     safeNotifyListeners();
 
     try {
-      final params = {"schedule_id": scheduleId, "pond_id": GlobalVar.currPondId};
-
-      final response = await RequestHelper.mainProcess(
-        processName: "delete_schedule_data",
-        params: params,
+      final response = await _deleteUseCase.call(
+        scheduleId: scheduleId,
+        pondId: GlobalVar.currPondId,
       );
 
       if (response['payload']?["status"] != "success") {
-        Provider.of<PondDetailPageLogic>(_context, listen: false)
-            .HandleProcessResponse(
-              response['error_code'],
-              "Gagal menghapus jadwal pakan",
-            );
+        /* Provider.of<PondDetailLogic>(
+          _context,
+          listen: false,
+        ).HandleProcessResponse(
+          response['error_code'],
+          "Gagal menghapus jadwal pakan",
+        ); */
         return false;
       }
 
-      schedules.removeWhere((item) => item.id == scheduleId);
+      final updatedSchedules = List<FeedScheduleModel>.from(state.schedules)
+        ..removeWhere((item) => item.id == scheduleId);
 
-      Provider.of<PondDetailPageLogic>(_context, listen: false)
-          .HandleProcessResponse("000", "Berhasil menghapus jadwal pakan");
+   /*    Provider.of<PondDetailLogic>(
+        _context,
+        listen: false,
+      ).HandleProcessResponse("000", "Berhasil menghapus jadwal pakan"); */
 
+      state = state.copyWith(schedules: updatedSchedules);
       safeNotifyListeners();
       return true;
     } catch (e) {
       Logger.debug("deleteSchedule", "Exception: $e");
       return false;
     } finally {
-      isDeletingSchedule = false;
+      state = state.copyWith(isDeletingSchedule: false);
       safeNotifyListeners();
     }
   }
 
   // ============ UI helper ============ //
-  final Set<int> _expandedSchedules = {};
 
-  bool isExpanded(int scheduleId) => _expandedSchedules.contains(scheduleId);
+  bool isExpanded(int scheduleId) =>
+      state.expandedSchedules.contains(scheduleId);
 
   void toggleExpanded(int scheduleId) {
-    if (_expandedSchedules.contains(scheduleId)) {
-      _expandedSchedules.remove(scheduleId);
+    final updatedExpanded = Set<int>.from(state.expandedSchedules);
+    if (updatedExpanded.contains(scheduleId)) {
+      updatedExpanded.remove(scheduleId);
     } else {
-      _expandedSchedules.add(scheduleId);
+      updatedExpanded.add(scheduleId);
     }
+    state = state.copyWith(expandedSchedules: updatedExpanded);
     safeNotifyListeners();
   }
 }

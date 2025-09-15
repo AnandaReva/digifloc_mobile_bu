@@ -1,21 +1,22 @@
+import 'package:digifloc_mobile_service/features/feed_cycle.dart/logic/feed_cycle_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
-import 'package:digifloc_mobile_service/logger/logger.dart';
 
-class CycleUI extends StatefulWidget {
-  const CycleUI({super.key});
+
+class FeedCycleUi extends StatefulWidget {
+  const FeedCycleUi({super.key});
 
   @override
-  State<CycleUI> createState() => _CycleUIState();
+  State<FeedCycleUi> createState() => _CycleUIState();
 }
 
-class _CycleUIState extends State<CycleUI> {
-  late final CycleLogic logic;
+class _CycleUIState extends State<FeedCycleUi> {
+  late final FeedCycleLogic logic;
 
   @override
   void initState() {
     super.initState();
-    logic = CycleLogic();
+    logic = FeedCycleLogic();
     logic.fetchCycleData();
   }
 
@@ -139,92 +140,5 @@ class _CycleUIState extends State<CycleUI> {
         );
       },
     );
-  }
-}
-
-class CycleLogic extends ChangeNotifier {
-  Map<String, dynamic>? cycleData;
-  bool isLoading = false;
-
-  /// Fetch data cycle dari API
-  Future<void> fetchCycleData() async {
-    try {
-      isLoading = true;
-      notifyListeners();
-
-      // Simulasi data API
-      await Future.delayed(const Duration(seconds: 1));
-
-      // Gunakan epoch dalam bentuk bigint
-      cycleData = {
-        "start_date": DateTime(2025, 8, 1).millisecondsSinceEpoch,
-        "estimated_end_date": DateTime(2025, 9, 15).millisecondsSinceEpoch,
-      };
-
-      Logger.debug("CycleLogic", "Data cycle berhasil diambil");
-    } catch (e) {
-      Logger.error("CycleLogic", "Gagal fetch data cycle: $e");
-    } finally {
-      isLoading = false;
-      notifyListeners();
-    }
-  }
-
-  /// Mengecek apakah cycle sudah dimulai
-  bool get isCycleStarted => cycleData?['start_date'] != null;
-
-  /// Format tanggal mulai (tanpa intl)
-  String get startDateFormatted {
-    if (cycleData?['start_date'] == null) return '-';
-    final date = DateTime.fromMillisecondsSinceEpoch(cycleData!['start_date']);
-    return "${date.day}-${date.month}-${date.year}";
-  }
-
-  /// Format tanggal perkiraan selesai (tanpa intl)
-  String get endDateFormatted {
-    if (cycleData?['estimated_end_date'] == null) return '-';
-    final date = DateTime.fromMillisecondsSinceEpoch(
-      cycleData!['estimated_end_date'],
-    );
-    return "${date.day}-${date.month}-${date.year}";
-  }
-
-  /// Hitung hari berjalan
-  int get currentDay {
-    if (cycleData?['start_date'] == null) return 0;
-    final startDate = DateTime.fromMillisecondsSinceEpoch(
-      cycleData!['start_date'],
-    );
-    return DateTime.now().difference(startDate).inDays + 1;
-  }
-
-  /// Hitung total hari
-  int get totalDay {
-    if (cycleData?['estimated_end_date'] == null ||
-        cycleData?['start_date'] == null) {
-      return 0;
-    }
-
-    final startDate = DateTime.fromMillisecondsSinceEpoch(
-      cycleData!['start_date'],
-    );
-    final endDate = DateTime.fromMillisecondsSinceEpoch(
-      cycleData!['estimated_end_date'],
-    );
-
-    return endDate.difference(startDate).inDays + 1;
-  }
-
-  /// Start cycle API
-  Future<void> startCycle() async {
-    Logger.debug("CycleLogic", "Start cycle clicked");
-    await fetchCycleData();
-  }
-
-  /// Stop cycle API
-  Future<void> stopCycle() async {
-    Logger.debug("CycleLogic", "Stop cycle clicked");
-    cycleData = null;
-    notifyListeners();
   }
 }
