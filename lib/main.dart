@@ -5,6 +5,8 @@ import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/core/startup/startup.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
+import 'package:digifloc_mobile_service/features/sso/reset-password/logic/reset_password_logic.dart';
+import 'package:digifloc_mobile_service/features/sso/reset-password/model/reset_password_model.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:app_links/app_links.dart';
+import 'package:provider/provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -81,16 +84,28 @@ Future<void> main() async {
 
   final appRouter = AppRouter(isAuthenticated: isAuthenticated);
 
+  // ===== Buat instance ResetPasswordLogic =====
+  final resetPasswordLogic = ResetPasswordLogic();
+
   // Deep link handler
   final AppLinks appLinks = AppLinks();
   final Uri? initialUri = await appLinks.getInitialLink();
-  _handleIncomingUri(initialUri, appRouter.router);
+  _handleIncomingUri(initialUri, appRouter.router, resetPasswordLogic);
 
   appLinks.uriLinkStream.listen((Uri? uri) {
-    _handleIncomingUri(uri, appRouter.router);
+    _handleIncomingUri(uri, appRouter.router, resetPasswordLogic);
   });
 
-  runApp(MyApp(router: appRouter.router));
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<ResetPasswordLogic>.value(
+          value: resetPasswordLogic,
+        ),
+      ],
+      child: MyApp(router: appRouter.router),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -109,7 +124,7 @@ class MyApp extends StatelessWidget {
 }
 
 // Deep link handler
-void _handleIncomingUri(Uri? uri, GoRouter router) {
+void _handleIncomingUri(Uri? uri, GoRouter router, ResetPasswordLogic logic) {
   if (uri == null) return;
 
   Logger.info("_handleIncomingUri", "📨 Received deep link: $uri");
@@ -119,9 +134,10 @@ void _handleIncomingUri(Uri? uri, GoRouter router) {
     Logger.info("_handleIncomingUri", "📨 Token extracted: $token");
 
     if (token != null && token.isNotEmpty) {
-      GlobalVar.resetToken = token;
+      // Simpan token di model melalui logic
+      logic.setResetToken(token);
 
-      // Delay navigation until after first build frame
+      // Navigasi setelah first frame
       WidgetsBinding.instance.addPostFrameCallback((_) {
         router.go('/reset-password-verify');
       });

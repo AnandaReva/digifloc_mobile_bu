@@ -1,9 +1,8 @@
+import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
-import 'package:digifloc_mobile_service/logger/logger.dart';
+
 import 'package:flutter/material.dart';
 
-import 'package:digifloc_mobile_service/globalVar.dart';
-import 'package:flutter/material.dart';
 
 class PopUpConfirmationUI extends StatelessWidget {
   final VoidCallback? onConfirm;

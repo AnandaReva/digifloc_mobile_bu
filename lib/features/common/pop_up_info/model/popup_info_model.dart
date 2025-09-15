@@ -1,24 +1,24 @@
 // lib/features/common/models/popup_info.dart
-class PopupInfo {
+class PopupInfoModel {
   final bool visible;
   final String? status;
   final String? errorMessage;
   final String? errorTitle;
 
-  const PopupInfo({
+  const PopupInfoModel({
     this.visible = false,
     this.status,
     this.errorMessage,
     this.errorTitle,
   });
 
-  PopupInfo copyWith({
+  PopupInfoModel copyWith({
     bool? visible,
     String? status,
     String? errorMessage,
     String? errorTitle,
   }) {
-    return PopupInfo(
+    return PopupInfoModel(
       visible: visible ?? this.visible,
       status: status ?? this.status,
       errorMessage: errorMessage ?? this.errorMessage,

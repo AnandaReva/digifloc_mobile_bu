@@ -1,11 +1,11 @@
 //lib/features/common/presentation/logic/popup_info_logic.dart
 
 import 'package:flutter/material.dart';
-import 'package:digifloc_mobile_service/features/common/model/popup_info.dart';
+import 'package:digifloc_mobile_service/features/common/pop_up_info/model/popup_info_model.dart';
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 
 class PopupInfoLogic {
-  final PopupInfo popupInfo;
+  final PopupInfoModel popupInfo;
 
   PopupInfoLogic(this.popupInfo);
 

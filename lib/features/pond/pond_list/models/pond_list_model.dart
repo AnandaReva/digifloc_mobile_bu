@@ -1,7 +1,7 @@
 
 
 
-class PondList {
+class PondListModel {
   String filter;
   String sortType;
   String orderBy;
@@ -29,7 +29,7 @@ class PondList {
   List<Map<String, dynamic>> availableProvinces;
   List<Map<String, dynamic>> availableCities;
 
-  PondList({
+  PondListModel({
     this.filter = "",
     this.sortType = "desc",
     this.orderBy = "timestamp",
@@ -52,7 +52,7 @@ class PondList {
   });
 
   /// copyWith untuk update sebagian state
-  PondList copyWith({
+  PondListModel copyWith({
     String? filter,
     String? sortType,
     String? orderBy,
@@ -74,7 +74,7 @@ class PondList {
     List<Map<String, dynamic>>? availableProvinces,
     List<Map<String, dynamic>>? availableCities,
   }) {
-    return PondList(
+    return PondListModel(
       filter: filter ?? this.filter,
       sortType: sortType ?? this.sortType,
       orderBy: orderBy ?? this.orderBy,

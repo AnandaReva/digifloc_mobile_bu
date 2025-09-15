@@ -1,18 +1,27 @@
-
 // ====================== PROVIDER / LOGIC ======================
 import 'dart:async';
-
-import 'package:digifloc_mobile_service/core/config/app_constants.dart';
-import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
+import 'dart:convert';
+import 'package:digifloc_mobile_service/features/common/app_bar/model/app_bar_model.dart';
 import 'package:flutter/material.dart';
 
-class AppBarLogic extends ChangeNotifier {
-  String _fullName = '';
-  String _role = '';
-  int _notificationCount = 0; // Default 0
+import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
+import 'package:digifloc_mobile_service/core/config/app_constants.dart';
+import 'package:digifloc_mobile_service/core/repository/main/user_notification_repository.dart';
+import 'package:digifloc_mobile_service/core/router/app_router.dart';
+import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
 
-  final String _appVersion = AppConstants.appVersion;
+
+
+class AppBarLogic extends ChangeNotifier {
+  AppBarModel _model = AppBarModel(
+    fullName: '',
+    role: '',
+    notificationCount: 0,
+    appVersion: AppConstants.appVersion,
+  );
+
+  AppBarModel get model => _model;
 
   bool _isInitialized = false;
   Timer? _notificationTimer;
@@ -36,12 +45,14 @@ class AppBarLogic extends ChangeNotifier {
     if (userDataStr != null && userDataStr is String) {
       try {
         final userData = jsonDecode(userDataStr);
-        _fullName = userData['full_name'] ?? '';
-        _role = userData['role'] ?? '';
+        _model = AppBarModel.fromJson(
+          userData,
+          notificationCount: _model.notificationCount,
+          appVersion: AppConstants.appVersion,
+        );
       } catch (e) {
         Logger.error("init", "❌ Error parsing user_data: $e");
-        _fullName = 'Unknown';
-        _role = 'Unknown';
+        _model = _model.copyWith(fullName: 'Unknown', role: 'Unknown');
       }
     }
 
@@ -55,66 +66,50 @@ class AppBarLogic extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _toNotificationList() {
-    final router = GlobalVar.router;
-    if (router != null) {
-      router.push("/notification");
-    } else {
-      Logger.debug("_toNotificationList", "Router not initialized");
-    }
+  void toNotificationList() {
+    final appRouter = AppRouter(isAuthenticated: true);
+    appRouter.router.push("/notification");
   }
 
   // ---------------  GET NOTIFICATION COUNT -------------------//
   Future<void> _getNotificationCount() async {
     try {
-      final params = <String, dynamic>{};
-      final response = await RequestHelper.mainProcess(
-        processName: "get_user_notification_count",
-        params: params,
-      );
+      final api = ApiMainService();
+      final repo = UserNotificationRepository(api);
 
-      Logger.debug("_getNotificationCount", "params: $params");
+      final response = await repo.getUserNotificationCount();
       Logger.debug("_getNotificationCount", "response: $response");
 
-      final errorCode = response['error_code'];
-      final payload = response['payload'];
+      if (response["success"] != true) {
+        Logger.debug("_getNotificationCount", "Request failed: $response");
+        return;
+      }
 
-      // Jika gagal, tampilkan log error
+      final errorCode = response['error_code'];
+      final payload = response['payload'] ?? {};
+
       if (payload["status"] != "success") {
         Logger.debug("_getNotificationCount", "ErrorCode: $errorCode");
         return;
       }
 
-      // Ambil notification_total dengan aman
-      _notificationCount = payload['notification_total'] ?? 0;
+      final count = payload['notification_total'] ?? 0;
+      _model = _model.copyWith(notificationCount: count);
 
-      Logger.debug(
-        "_getNotificationCount",
-        "notificationCount: $_notificationCount",
-      );
-
+      Logger.debug("_getNotificationCount", "notificationCount: $count");
       safeNotifyListeners();
     } catch (e, stackTrace) {
-      Logger.debug(
-        "_getNotificationCount",
-        "Exception: $e\nStackTrace: $stackTrace",
-      );
+      Logger.debug("_getNotificationCount", "Exception: $e\nStackTrace: $stackTrace");
     }
   }
 
   // ================== POOLING NOTIFICATION COUNT ================== //
   Timer poolingNotificationCount(Function() callback) {
-    // Hentikan timer lama jika ada
     _notificationTimer?.cancel();
-
-    // Jalankan langsung sekali
     _getNotificationCount();
 
-    // Timer looping interval
     _notificationTimer = Timer.periodic(
-      Duration(
-        milliseconds: (Config.getNotificationCountInterval * 1000).round(),
-      ),
+      Duration(milliseconds: (AppConstants.notificationCountInterval * 1000).round()),
       (timer) async {
         await _getNotificationCount();
         callback();
@@ -124,7 +119,6 @@ class AppBarLogic extends ChangeNotifier {
     return _notificationTimer!;
   }
 
-  // Pastikan timer dihentikan saat provider dispose
   @override
   void dispose() {
     _notificationTimer?.cancel();

@@ -1,24 +1,24 @@
 //lib/features/common/presentation/ui/popup_info_ui.dart
 
 import 'package:flutter/material.dart';
-import 'package:digifloc_mobile_service/features/common/model/popup_info.dart';
-import 'package:digifloc_mobile_service/features/common/logic/popup_info_logic.dart';
+import 'package:digifloc_mobile_service/features/common/pop_up_info/model/popup_info_model.dart';
+import 'package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart';
 
 class PopupInfoUi extends StatelessWidget {
-  final PopupInfo popupInfo;
+  final PopupInfoModel model;
   final VoidCallback onClose;
 
   const PopupInfoUi({
     super.key,
-    required this.popupInfo,
+    required this.model,
     required this.onClose,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (!popupInfo.visible) return const SizedBox.shrink();
+    if (!model.visible) return const SizedBox.shrink();
 
-    final logic = PopupInfoLogic(popupInfo);
+    final logic = PopupInfoLogic(model);
     final property = logic.getProperty();
 
     return Stack(
@@ -39,7 +39,7 @@ class PopupInfoUi extends StatelessWidget {
                 children: [
                   // ===================== STATUS =====================
                   Text(
-                    popupInfo.status?.toUpperCase() ?? "-",
+                    model.status?.toUpperCase() ?? "-",
                     style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
@@ -54,10 +54,10 @@ class PopupInfoUi extends StatelessWidget {
                   const SizedBox(height: 16),
 
                   // ===================== TITLE =====================
-                  if (popupInfo.errorTitle != null &&
-                      popupInfo.errorTitle!.isNotEmpty)
+                  if (model.errorTitle != null &&
+                      model.errorTitle!.isNotEmpty)
                     Text(
-                      popupInfo.errorTitle!,
+                      model.errorTitle!,
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -68,7 +68,7 @@ class PopupInfoUi extends StatelessWidget {
 
                   // ===================== PESAN ERROR =====================
                   Text(
-                    popupInfo.errorMessage ?? "",
+                    model.errorMessage ?? "",
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -112,7 +112,7 @@ class PopupInfoUi extends StatelessWidget {
 
 /* @hunterKiller
   call exp : PopupInfoUi(
-  popupInfo: const PopupInfo(
+  model: const PopupInfo(
     visible: true,
     status: "error",
     errorMessage: "Terjadi kesalahan koneksi",

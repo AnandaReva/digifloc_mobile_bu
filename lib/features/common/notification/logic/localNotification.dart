@@ -1,6 +1,6 @@
+import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:digifloc_mobile_service/logger/logger.dart';
 
 class FirebaseMessage {
   final msgService = FirebaseMessaging.instance;

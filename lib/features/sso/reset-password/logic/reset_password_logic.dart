@@ -1,25 +1,41 @@
-
-
+import 'package:digifloc_mobile_service/features/sso/reset-password/model/reset_password_model.dart';
+import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/core/api/sso/api_sso_service.dart';
 import 'package:digifloc_mobile_service/core/repository/sso/reset_password_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/globalVar.dart';
 
-class ResetPasswordLogic {
+class ResetPasswordLogic extends ChangeNotifier {
+  ResetPasswordModel state = ResetPasswordModel();
 
+  void closePopup() {
+    GlobalVar.popUpInfoBoxVisible = false;
+    notifyListeners();
+  }
+
+  void emailRules(String value) {
+    String error = "";
+    if (value.isEmpty) {
+      error = "Email tidak boleh kosong";
+    } else if (!value.contains("@")) {
+      error = "Format email tidak valid";
+    }
+    state = state.copyWith(emailError: error);
+    notifyListeners();
+  }
 
   Future<void> submitResetRequest(String email) async {
-    if (email.isEmpty || !email.contains('@')) {
-      Logger.error("submitResetRequest", "Invalid email");
-      throw Exception("Format email tidak valid");
-    }
+    emailRules(email);
+    if (state.emailError.isNotEmpty) return;
+
+    state = state.copyWith(isLoading: true);
+    notifyListeners();
 
     try {
       final api = ApiSsoService();
       final repo = ResetPasswordRepository(api);
 
-
       final response = await repo.resetPassword(email);
-
       final errorCode = response['error_code'];
       final payload = response['payload'];
 
@@ -37,14 +53,23 @@ class ResetPasswordLogic {
         "submitResetRequest",
         "Reset password email sent successfully. Expires in $expireTime seconds",
       );
+
+      state = state.copyWith(expireTime: expireTime);
+      GlobalVar.popUpInfoBoxVisible = true;
     } catch (e) {
       Logger.error("submitResetRequest", "Reset error: $e");
-      if (e.toString().contains("Terlalu banyak permintaan")) {
-        rethrow;
-      }
-      throw Exception("Terjadi kesalahan. Silakan coba lagi nanti");
+      rethrow;
+    } finally {
+      state = state.copyWith(isLoading: false);
+      notifyListeners();
     }
   }
+
+  void setResetToken(String token) {
+    state = state.copyWith(resetToken: token);
+    notifyListeners();
+  }
+
+  String? get resetToken => state.resetToken;
+  
 }
-
-

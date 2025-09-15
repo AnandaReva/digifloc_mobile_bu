@@ -1,9 +1,11 @@
-import 'package:digifloc_mobile_service/features/common/ui/notification/notificationListpage.dart';
+import 'package:digifloc_mobile_service/features/common/notification/ui/notification_list_ui.dart';
 import 'package:digifloc_mobile_service/features/onboarding/onboarding_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/pond_activity/ui/pond_activity_list_ui.dart';
+import 'package:digifloc_mobile_service/features/pond/pond_detail/ui/pond_detail_ui.dart';
 import 'package:digifloc_mobile_service/features/sso/login/ui/login_ui.dart';
+
 import 'package:digifloc_mobile_service/features/sso/reset-password/ui/reset_password_ui.dart';
-import 'package:digifloc_mobile_service/features/sso/reset-password/ui/verify_reset_password_ui.dart';
+import 'package:digifloc_mobile_service/features/sso/reset-password/ui/reset_password_verify_ui.dart';
 
 import 'package:go_router/go_router.dart';
 
@@ -18,7 +20,7 @@ class AppRouter {
     initialLocation: isAuthenticated ? '/pond-list-page' : '/welcome',
     routes: [
       GoRoute(
-        path: '/welcome',
+        path: '/on-boarding',
         builder: (context, state) => const OnboardingUi(),
       ),
       GoRoute(
@@ -31,7 +33,7 @@ class AppRouter {
       ),
       GoRoute(
         path: '/reset-password-verify',
-        builder: (context, state) => VerifyResetPasswordUI(),
+        builder: (context, state) => ResetPasswordVerifyUi(),
       ),
       GoRoute(
         path: '/pond-list-page',
@@ -40,13 +42,13 @@ class AppRouter {
       GoRoute(
         path: '/pond-detail/:pondId',
         builder: (context, state) {
-          final pondId = int.parse(state.params['pondId']!);
-          return PondDetailPage(pondId: pondId);
+          final pondId = int.parse(state.pathParameters['pondId']!);
+          return PondDetailUi(pondId: pondId);
         },
       ),
       GoRoute(
         path: '/notification',
-        builder: (context, state) => NotificationListUI(),
+        builder: (context, state) => NotificationListUi(),
       ),
     ],
   );

@@ -1,12 +1,10 @@
-
 // lib/features/sso/presentation/logic/login_logic.dart
+import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/core/utils/utils.dart';
-import 'package:digifloc_mobile_service/features/sso/models/loginModel.dart';
+import 'package:digifloc_mobile_service/features/sso/model/login_model.dart';
+
 import 'package:flutter/foundation.dart';
-
-
-
 
 class LoginLogic with ChangeNotifier {
   // ================= State =================
@@ -79,11 +77,29 @@ class LoginLogic with ChangeNotifier {
     }
 
     _model.halfNonce = Utils.randomString(8);
-    Logger.debug("submitLogin", "Generated halfNonce: ${_model.halfNonce}");
+    Logger.debug(
+      "[LoginLogic] - submitLogin",
+      "Generated halfNonce: ${_model.halfNonce}",
+    );
 
     // TODO: panggil repository → _login + _verifyChallengeResponse
     // Di sini hanya atur state, parsing response ke LoginModel
 
     _setLoading(false);
+  }
+
+  void toOnBoarding() {
+    Logger.debug("[LoginLogic] - toOnBoarding");
+    final appRouter = AppRouter(isAuthenticated: false);
+
+    appRouter.router.go('/on-boarding');
+  }
+
+
+  void toResetPassword() {
+    Logger.debug("[LoginLogic] - toResetPassword");
+    final appRouter = AppRouter(isAuthenticated: false);
+
+    appRouter.router.go('/reset-password');
   }
 }

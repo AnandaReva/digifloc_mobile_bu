@@ -1,8 +1,4 @@
 // lib/components/auth/login.dart
-
-
-import "package:digifloc_mobile_service/core/config/app_constants.dart";
-import "package:digifloc_mobile_service/core/router/app_router.dart";
 import "package:digifloc_mobile_service/core/utils/logger.dart";
 import "package:digifloc_mobile_service/features/sso/login/logic/login_logic.dart";
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
@@ -19,22 +15,6 @@ class LoginUi extends StatelessWidget {
 
     // Hide status bar
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
-
-    /*  return ChangeNotifierProvider(
-      create: (_) => LoginLogic(),
-      child: Consumer<LoginLogic>(
-        builder: (context, logic, child) {
-          final usernameController = TextEditingController();
-          final passwordController = TextEditingController();
-
-          return _LoginContent(
-            logic: logic,
-            usernameController: usernameController,
-            passwordController: passwordController,
-          );
-        },
-      ),
-    ); */
     return ChangeNotifierProvider(
       create: (_) => LoginLogic(),
       child: const _LoginContentWrapper(),
@@ -167,9 +147,8 @@ class _LoginContentState extends State<_LoginContent> {
                                 left: 0,
                                 child: GestureDetector(
                                   onTap: () {
-                                    if (AppRouter.router != null) {
-                                      AppConstants.router!.go('/welcome');
-                                    }
+                                   
+                                    widget.logic.toOnBoarding();
                                   },
                                   child: Icon(
                                     Icons.arrow_back_ios,
@@ -414,7 +393,7 @@ class _LoginContentState extends State<_LoginContent> {
                           Center(
                             child: GestureDetector(
                               onTap: () {
-                                widget.logic.toResetPasswordPage();
+                                widget.logic.toResetPassword();
                               },
                               child: Text(
                                 'Lupa password?',
@@ -436,12 +415,12 @@ class _LoginContentState extends State<_LoginContent> {
           ),
         ),
 
-        if (AppTheme.popUpInfoBoxVisible)
+     /*    if (AppTheme.popUpInfoBoxVisible)
           PopUpInfoBoxUI(
             onClose: () {
               widget.logic.closePopup();
             },
-          ),
+          ), */
       ],
     );
   }

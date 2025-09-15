@@ -6,7 +6,7 @@ import 'package:digifloc_mobile_service/core/repository/sso/login_repository.dar
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
 import 'package:digifloc_mobile_service/core/utils/utils.dart';
-import 'package:digifloc_mobile_service/features/common/ui/notification/localNotification.dart';
+import 'package:digifloc_mobile_service/features/common/notification/logic/localNotification.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 import 'package:digifloc_mobile_service/core/api/sso/api_sso_service.dart';
 import 'package:http/http.dart';
@@ -116,7 +116,7 @@ class StartUp {
       var (newToken, error) = await fcm.initFCM();
 
       if (error != null) {
-        Logger.error("StartUp", "❌ Gagal generate FCM Token: $error");
+        Logger.error("StartUp", "❌ Failed to generate FCM Token: $error");
         return false;
       }
 

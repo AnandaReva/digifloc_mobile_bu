@@ -2,15 +2,22 @@
 
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 
-class NotificationRepository {
+class UserNotificationRepository {
   final ApiMainService api;
 
-  NotificationRepository(this.api);
+  UserNotificationRepository(this.api);
+
+  Future<Map<String, dynamic>> getUserNotificationCount() async {
+    return await api.process(
+      processName: "get_user_notification_count",
+      params: {},
+    );
+  }
 
   Future<Map<String, dynamic>> getUserNotificationList({
     required int pageNumber,
     required int pageSize,
-    String sortType = "DESC",
+    String sortType = "desc", // default
   }) async {
     return await api.process(
       processName: "get_user_notification_list",
@@ -22,12 +29,12 @@ class NotificationRepository {
     );
   }
 
-  Future<Map<String, dynamic>> deleteUserNotification(int notificationId) async {
+  Future<Map<String, dynamic>> deleteUserNotification(
+    int notificationId,
+  ) async {
     return await api.process(
       processName: "delete_user_notification_data",
-      params: {
-        "notification_id": notificationId,
-      },
+      params: {"notification_id": notificationId},
     );
   }
 

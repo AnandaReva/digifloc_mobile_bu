@@ -1,14 +1,10 @@
-import 'dart:async';
-import 'dart:convert';
-import 'package:digifloc_mobile_service/components/auth/logout.dart';
-import 'package:digifloc_mobile_service/config/config.dart';
-import 'package:digifloc_mobile_service/logger/logger.dart';
-import 'package:digifloc_mobile_service/utils/requestHelper.dart';
+// app_bar_ui.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:digifloc_mobile_service/config/appInfo.dart';
-import 'package:digifloc_mobile_service/globalVar.dart';
-import 'package:digifloc_mobile_service/utils/sharedfPreference.dart';
+
+import 'package:digifloc_mobile_service/core/config/app_theme.dart';
+import 'package:digifloc_mobile_service/features/common/app_bar/logic/app_bar_logic.dart';
+import 'package:digifloc_mobile_service/features/sso/login/logout/ui/logout_ui.dart';
 
 class AppBarUI extends StatelessWidget implements PreferredSizeWidget {
   const AppBarUI({super.key});
@@ -26,23 +22,24 @@ class AppBarUI extends StatelessWidget implements PreferredSizeWidget {
       },
       child: Consumer<AppBarLogic>(
         builder: (context, logic, _) {
+          final model = logic.model;
+
           return AppBar(
-            backgroundColor: GlobalVar.primaryColor,
+            backgroundColor: AppTheme.primaryColor,
             automaticallyImplyLeading: false,
             title: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // ====================== KIRI: LOGOUT + INFO USER ======================
+                // ---------- USER INFO ----------
                 Row(
                   children: [
-                    const LogoutUI(),
+                    const LogoutUi(),
                     const SizedBox(width: 16),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          logic._fullName,
+                          model.fullName,
                           style: const TextStyle(
                             fontSize: 18,
                             color: Colors.white,
@@ -50,7 +47,7 @@ class AppBarUI extends StatelessWidget implements PreferredSizeWidget {
                           ),
                         ),
                         Text(
-                          logic._role, // Role user di bawahnya
+                          model.role,
                           style: const TextStyle(
                             fontSize: 12,
                             color: Colors.white,
@@ -58,7 +55,7 @@ class AppBarUI extends StatelessWidget implements PreferredSizeWidget {
                           ),
                         ),
                         Text(
-                          'v${logic._appVersion}', // Versi APP ditengah
+                          'v${model.appVersion}',
                           style: const TextStyle(
                             fontSize: 12,
                             color: Colors.white70,
@@ -69,34 +66,29 @@ class AppBarUI extends StatelessWidget implements PreferredSizeWidget {
                   ],
                 ),
 
-                // ====================== KANAN: NOTIFIKASI DENGAN BADGE ======================
+                // ---------- NOTIFICATION ----------
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
                     IconButton(
                       icon: const CircleAvatar(
-                        backgroundColor: GlobalVar.secondaryColor,
+                        backgroundColor: AppTheme.secondaryColor,
                         child: Icon(
                           Icons.notifications_outlined,
                           color: Colors.white,
                         ),
                       ),
                       tooltip: "Notification",
-                      onPressed: () {
-                        logic._toNotificationList();
-                      },
+                      onPressed: () => logic.toNotificationList(),
                     ),
-
-                    // Badge notification count onlyshowed when > 0
-                    if (logic._notificationCount > 0)
+                    if (model.notificationCount > 0)
                       Positioned(
                         right: 2,
                         top: 2,
                         child: Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
-                            color: GlobalVar
-                                .dangerColor, // Warna badge sesuai referensi
+                            color: AppTheme.dangerColor,
                             shape: BoxShape.circle,
                           ),
                           constraints: const BoxConstraints(
@@ -104,7 +96,7 @@ class AppBarUI extends StatelessWidget implements PreferredSizeWidget {
                             minHeight: 18,
                           ),
                           child: Text(
-                            '${logic._notificationCount}',
+                            '${model.notificationCount}',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 10,

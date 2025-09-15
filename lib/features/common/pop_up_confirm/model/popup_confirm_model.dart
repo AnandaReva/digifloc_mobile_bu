@@ -1,7 +1,7 @@
 // lib/features/common/models/popup_confirm.dart
 import 'package:flutter/material.dart';
 
-class PopupConfirm {
+class PopupConfirmModel {
   final bool visible;
   final String? title;
   final String? message;
@@ -9,7 +9,7 @@ class PopupConfirm {
   final VoidCallback? onConfirm;
   final VoidCallback? onCancel;
 
-  const PopupConfirm({
+  const PopupConfirmModel({
     this.visible = false,
     this.title,
     this.message,
@@ -18,7 +18,7 @@ class PopupConfirm {
     this.onCancel,
   });
 
-  PopupConfirm copyWith({
+  PopupConfirmModel copyWith({
     bool? visible,
     String? title,
     String? message,
@@ -26,7 +26,7 @@ class PopupConfirm {
     VoidCallback? onConfirm,
     VoidCallback? onCancel,
   }) {
-    return PopupConfirm(
+    return PopupConfirmModel(
       visible: visible ?? this.visible,
       title: title ?? this.title,
       message: message ?? this.message,

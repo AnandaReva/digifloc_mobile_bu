@@ -1,12 +1,12 @@
 
-import 'package:digifloc_mobile_service/features/feed_scheedule/logic/schedule_list_logic.dart';
+import 'package:digifloc_mobile_service/features/feed_scheedule/logic/feed_schedule_list_logic.dart';
 import 'package:digifloc_mobile_service/globalVar.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-class ScheduleListUI extends StatelessWidget {
-  const ScheduleListUI({super.key});
+class FeedScheduleListUi extends StatelessWidget {
+  const FeedScheduleListUi({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -16,13 +16,13 @@ class ScheduleListUI extends StatelessWidget {
         Future.microtask(() => logic.init(context));
         return logic;
       },
-      child: const ScheduleListUIContent(),
+      child: const FeedScheduleListUiContent(),
     );
   }
 }
 
-class ScheduleListUIContent extends StatelessWidget {
-  const ScheduleListUIContent({super.key});
+class FeedScheduleListUiContent extends StatelessWidget {
+  const FeedScheduleListUiContent({super.key});
 
   @override
   Widget build(BuildContext context) {

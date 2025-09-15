@@ -1,4 +1,4 @@
-import 'package:digifloc_mobile_service/features/feed_scheedule/models/feed_schedule.dart';
+import 'package:digifloc_mobile_service/features/feed_scheedule/model/feed_schedule_model.dart';
 import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/core/utils/requestHelper.dart.txt';
 import 'package:digifloc_mobile_service/globalVar.dart';
@@ -6,7 +6,7 @@ import 'package:digifloc_mobile_service/core/utils/logger.dart';
 
 import 'package:provider/provider.dart';
 
-class ScheduleListLogic extends ChangeNotifier {
+class FeedScheduleListLogic extends ChangeNotifier {
   bool isInitialized = false;
   late BuildContext _context;
 
@@ -20,14 +20,14 @@ class ScheduleListLogic extends ChangeNotifier {
   bool isFetchingSchedules = false;
   bool isDeletingSchedule = false;
 
-  List<FeedSchedule> schedules = [];
+  List<FeedScheduleModel> schedules = [];
 
   Future<void> init(BuildContext context) async {
     if (isInitialized) return;
     isInitialized = true;
 
     _context = context;
-    Logger.debug("ScheduleListLogic", "Initializing...");
+    Logger.debug("FeedScheduleListLogic", "Initializing...");
     await _searchSchedules();
   }
 
