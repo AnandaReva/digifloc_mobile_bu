@@ -3,7 +3,7 @@
 class AppConstants {
   // =================== APP INFO =================== //
   static const String appName = "DigiFloc";
-  static const String appVersion = "0.6.20"; // release.feature.commit
+  static const String appVersion = "0.6.21"; // release.feature.commit
 
 
 

@@ -1,7 +1,8 @@
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 import 'package:digifloc_mobile_service/core/repository/main/feed_schedule_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/features/pond/model/pond_feed_model.dart';
+
+import 'package:digifloc_mobile_service/features/pond/model/pond_model.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_scheedule/logic/pond_feed_schedule_list_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_detail/logic/pond_detail_logic.dart';
 import 'package:flutter/material.dart';
@@ -10,7 +11,7 @@ import 'package:provider/provider.dart';
 class PondFeedScheduleAddLogic extends ChangeNotifier {
   final TextEditingController descriptionController = TextEditingController();
 
-  PondFeedModel? feedModel;
+  PondModel? pondModel;
 
   bool _isAddingSchedule = false;
   bool get isAddingSchedule => _isAddingSchedule;
@@ -27,15 +28,15 @@ class PondFeedScheduleAddLogic extends ChangeNotifier {
     "description": "",
   };
 
-  /// Inisialisasi dari feedModel
+  /// Inisialisasi dari pondModel
   void init() {
-    if (feedModel == null) {
-      throw Exception("[FeedScheduleAddLogic] - feedModel not initialized");
+    if (pondModel == null) {
+      throw Exception("[FeedScheduleAddLogic] - PondModel not initialized");
     }
 
-    dispensePerWeight = feedModel!.dispenseWeight;
-    currentWeight = feedModel!.currentWeight > 0
-        ? feedModel!.currentWeight
+    dispensePerWeight = pondModel!.dispenseWeight;
+    currentWeight = pondModel!.currentFeedWeight > 0
+        ? pondModel!.currentFeedWeight
         : dispensePerWeight;
 
     notifyListeners();

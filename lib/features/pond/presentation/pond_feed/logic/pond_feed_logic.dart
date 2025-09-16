@@ -1,5 +1,4 @@
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/features/pond/model/pond_feed_model.dart';
 
 import 'package:flutter/material.dart';
 
@@ -7,11 +6,13 @@ class PondFeedLogic extends ChangeNotifier {
   final BuildContext context;
   final Map<String, dynamic> currPondData;
 
-
-
   bool isLoading = false;
   bool isInitialized = false;
-  PondFeedModel? feedDetail;
+
+  // Langsung pakai field feed dari PondModel
+  double? currentFeedWeight;
+  double? feedCapacity;
+  double? dispenseWeight;
 
   PondFeedLogic(this.context, {required this.currPondData});
 
@@ -26,15 +27,19 @@ class PondFeedLogic extends ChangeNotifier {
 
     Logger.debug("PondFeedLogic", "Initializing...");
 
-    // Ambil data feed dari currPondData langsung
-    final feedJson = currPondData['feed'] ?? {};
-    feedDetail = PondFeedModel.fromJson(Map<String, dynamic>.from(feedJson));
+    // Ambil data feed langsung dari currPondData
+    currentFeedWeight = (currPondData['current_feed_weight'] ?? 0).toDouble();
+    feedCapacity = (currPondData['feed_capacity_weight'] ?? 0).toDouble();
+    dispenseWeight = (currPondData['dispense_weight'] ?? 0).toDouble();
 
-    Logger.debug("PondFeedLogic", "feedDetail initialized from currPondData: $feedDetail");
+    Logger.debug(
+      "PondFeedLogic",
+      "Feed initialized: currentFeedWeight=$currentFeedWeight, "
+      "feedCapacity=$feedCapacity, dispenseWeight=$dispenseWeight",
+    );
 
     safeNotifyListeners();
   }
-
 
   // Future<void> _getFeedDetail(BuildContext context, int pondId) async {
   //   try {

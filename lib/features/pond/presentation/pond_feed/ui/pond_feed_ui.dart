@@ -24,12 +24,12 @@ class PondFeedUi extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
 
-        if (logic.feedDetail == null) {
+        if (logic.currPondData == null) {
           return const Center(child: Text('Data feed belum tersedia'));
         }
 
-        final feed = logic.feedDetail!;
-        final isWarning = feed.currentWeight < 10;
+   
+        final isWarning = logic.currentFeedWeight! < 10;
 
         return Card(
           color: AppTheme.backgroundColor,
@@ -67,7 +67,7 @@ class PondFeedUi extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${feed.currentWeight} kg',
+                      '${logic.currentFeedWeight} kg',
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,

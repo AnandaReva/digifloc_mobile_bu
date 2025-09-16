@@ -155,14 +155,8 @@ class PondDetailUiContent extends StatelessWidget {
           const SizedBox(height: 10),
 
           /// Real-time Monitoring
-          if (logic.sensorsThreshold == null)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(16.0),
-                child: CircularProgressIndicator(),
-              ),
-            )
-          else
+     
+       
             PondMonitoringUi(currPondData: currPondData),
           const SizedBox(height: 10),
 

@@ -1,7 +1,7 @@
 import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/model/pond_model.dart';
-import 'package:digifloc_mobile_service/features/pond/model/pond_sensors_treshold_model.dart';
+
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_list/logic/pond_list_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
@@ -11,7 +11,6 @@ import 'package:provider/provider.dart';
 
 class PondDetailLogic extends ChangeNotifier {
   PondModel? pondDetailData;
-  PondSensorsTresholdModel? sensorsThreshold;
   bool _isDisposed = false;
 
   late BuildContext _context;
@@ -183,16 +182,13 @@ class PondDetailLogic extends ChangeNotifier {
 
       // Parse data
       pondDetailData = PondModel.fromJson(pondDetailJson);
-      sensorsThreshold = PondSensorsTresholdModel.fromJson(pondDetailJson);
+
 
       Logger.info(
         "[PondDetailLogic] - getPondDetail",
         "SUCCESS - Pond detail loaded: ${pondDetailData?.id}, name: ${pondDetailData?.name}",
       );
-      Logger.debug(
-        "[PondDetailLogic] - getPondDetail",
-        "Sensors threshold: ${sensorsThreshold?.toJson()}",
-      );
+     
 
       safeNotifyListeners();
     } catch (e, stackTrace) {
@@ -291,7 +287,6 @@ class PondDetailLogic extends ChangeNotifier {
     Logger.debug("[PondDetailLogic] - logCurrentState", """
       Current State:
       - pondDetailData: ${pondDetailData != null ? 'ID: ${pondDetailData!.id}, Name: ${pondDetailData!.name}' : 'null'}
-      - sensorsThreshold: ${sensorsThreshold != null ? 'Exists' : 'null'}
       - isDisposed: $_isDisposed
       - context mounted: ${_context.mounted}
       """);

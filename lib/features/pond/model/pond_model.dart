@@ -1,8 +1,3 @@
-
-
-import 'package:digifloc_mobile_service/features/pond/model/pond_feed_model.dart';
-import 'package:digifloc_mobile_service/features/pond/model/pond_sensors_treshold_model.dart';
-
 class PondModel {
   final int id;
   final String name;
@@ -21,9 +16,18 @@ class PondModel {
   final double? ph;
   final double? current;
 
-  // ================== Komposisi ==================
-  final PondSensorsTresholdModel sensorsThreshold;
-  final PondFeedModel feed;
+  // Thresholds langsung di Pond
+  final double currentMinTh;
+  final double currentMaxTh;
+  final double phMinTh;
+  final double phMaxTh;
+  final double temperatureMinTh;
+  final double temperatureMaxTh;
+
+  // Feed langsung di Pond
+  final double feedCapacityWeight;
+  final double currentFeedWeight;
+  final double dispenseWeight;
 
   PondModel({
     required this.id,
@@ -40,8 +44,15 @@ class PondModel {
     this.temperature,
     this.ph,
     this.current,
-    required this.sensorsThreshold,
-    required this.feed,
+    required this.currentMinTh,
+    required this.currentMaxTh,
+    required this.phMinTh,
+    required this.phMaxTh,
+    required this.temperatureMinTh,
+    required this.temperatureMaxTh,
+    required this.feedCapacityWeight,
+    required this.currentFeedWeight,
+    required this.dispenseWeight,
   });
 
   factory PondModel.fromJson(Map<String, dynamic> json) {
@@ -64,12 +75,19 @@ class PondModel {
           : null,
       ph: json['ph'] != null ? (json['ph'] as num).toDouble() : null,
       current: json['current'] != null ? (json['current'] as num).toDouble() : null,
-      sensorsThreshold: PondSensorsTresholdModel.fromJson(json),
-      feed: PondFeedModel.fromJson({
-        'current_feed_weight': json['current_feed_weight'],
-        'feed_capacity': json['feed_capacity_weight'],
-        'dispense_weight': json['dispense_weight'],
-      }),
+
+      // thresholds
+      currentMinTh: (json['current_min_th'] ?? 0).toDouble(),
+      currentMaxTh: (json['current_max_th'] ?? 0).toDouble(),
+      phMinTh: (json['ph_min_th'] ?? 0).toDouble(),
+      phMaxTh: (json['ph_max_th'] ?? 0).toDouble(),
+      temperatureMinTh: (json['temperature_min_th'] ?? 0).toDouble(),
+      temperatureMaxTh: (json['temperature_max_th'] ?? 0).toDouble(),
+
+      // feed
+      feedCapacityWeight: (json['feed_capacity_weight'] ?? 0).toDouble(),
+      currentFeedWeight: (json['current_feed_weight'] ?? 0).toDouble(),
+      dispenseWeight: (json['dispense_weight'] ?? 0).toDouble(),
     );
   }
 }

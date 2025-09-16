@@ -297,16 +297,16 @@ class PondListUiContent extends StatelessWidget {
               itemBuilder: (context, index) {
                 final pond = logic.state.ponds[index];
                 final isActive = pond.status == 1;
-                final feedWeight = pond.feed.currentWeight ?? 0;
+                final feedWeight = pond.currentFeedWeight ?? 0;
                 final temperature = pond.temperature ?? 0;
 
                 /* sensor treshold */
-                final phMinTH = pond.sensorsThreshold.phMin ?? 0;
-                final phMaxTH = pond.sensorsThreshold.phMax ?? 0;
-                final currentMinTH = pond.sensorsThreshold.currentMin ?? 0;
-                final currentMaxTH = pond.sensorsThreshold.currentMax ?? 0;
-                final temperatureMinTH = pond.sensorsThreshold.temperatureMin ?? 0;
-                final temperatureMaxTH = pond.sensorsThreshold.temperatureMax ?? 0;
+                final phMinTH = pond.phMinTh ?? 0;
+                final phMaxTH = pond.phMaxTh ?? 0;
+                final currentMinTH = pond.currentMinTh ?? 0;
+                final currentMaxTH = pond.currentMaxTh ?? 0;
+                final temperatureMinTH = pond.temperatureMinTh ?? 0;
+                final temperatureMaxTH = pond.temperatureMaxTh ?? 0;
 
                 final ph = pond.ph ?? 0;
 
@@ -386,7 +386,7 @@ class PondListUiContent extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    "${((pond.feed.capacity ?? 0).toDouble()).toStringAsFixed(2)} kg",
+                                    "${((pond.feedCapacityWeight ?? 0).toDouble()).toStringAsFixed(2)} kg",
                                     style: TextStyle(
                                       color: isActive
                                           ? AppTheme.textPrimary
