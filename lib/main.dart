@@ -5,7 +5,7 @@ import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/core/startup/startup.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
-import 'package:digifloc_mobile_service/features/sso/reset-password/logic/reset_password_logic.dart';
+import 'package:digifloc_mobile_service/features/sso/presentation/reset-password/logic/reset_password_logic.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -89,10 +89,18 @@ Future<void> main() async {
   // Deep link handler
   final AppLinks appLinks = AppLinks();
   final Uri? initialUri = await appLinks.getInitialLink();
-  _handleIncomingUri(initialUri, appRouter.router, resetPasswordLogic);
+  ResetPasswordLogic.HandleIncomingUri(
+    initialUri,
+    appRouter.router,
+    resetPasswordLogic,
+  );
 
   appLinks.uriLinkStream.listen((Uri? uri) {
-    _handleIncomingUri(uri, appRouter.router, resetPasswordLogic);
+    ResetPasswordLogic.HandleIncomingUri(
+      uri,
+      appRouter.router,
+      resetPasswordLogic,
+    );
   });
 
   runApp(
@@ -123,7 +131,7 @@ class MyApp extends StatelessWidget {
 }
 
 // Deep link handler
-void _handleIncomingUri(Uri? uri, GoRouter router, ResetPasswordLogic logic) {
+/* void _handleIncomingUri(Uri? uri, GoRouter router, ResetPasswordLogic logic) {
   if (uri == null) return;
 
   Logger.info("_handleIncomingUri", "📨 Received deep link: $uri");
@@ -143,3 +151,4 @@ void _handleIncomingUri(Uri? uri, GoRouter router, ResetPasswordLogic logic) {
     }
   }
 }
+ */

@@ -20,21 +20,21 @@ class Startup {
     var hasMissingEnv = false;
 
     if (appKey.isEmpty) {
-      Logger.error("[Startup]", "❌ APP_KEY is missing.");
+      Logger.error("[Startup] - envCheck", "❌ APP_KEY is missing.");
       hasMissingEnv = true;
     }
     if (baseAuthUrl.isEmpty) {
-      Logger.error("[Startup]", "❌ BASE_MAIN_URL is missing.");
+      Logger.error("[Startup] - envCheck", "❌ BASE_MAIN_URL is missing.");
       hasMissingEnv = true;
     }
     if (baseProcessUrl.isEmpty) {
-      Logger.error("[Startup]", "❌ BASE_PROCESS_URL is missing.");
+      Logger.error("[Startup] - envCheck", "❌ BASE_PROCESS_URL is missing.");
       hasMissingEnv = true;
     }
 
-    Logger.debug("[Startup]", "APP_KEY: $appKey");
-    Logger.debug("[Startup]", "BASE_SSO_URL: $baseAuthUrl");
-    Logger.debug("[Startup]", "BASE_PROCESS_URL: $baseProcessUrl");
+    Logger.debug("[Startup] - envCheck", "APP_KEY: $appKey");
+    Logger.debug("[Startup] - envCheck", "BASE_SSO_URL: $baseAuthUrl");
+    Logger.debug("[Startup] - envCheck", "BASE_PROCESS_URL: $baseProcessUrl");
 
     return !hasMissingEnv;
   }
@@ -54,13 +54,13 @@ class Startup {
         isValid(sessionId) && isValid(sessionSecret) && isValid(userData);
 
     if (!isValid(sessionId)) {
-      Logger.debug("[Startup]", "⚠️ session_id is missing or empty.");
+      Logger.debug("[Startup] - sessionCheck", "⚠️ session_id is missing or empty.");
     }
     if (!isValid(sessionSecret)) {
-      Logger.debug("[Startup]", "⚠️ session_secret is missing or empty.");
+      Logger.debug("[Startup] - sessionCheck", "⚠️ session_secret is missing or empty.");
     }
     if (!isValid(userData)) {
-      Logger.debug("[Startup]", "⚠️ user_data is missing or empty.");
+      Logger.debug("[Startup] - sessionCheck", "⚠️ user_data is missing or empty.");
     }
 
     return isValidSession;
@@ -72,7 +72,7 @@ class Startup {
           await SharedPreference.getLocalStorage("session_id") as String?;
       if (sessionId == null || sessionId.trim().isEmpty) {
         Logger.error(
-          "Startup",
+          "[Startup] - checkFCMToken",
           "❌ session_id not available, cannot sync FCM token",
         );
         return false;
@@ -80,7 +80,7 @@ class Startup {
 
       final storedToken =
           await SharedPreference.getLocalStorage("fcm_token") as String?;
-      Logger.debug("[Startup]", "storedToken: $storedToken");
+      Logger.debug("[Startup] - checkFCMToken", "storedToken: $storedToken");
 
       bool isValid(String? value) =>
           value != null && value.trim().isNotEmpty && value != "null";
@@ -90,14 +90,14 @@ class Startup {
 
       // 🔹 Jika token lama masih valid → sync ke DB
       if (isValid(storedToken)) {
-        Logger.debug("[Startup]", "📌 Token FCM from cache: $storedToken");
+        Logger.debug("[Startup] - checkFCMToken", "📌 Token FCM from cache: $storedToken");
 
         final response = await repo.storeFCMToken(sessionId, storedToken!);
         if (response["success"] == true) {
-          Logger.debug("[Startup]","✅ FCM stored, payload: ${response["payload"]}",);
+          Logger.debug("[Startup] - checkFCMToken","✅ FCM stored, payload: ${response["payload"]}",);
           return true;
         } else {
-          Logger.error("[Startup]","❌ Failed to store cached FCM token: ${response["error_message"]}",);
+          Logger.error("[Startup] - checkFCMToken","❌ Failed to store cached FCM token: ${response["error_message"]}",);
           return false;
         }
       }
@@ -107,31 +107,31 @@ class Startup {
       var (newToken, error) = await fcm.initFCM();
 
       if (error != null) {
-        Logger.error("[Startup]", "❌ Failed to generate FCM Token: $error");
+        Logger.error("[Startup] - checkFCMToken", "❌ Failed to generate FCM Token: $error");
         return false;
       }
 
       if (newToken != null) {
         await SharedPreference.setLocalStorage("fcm_token", newToken);
-        Logger.info("[Startup]", "🔄 New FCM Token stored: $newToken");
+        Logger.info("[Startup] - checkFCMToken", "🔄 New FCM Token stored: $newToken");
 
         final response = await repo.storeFCMToken(sessionId, newToken);
         if (response["success"] == true) {
-          Logger.debug("[Startup]","✅ New FCM stored, payload: ${response["payload"]}");
+          Logger.debug("[Startup] - checkFCMToken","✅ New FCM stored, payload: ${response["payload"]}");
           return true;
         } else {
           Logger.error(
-            "Startup",
+            "[Startup] - checkFCMToken",
             "❌ Failed to store new FCM token: ${response["error_message"]}",
           );
           return false;
         }
       }
 
-      Logger.debug("[Startup]", "❌ newToken null");
+      Logger.debug("[Startup] - checkFCMToken", "❌ newToken null");
       return false;
     } catch (e) {
-      Logger.error("[Startup]", "🚨 Error checkFCMToken: ${e.toString()}");
+      Logger.error("[Startup] - checkFCMToken", "🚨 Error checkFCMToken: ${e.toString()}");
       return false;
     }
   }
@@ -143,13 +143,13 @@ class Startup {
       );
       String? storedTimezone = storedTimezoneDynamic as String?;
 
-      Logger.debug("[Startup]", "storedTimezone: $storedTimezone");
+      Logger.debug("[Startup] - getTimezone", "storedTimezone: $storedTimezone");
 
       bool isValid(String? value) =>
           value != null && value.trim().isNotEmpty && value != "null";
 
       if (isValid(storedTimezone)) {
-        Logger.debug("[Startup]", "📌 Timezone from cache: $storedTimezone");
+        Logger.debug("[Startup] - getTimezone", "📌 Timezone from cache: $storedTimezone");
 
         // ✅ Initialize locale sesuai timezone
         await _initLocaleFromTimezone(storedTimezone!);
@@ -161,14 +161,14 @@ class Startup {
       String timeZoneName = now.timeZoneName;
 
       await SharedPreference.setLocalStorage("timezone", timeZoneName);
-      Logger.info("[Startup]", "🔄 New Timezone stored: $timeZoneName");
+      Logger.info("[Startup] - getTimezone", "🔄 New Timezone stored: $timeZoneName");
 
       // ✅ Initialize locale sesuai timezone
       await _initLocaleFromTimezone(timeZoneName);
 
       return timeZoneName;
     } catch (e) {
-      Logger.error("[Startup]", "❌ Error getTimezone: ${e.toString()}");
+      Logger.error("[Startup] - getTimezone", "❌ Error getTimezone: ${e.toString()}");
 
       // fallback ke default dari AppConstants
       return AppConstants.defaultTimezone;
@@ -189,7 +189,7 @@ class Startup {
       locale = "ja_JP";
     }
 
-    Logger.info("[Startup]", "🌍 Initializing locale: $locale for TZ: $timeZone");
+    Logger.info("[Startup] - _initLocaleFromTimezone", "🌍 Initializing locale: $locale for TZ: $timeZone");
 
     await initializeDateFormatting(locale, null);
   }

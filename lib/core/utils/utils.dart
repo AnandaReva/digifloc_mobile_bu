@@ -22,7 +22,7 @@ class Utils {
       (_) => chars[rand.nextInt(chars.length)],
     ).join();
 
-    Logger.debug("Utils.randomString", "Generated string: $result");
+    Logger.debug("[Utils] - randomString - Generated string: $result");
     return result;
   }
 
@@ -37,23 +37,25 @@ class Utils {
     ).join();
     final result = int.parse(numberStr);
 
-    Logger.debug("Utils.randomNumber", "Generated number: $result");
+    Logger.debug("[Utils] - randomNumber - Generated number: $result");
     return result;
   }
 
   /// Deep sort nested map or list
   static dynamic deepSortObject(dynamic input) {
-    Logger.debug("Utils.deepSortObject", "Sorting object...");
+    Logger.debug("[Utils] - deepSortObject - Sorting object...");
     if (input is List) {
       return input.map(deepSortObject).toList();
     } else if (input is Map) {
       final sortedKeys = input.keys.toList()..sort();
-      final result = {
-        for (var key in sortedKeys) key: deepSortObject(input[key]),
-      };
-      Logger.debug("Utils.deepSortObject", "Sorted Map: $result");
-      return result;
+      final result = <String, dynamic>{};
+      for (var key in sortedKeys) {
+        result[key.toString()] = deepSortObject(input[key]);
+      }
+      Logger.debug("[Utils] - deepSortObject - Sorted Map: $result");
+      return result; // Sekarang pasti Map<String, dynamic>
     }
+
     return input;
   }
 
@@ -63,7 +65,7 @@ class Utils {
     final date = DateTime.fromMillisecondsSinceEpoch(epoch * 1000);
     final formatted = DateFormat('dd/MM/yyyy HH:mm', 'id_ID').format(date);
 
-    Logger.info("Utils.epochToDate", "Converted $epoch to $formatted");
+    Logger.info("[Utils] - epochToDate - Converted $epoch to $formatted");
     return formatted;
   }
 
@@ -77,16 +79,15 @@ class Utils {
         date = DateTime.parse(input);
       } else {
         Logger.warning(
-          "Utils.dateToEpoch",
-          "Unsupported input type: ${input.runtimeType}",
+          "[Utils] - dateToEpoch - Unsupported input type: ${input.runtimeType}",
         );
         return null;
       }
       final epoch = date.millisecondsSinceEpoch ~/ 1000;
-      Logger.info("Utils.dateToEpoch", "Converted $input to epoch: $epoch");
+      Logger.info("[Utils] - dateToEpoch - Converted $input to epoch: $epoch");
       return epoch;
     } catch (e) {
-      Logger.error("Utils.dateToEpoch", "Error converting date: $e");
+      Logger.error("[Utils] - dateToEpoch - Error converting date: $e");
       return null;
     }
   }
@@ -106,12 +107,29 @@ class Utils {
       return value ?? defaultValue;
     } catch (e) {
       Logger.error(
-        "Utils.getEnv",
-        "Error reading env var $key: ${e.toString()}",
+        "[Utils] - getEnv - Error reading env var $key: ${e.toString()}",
       );
       if (required) rethrow;
       return null;
     }
+  }
+
+  static Map<String, dynamic> normalizePayload(dynamic data) {
+    if (data is Map) {
+      return data.map((key, value) {
+        if (value is Map) {
+          return MapEntry(key.toString(), normalizePayload(value));
+        } else if (value is List) {
+          return MapEntry(
+            key.toString(),
+            value.map((e) => e is Map ? normalizePayload(e) : e).toList(),
+          );
+        } else {
+          return MapEntry(key.toString(), value);
+        }
+      });
+    }
+    return {};
   }
 }
 
@@ -128,7 +146,4 @@ class Utils {
     "b": 1,
     "a": {"z": 3, "y": 2}
   });
-
-
-
  */

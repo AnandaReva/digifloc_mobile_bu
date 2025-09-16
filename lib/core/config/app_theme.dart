@@ -1,8 +1,6 @@
 // lib/core/config/app_theme.dart
 import 'package:flutter/material.dart';
 
-// lib/core/config/app_theme.dart
-import 'package:flutter/material.dart';
 
 class AppTheme {
   // ================= UI COLORS ================= //

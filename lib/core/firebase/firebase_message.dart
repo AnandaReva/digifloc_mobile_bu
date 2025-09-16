@@ -1,5 +1,5 @@
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/features/common/notification/logic/local_notification_logic.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/notification/logic/local_notification_logic.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 class FirebaseMessage {
