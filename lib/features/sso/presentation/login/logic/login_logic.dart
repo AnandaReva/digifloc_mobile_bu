@@ -6,6 +6,7 @@ import 'package:digifloc_mobile_service/core/crypto/crypto.dart';
 import 'package:digifloc_mobile_service/core/repository/sso/login_repository.dart';
 import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
 import 'package:digifloc_mobile_service/core/utils/utils.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/sso/model/login_model.dart';
@@ -256,12 +257,12 @@ class LoginLogic with ChangeNotifier {
       );
 
       // 🔔 panggil popup sukses
-      ShowPopup(
+      /*  ShowPopup(
         context,
         status: "success",
         title: "Login Berhasil",
         message: "Selamat datang kembali ${_model.usernameLogin}!",
-      );
+      );*/
 
       Logger.debug("[LoginLogic] - submitLogin", "Redirecting to pond-list");
       // Redirect ke halaman berikut
@@ -390,8 +391,15 @@ class LoginLogic with ChangeNotifier {
 
       Logger.info(
         "[LoginLogic] - doVerify",
-        "Verify success - sessionId: ${verifyModel.sessionId}, sessionSecret: [REDACTED]",
+        "Verify success - sessionId: ${verifyModel.sessionId}, sessionSecret: [REDACTED], user_data = ${verifyModel.userData}",
       );
+
+      Logger.debug("[LoginLogic] - doVerify - store sessionData and userData to local storage");
+
+      SharedPreference.setLocalStorage("user_data", verifyModel.userData);
+      SharedPreference.setLocalStorage("session_id", verifyModel.sessionId);
+      SharedPreference.setLocalStorage("session_secret", verifyModel.sessionSecret);
+
       Logger.debug("[LoginLogic] - doVerify", "END");
     } catch (e, st) {
       Logger.error("[LoginLogic] - doVerify", "Exception occurred: $e");

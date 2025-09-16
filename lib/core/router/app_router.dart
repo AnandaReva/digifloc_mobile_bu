@@ -2,17 +2,15 @@ import 'dart:convert';
 
 import 'package:digifloc_mobile_service/features/common/presentation/notification/ui/notification_list_ui.dart';
 import 'package:digifloc_mobile_service/features/onboarding/onboarding_ui.dart';
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_activity/logic/pond_activity_list_logic.dart';
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_activity/ui/pond_activity_list_ui.dart';
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_detail/logic/pond_detail_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_detail/ui/pond_detail_ui.dart';
+import 'package:digifloc_mobile_service/features/pond/presentation/pond_list/ui/pond_list_ui.dart';
 import 'package:digifloc_mobile_service/features/sso/presentation/login/ui/login_ui.dart';
 
 import 'package:digifloc_mobile_service/features/sso/presentation/reset-password/ui/reset_password_ui.dart';
 import 'package:digifloc_mobile_service/features/sso/presentation/reset-password/ui/reset_password_verify_ui.dart';
 
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
+
 
 class AppRouter {
   final bool isAuthenticated;
@@ -38,13 +36,7 @@ class AppRouter {
       GoRoute(
         path: '/pond-list',
         builder: (context, state) {
-          return MultiProvider(
-            providers: [
-              ChangeNotifierProvider(create: (_) => PondActivityListLogic()),
-              ChangeNotifierProvider(create: (_) => PondDetailLogic()),
-            ],
-            child: PondActivityListUI(),
-          );
+          return PondListUi(); // ✅ ini benar
         },
       ),
 
@@ -64,7 +56,7 @@ class AppRouter {
       ),
 
       GoRoute(
-        path: '/notification',
+        path: '/notification-list',
         builder: (context, state) => NotificationListUi(),
       ),
     ],

@@ -16,18 +16,18 @@ import "package:digifloc_mobile_service/features/pond/presentation/pond_list/log
 import "package:flutter/material.dart";
 import "package:provider/provider.dart";
 
-class PondListPageUI extends StatelessWidget {
-  const PondListPageUI({super.key});
+class PondListUi extends StatelessWidget {
+  const PondListUi({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => PondListLogic()..init()),
         ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
         ChangeNotifierProvider(create: (_) => PopupConfirmLogic()),
-        ChangeNotifierProvider(create: (_) => PondListPageLogic()..init()),
       ],
-      child: Consumer<PondListPageLogic>(
+      child: Consumer<PondListLogic>(
         builder: (context, logic, child) {
           return LoadingSpinnerUi(
             child: Stack(
@@ -43,7 +43,7 @@ class PondListPageUI extends StatelessWidget {
                   backgroundColor: AppTheme.backgroundColor,
                   body: const Padding(
                     padding: EdgeInsets.all(16),
-                    child: PondListPageUIContent(),
+                    child: PondListUiContent(),
                   ),
                 ),
               ],
@@ -56,12 +56,12 @@ class PondListPageUI extends StatelessWidget {
 }
 
 
-class PondListPageUIContent extends StatelessWidget {
-  const PondListPageUIContent({super.key});
+class PondListUiContent extends StatelessWidget {
+  const PondListUiContent({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final logic = Provider.of<PondListPageLogic>(context);
+    final logic = Provider.of<PondListLogic>(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

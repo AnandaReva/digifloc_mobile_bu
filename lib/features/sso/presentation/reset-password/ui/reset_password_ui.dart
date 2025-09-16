@@ -142,7 +142,7 @@ class ResetPasswordUiContent extends StatelessWidget {
                       Positioned(
                         left: 0,
                         child: GestureDetector(
-                          onTap: logic.toLoginPage,
+                          onTap: () => logic.toLoginPage(context),
                           child: Icon(
                             Icons.arrow_back_ios,
                             size: AppTheme.fontSizeLarge,
@@ -194,9 +194,7 @@ class ResetPasswordUiContent extends StatelessWidget {
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
                       hintText: 'Masukkan email Anda',
-                      hintStyle: TextStyle(
-                        color: AppTheme.textSecondary,
-                      ),
+                      hintStyle: TextStyle(color: AppTheme.textSecondary),
                       suffixIcon: Icon(
                         Icons.email_outlined,
                         color: AppTheme.textSecondary,
@@ -227,9 +225,7 @@ class ResetPasswordUiContent extends StatelessWidget {
                         vertical: 16,
                       ),
                     ),
-                    style: TextStyle(
-                      fontSize: AppTheme.fontSizeRegular,
-                    ),
+                    style: TextStyle(fontSize: AppTheme.fontSizeRegular),
                   ),
 
                   if (logic.emailError.isNotEmpty)
@@ -267,8 +263,9 @@ class ResetPasswordUiContent extends StatelessWidget {
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppTheme.paddingXL),
+                          borderRadius: BorderRadius.circular(
+                            AppTheme.paddingXL,
+                          ),
                         ),
                       ),
                       child: logic.isLoading
@@ -296,7 +293,7 @@ class ResetPasswordUiContent extends StatelessWidget {
 
                   Center(
                     child: GestureDetector(
-                      onTap: logic.toLoginPage,
+                      onTap: () => logic.toLoginPage(context),
                       child: Text(
                         'Kembali ke Login',
                         style: TextStyle(

@@ -17,7 +17,7 @@ class NotificationListModel {
   NotificationListModel({
     this.sortType = "desc",
     this.orderBy = "timestamp",
-    this.pageSize = 10,
+    this.pageSize = 5,
     this.currentPage = 1,
     this.totalPages = 0,
     this.totalData = 0,

@@ -1,22 +1,22 @@
 class AppBarModel {
   final String fullName;
   final String role;
-  final int notificationCount;
+  final int unreadNotificationCount;
   final String appVersion;
 
   AppBarModel({
     required this.fullName,
     required this.role,
-    required this.notificationCount,
+    required this.unreadNotificationCount,
     required this.appVersion,
   });
 
   // Factory untuk buat instance dari JSON user_data
-  factory AppBarModel.fromJson(Map<String, dynamic> json, {int notificationCount = 0, required String appVersion}) {
+  factory AppBarModel.fromJson(Map<String, dynamic> json, {int unreadNotificationCount = 0, required String appVersion}) {
     return AppBarModel(
       fullName: json['full_name'] ?? 'Unknown',
       role: json['role'] ?? 'Unknown',
-      notificationCount: notificationCount,
+      unreadNotificationCount: unreadNotificationCount,
       appVersion: appVersion,
     );
   }
@@ -25,13 +25,13 @@ class AppBarModel {
   AppBarModel copyWith({
     String? fullName,
     String? role,
-    int? notificationCount,
+    int? unreadNotificationCount,
     String? appVersion,
   }) {
     return AppBarModel(
       fullName: fullName ?? this.fullName,
       role: role ?? this.role,
-      notificationCount: notificationCount ?? this.notificationCount,
+      unreadNotificationCount: unreadNotificationCount ?? this.unreadNotificationCount,
       appVersion: appVersion ?? this.appVersion,
     );
   }

@@ -218,7 +218,7 @@ class PondDetailLogic extends ChangeNotifier {
   /// 🔹 Refresh pond detail & update PondListPageLogic
   Future<void> refreshPondDetailAndUpdateList(
     int pondId,
-    PondListPageLogic pondListLogic,
+    PondListLogic pondListLogic,
   ) async {
     Logger.debug(
       "[PondDetailLogic] - refreshPondDetailAndUpdateList",

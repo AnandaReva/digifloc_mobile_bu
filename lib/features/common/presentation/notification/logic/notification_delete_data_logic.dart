@@ -1,5 +1,5 @@
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
-import 'package:digifloc_mobile_service/core/repository/main/user_notification_repository.dart';
+import 'package:digifloc_mobile_service/core/repository/main/notification_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/loading_spinner/logic/loading_spinner_logic.dart';
 import 'package:digifloc_mobile_service/features/common/model/notification_model.dart';
@@ -29,7 +29,7 @@ class NotificationDeleteDataLogic {
 
     onUpdateList(updatedList);
     final api = ApiMainService();
-    final repo = UserNotificationRepository(api);
+    final repo = NotificationRepository(api);
 
     try {
       final response = await repo.deleteUserNotification(notificationId);

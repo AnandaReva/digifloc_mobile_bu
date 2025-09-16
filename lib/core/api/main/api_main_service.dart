@@ -21,6 +21,7 @@ class ApiMainService extends ApiService {
 
     final sessionId = await SharedPreference.getLocalStorage("session_id");
     final sessionSecret = await SharedPreference.getLocalStorage("session_secret");
+    
     Logger.debug("[ApiMainService] - process - SessionId: $sessionId, SessionSecret: $sessionSecret");
 
     final sortedParams = Utils.deepSortObject(params);

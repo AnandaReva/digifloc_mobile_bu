@@ -1,16 +1,15 @@
-/// =================== NotificationModel ===================
 class NotificationModel {
   final int id;
   final String title;
   final String message;
-  final String? createdAt;
-  final String? status;
+  final int? timestamp;
+  final int? status;
 
   NotificationModel({
     required this.id,
     required this.title,
     required this.message,
-    this.createdAt,
+    this.timestamp,
     this.status,
   });
 
@@ -19,8 +18,12 @@ class NotificationModel {
       id: json["id"] ?? 0,
       title: json["title"] ?? "",
       message: json["message"] ?? "",
-      createdAt: json["created_at"],
-      status: json["st"],
+      timestamp: json["timestamp"] is int
+          ? json["timestamp"]
+          : int.tryParse(json["timestamp"]?.toString() ?? ""),
+      status: json["st"] is int
+          ? json["st"]
+          : int.tryParse(json["st"]?.toString() ?? ""),
     );
   }
 
@@ -29,7 +32,7 @@ class NotificationModel {
       "id": id,
       "title": title,
       "message": message,
-      "created_at": createdAt,
+      "timestamp": timestamp,
       "st": status,
     };
   }

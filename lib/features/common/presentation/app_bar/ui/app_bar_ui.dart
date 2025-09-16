@@ -88,9 +88,9 @@ class _AppBarUiContent extends StatelessWidget {
                   ),
                 ),
                 tooltip: "Notification",
-                onPressed: () => logic.toNotificationList(),
+                onPressed: () => logic.toNotificationList(context),
               ),
-              if (model.notificationCount > 0)
+              if (model.unreadNotificationCount > 0)
                 Positioned(
                   right: 2,
                   top: 2,
@@ -105,7 +105,7 @@ class _AppBarUiContent extends StatelessWidget {
                       minHeight: 18,
                     ),
                     child: Text(
-                      '${model.notificationCount}',
+                      '${model.unreadNotificationCount}',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10,

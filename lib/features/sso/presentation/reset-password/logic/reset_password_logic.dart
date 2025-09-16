@@ -30,7 +30,10 @@ class ResetPasswordLogic extends ChangeNotifier {
   String? get resetToken => state.resetToken;
 
   void emailRules(String value) {
-    Logger.debug("[ResetPasswordLogic] - emailRules", "called with value: $value");
+    Logger.debug(
+      "[ResetPasswordLogic] - emailRules",
+      "called with value: $value",
+    );
 
     String error = "";
     if (value.isEmpty) {
@@ -39,7 +42,10 @@ class ResetPasswordLogic extends ChangeNotifier {
       error = "Format email tidak valid";
     }
 
-    Logger.debug("[ResetPasswordLogic] - emailRules", "validation result: $error");
+    Logger.debug(
+      "[ResetPasswordLogic] - emailRules",
+      "validation result: $error",
+    );
 
     state = state.copyWith(emailError: error);
     Logger.debug(
@@ -81,7 +87,10 @@ class ResetPasswordLogic extends ChangeNotifier {
       return;
     }
 
-    Logger.debug("[ResetPasswordLogic] - submitResetRequest", "start loading...");
+    Logger.debug(
+      "[ResetPasswordLogic] - submitResetRequest",
+      "start loading...",
+    );
     state = state.copyWith(isLoading: true);
     notifyListeners();
 
@@ -159,10 +168,14 @@ class ResetPasswordLogic extends ChangeNotifier {
     }
   }
 
-  void toLoginPage() {
-    Logger.debug("[ResetPasswordLogic] - toLoginPage", "navigating to /login");
-    final appRouter = AppRouter(isAuthenticated: false);
-    appRouter.router.go("/login");
+  void toLoginPage(BuildContext context) {
+    Logger.debug("[ResetPasswordLogic] - toLoginPage");
+    context.go('/login');
+    Logger.info(
+      "[ResetPasswordLogic] - toLoginPage",
+      "Navigating login screen",
+    );
+
   }
 
   static void HandleIncomingUri(

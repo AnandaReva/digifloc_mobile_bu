@@ -11,7 +11,7 @@ import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class PondListPageLogic extends ChangeNotifier {
+class PondListLogic extends ChangeNotifier {
   final repo = PondRepository(ApiMainService());
 
   PondListModel state = PondListModel();

@@ -18,9 +18,9 @@ class NotificationListUi extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => NotificationListLogic()..init()),
         ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
         ChangeNotifierProvider(create: (_) => PopupConfirmLogic()),
-        ChangeNotifierProvider(create: (_) => NotificationListLogic()..init()),
       ],
       child: Consumer<NotificationListLogic>(
         builder: (context, logic, child) {
@@ -44,7 +44,7 @@ class NotificationListUi extends StatelessWidget {
                     centerTitle: true,
                     leading: IconButton(
                       icon: const Icon(Icons.arrow_back),
-                      onPressed: () => logic.toPondListPage(),
+                      onPressed: () => logic.toPondList(context),
                     ),
                   ),
                   backgroundColor: AppTheme.backgroundColor,
@@ -141,7 +141,7 @@ class NotificationListUIContent extends StatelessWidget {
 
                       final notif = notifications[index];
                       final createdAtMillis = int.tryParse(
-                        notif.createdAt?.toString() ?? "",
+                        notif.timestamp?.toString() ?? "",
                       );
                       final createdAt = createdAtMillis != null
                           ? DateFormat('dd/MM/yyyy HH:mm').format(

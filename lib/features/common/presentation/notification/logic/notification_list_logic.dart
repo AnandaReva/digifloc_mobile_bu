@@ -2,17 +2,17 @@ import 'dart:async';
 
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 import 'package:digifloc_mobile_service/core/config/app_constants.dart';
-import 'package:digifloc_mobile_service/core/repository/main/user_notification_repository.dart';
-import 'package:digifloc_mobile_service/core/router/app_router.dart';
+import 'package:digifloc_mobile_service/core/repository/main/notification_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/notification/logic/notification_delete_data_logic.dart';
 import 'package:digifloc_mobile_service/features/common/model/notification_list_model.dart';
 import 'package:digifloc_mobile_service/features/common/model/notification_model.dart';
 import 'package:digifloc_mobile_service/features/common/model/popup_info_model.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class NotificationListLogic extends ChangeNotifier {
-  final repo = UserNotificationRepository(ApiMainService());
+  final repo = NotificationRepository(ApiMainService());
   final deleteLogic = NotificationDeleteDataLogic();
 
   PopupInfoModel popupInfo = PopupInfoModel();
@@ -35,9 +35,11 @@ class NotificationListLogic extends ChangeNotifier {
     startPoolingNewNotifications();
   }
 
-  void toPondListPage() {
-    final appRouter = AppRouter(isAuthenticated: true);
-    appRouter.router.push('pond-list-page');
+ void toPondList(BuildContext context) {
+    Logger.debug("[NotificationListLogic] - toPondList", "START");
+    context.pop('/pond-list');
+    Logger.info("[NotificationListLogic] - toPondList", "Navigating to pond-list screen");
+    Logger.debug("[NotificationListLogic] - toPondList", "END");
   }
 
   @override
@@ -167,7 +169,7 @@ class NotificationListLogic extends ChangeNotifier {
             id: notif.id,
             title: notif.title,
             message: notif.message,
-            createdAt: notif.createdAt,
+            timestamp: notif.timestamp,
             status: existing.status ?? notif.status,
           );
         }
