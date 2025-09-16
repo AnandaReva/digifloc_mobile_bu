@@ -2,8 +2,13 @@ import "dart:core";
 
 import "package:digifloc_mobile_service/core/config/app_theme.dart";
 import "package:digifloc_mobile_service/core/utils/utils.dart";
-
 import "package:digifloc_mobile_service/features/common/app_bar/ui/app_bar_ui.dart";
+
+
+
+import "package:digifloc_mobile_service/features/common/loading_spinner/ui/loading_spinner_ui.dart";
+import "package:digifloc_mobile_service/features/common/pop_up_confirm/logic/popup_confirm_logic.dart";
+import "package:digifloc_mobile_service/features/common/pop_up_confirm/ui/popup_confirm_ui.dart";
 import "package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart";
 import "package:digifloc_mobile_service/features/common/pop_up_info/ui/popup_info_ui.dart";
 import "package:digifloc_mobile_service/features/pond/pond_list/logic/pond_list_logic.dart";
@@ -18,43 +23,38 @@ class PondListPageUI extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(
-          create: (_) {
-            return PondListPageLogic()..init();
-          },
-          child: Consumer<PondListPageLogic>(
-            builder: (context, logic, child) {
-              return Stack(
-                children: [
-                  Consumer<PopupInfoLogic>(
-                    builder: (context, popup, _) {
-                      return PopupInfoUi(
-                        model: popup.popupInfo,
-                        property: popup.getProperty(),
-                        onClose: popup.hide,
-                      );
-                    },
-                  ),
-
-                  Scaffold(
-                    appBar: AppBarUI(),
-                    backgroundColor: AppTheme.backgroundColor,
-                    body: const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: PondListPageUIContent(),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-
         ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
+        ChangeNotifierProvider(create: (_) => PopupConfirmLogic()),
+        ChangeNotifierProvider(create: (_) => PondListPageLogic()..init()),
       ],
+      child: Consumer<PondListPageLogic>(
+        builder: (context, logic, child) {
+          return LoadingSpinnerUi(
+            child: Stack(
+              children: [
+                Consumer<PopupInfoLogic>(
+                  builder: (context, popup, _) => PopupInfoUi(),
+                ),
+                Consumer<PopupConfirmLogic>(
+                  builder: (context, popup, _) => PopupConfirmUi(),
+                ),
+                Scaffold(
+                  appBar: AppBarUi(),
+                  backgroundColor: AppTheme.backgroundColor,
+                  body: const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: PondListPageUIContent(),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
+
 
 class PondListPageUIContent extends StatelessWidget {
   const PondListPageUIContent({super.key});
@@ -267,7 +267,6 @@ class PondListPageUIContent extends StatelessWidget {
               icon: const Icon(Icons.search),
               tooltip: 'Cari kolam',
               onPressed: () {
-              
                 logic.searchPonds(context);
               },
             ),
@@ -297,23 +296,23 @@ class PondListPageUIContent extends StatelessWidget {
               itemCount: logic.state.ponds.length,
               itemBuilder: (context, index) {
                 final pond = logic.state.ponds[index];
-                final isActive = pond['st'] == 1;
-                final feedWeight = pond['current_feed_weight'] ?? 0;
-                final temperature = pond['temperature'] ?? 0;
+                final isActive = pond.status == 1;
+                final feedWeight = pond.feed.currentWeight ?? 0;
+                final temperature = pond.temperature ?? 0;
 
                 /* sensor treshold */
-                final phMinTH = pond['ph_min_th'] ?? 0;
-                final phMaxTH = pond['ph_max_th'] ?? 0;
-                final currentMinTH = pond['current_min_th'] ?? 0;
-                final currentMaxTH = pond['current_max_th'] ?? 0;
-                final temperatureMinTH = pond['temperature_min_th'] ?? 0;
-                final temperatureMaxTH = pond['temperature_max_th'] ?? 0;
+                final phMinTH = pond.sensorsThreshold.phMin ?? 0;
+                final phMaxTH = pond.sensorsThreshold.phMax ?? 0;
+                final currentMinTH = pond.sensorsThreshold.currentMin ?? 0;
+                final currentMaxTH = pond.sensorsThreshold.currentMax ?? 0;
+                final temperatureMinTH = pond.sensorsThreshold.temperatureMin ?? 0;
+                final temperatureMaxTH = pond.sensorsThreshold.temperatureMax ?? 0;
 
-                final ph = pond['ph'] ?? 0;
+                final ph = pond.ph ?? 0;
 
                 return InkWell(
                   onTap: () {
-                    logic.toPondDetail(pond["id"]);
+                    logic.toPondDetail(pond.id);
                   },
                   borderRadius: BorderRadius.circular(15),
                   child: Card(
@@ -338,7 +337,7 @@ class PondListPageUIContent extends StatelessWidget {
                               SizedBox(
                                 width: 150,
                                 child: Text(
-                                  pond['name'] ?? 'Nama Kolam',
+                                  pond.name ?? 'Nama Kolam',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -382,12 +381,12 @@ class PondListPageUIContent extends StatelessWidget {
                                   Icon(
                                     Icons.set_meal,
                                     color: !isActive
-                                        ? AppTheme.nonActiveColor                                     
+                                        ? AppTheme.nonActiveColor
                                         : AppTheme.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    "${((pond['feed_capacity_weight'] ?? 0).toDouble()).toStringAsFixed(2)} kg",
+                                    "${((pond.feed.capacity ?? 0).toDouble()).toStringAsFixed(2)} kg",
                                     style: TextStyle(
                                       color: isActive
                                           ? AppTheme.textPrimary
@@ -405,16 +404,16 @@ class PondListPageUIContent extends StatelessWidget {
                                     Icons.flash_on,
                                     color: !isActive
                                         ? AppTheme.nonActiveColor
-                                        : (pond['current'] ?? 0) <
+                                        : (pond.current ?? 0) <
                                                   currentMinTH ||
-                                              (pond['current'] ?? 0) >
+                                              (pond.current ?? 0) >
                                                   currentMaxTH
                                         ? AppTheme.dangerColor
                                         : AppTheme.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    "${isActive ? ((pond['current'] ?? 0).toDouble()).toStringAsFixed(2) : "0.00"} A",
+                                    "${isActive ? ((pond.current?? 0).toDouble()).toStringAsFixed(2) : "0.00"} A",
                                     style: TextStyle(
                                       color: isActive
                                           ? AppTheme.textPrimary
@@ -479,8 +478,8 @@ class PondListPageUIContent extends StatelessWidget {
                           SizedBox(height: 10),
                           Text(
                             isActive
-                                ? "Waktu Terakhir: ${Utils.epochToDate(pond['last_sensor_timestamp'])}"
-                                : "Aktivitas Terakhir: ${Utils.epochToDate(pond['last_activity_timestamp'])}",
+                                ? "Waktu Terakhir: ${Utils.epochToDate(pond.lastSensorTimestamp)}"
+                                : "Aktivitas Terakhir: ${Utils.epochToDate(pond.lastActivityTimestamp)}",
                             style: TextStyle(
                               color: AppTheme.textPrimary,
                               fontWeight: FontWeight.w200,

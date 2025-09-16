@@ -1,10 +1,14 @@
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/features/common/loading_spinner/ui/loading_spinner_ui.dart';
+
+import 'package:digifloc_mobile_service/features/common/pop_up_confirm/logic/popup_confirm_logic.dart';
+import 'package:digifloc_mobile_service/features/common/pop_up_confirm/ui/popup_confirm_ui.dart';
 import 'package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/common/pop_up_info/ui/popup_info_ui.dart';
 import 'package:digifloc_mobile_service/features/feed/ui/feed_ui.dart';
 import 'package:digifloc_mobile_service/features/feed_cycle.dart/ui/feed_cycle_ui.dart';
-import 'package:digifloc_mobile_service/features/feed_scheedule/ui/feed_schedule_add_data.dart';
+import 'package:digifloc_mobile_service/features/feed_scheedule/ui/feed_schedule_add_data_ui.dart';
 import 'package:digifloc_mobile_service/features/feed_scheedule/ui/feed_schedule_list_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/pond_detail/logic/pond_detail_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/pond_monitoring/ui/pond_monitoring_ui.dart';
@@ -12,65 +16,63 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class PondDetailUi extends StatelessWidget {
-  final int pondId;
-  const PondDetailUi({super.key, required this.pondId});
+  final Map<String, dynamic> currPondData;
+  const PondDetailUi({super.key, required this.currPondData});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(
-          create: (_) => PondDetailLogic()..init(pondId),
-          child: Consumer<PondDetailLogic>(
-            builder: (context, logic, _) {
-              final pondName = logic.pondDetailData?.name ?? "-";
-
-              return Scaffold(
-                appBar: AppBar(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
-                  title: Text(
-                    pondName,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  centerTitle: true,
-                  leading: IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: logic.toPondListPage,
-                  ),
-                ),
-                body: Stack(
-                  children: [
-                    Consumer<PopupInfoLogic>(
-                      builder: (context, popup, _) {
-                        return PopupInfoUi(
-                          model: popup.popupInfo,
-                          property: popup.getProperty(),
-                          onClose: popup.hide,
-                        );
-                      },
-                    ),
-
-                    const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: PondDetailUiContent(),
-                    ),
-                  ],
-                ),
-                backgroundColor: Colors.grey[200],
-              );
-            },
-          ),
-        ),
-
         ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
+        ChangeNotifierProvider(create: (_) => PopupConfirmLogic()),
+        ChangeNotifierProvider(create: (_) => PondDetailLogic()),
       ],
+      child: Consumer<PondDetailLogic>(
+        builder: (context, logic, _) {
+          final pondName = logic.pondDetailData?.name ?? "-";
+
+          return LoadingSpinnerUi(
+            child: Stack(
+              children: [
+                Consumer<PopupInfoLogic>(
+                  builder: (context, popup, _) => PopupInfoUi(),
+                ),
+                Consumer<PopupConfirmLogic>(
+                  builder: (context, popup, _) => PopupConfirmUi(),
+                ),
+                Scaffold(
+                  appBar: AppBar(
+                    backgroundColor: AppTheme.primaryColor,
+                    foregroundColor: Colors.white,
+                    title: Text(
+                      pondName,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    centerTitle: true,
+                    leading: IconButton(
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: logic.toPondListPage,
+                    ),
+                  ),
+                  backgroundColor: AppTheme.backgroundColor,
+                  body: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: PondDetailUiContent(currPondData: currPondData),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
 
+
 class PondDetailUiContent extends StatelessWidget {
-  const PondDetailUiContent({super.key});
+  final  Map<String, dynamic> currPondData;
+  const PondDetailUiContent({super.key, required this.currPondData});
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +83,7 @@ class PondDetailUiContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           /// Feed Section
-          const FeedUi(),
+          FeedUi(currPondData: currPondData),
           const SizedBox(height: 10),
 
           /// Header Jadwal Pakan
@@ -142,8 +144,8 @@ class PondDetailUiContent extends StatelessWidget {
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 300),
                     child: logic.isAddingSchedule
-                        ? const AddScheduleUI(key: ValueKey('addForm'))
-                        : const FeedScheduleListUi(key: ValueKey('listView')),
+                        ? const FeedScheduleAddDataUi(key: ValueKey('addForm'))
+                        : FeedScheduleListUi(key: const ValueKey('listView'), currPondData: currPondData,),
                   ),
                 ],
               ),
@@ -160,7 +162,7 @@ class PondDetailUiContent extends StatelessWidget {
               ),
             )
           else
-            RealTimeMonitoringUI(sensorsThreshold: logic.sensorsThreshold!),
+            PondMonitoringUi(currPondData: currPondData),
           const SizedBox(height: 10),
 
           /// Cultivation Cycle Information

@@ -1,78 +1,64 @@
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
-import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/core/repository/main/feed_schedule_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart';
+import 'package:digifloc_mobile_service/features/feed/models/feed_model.dart';
+import 'package:digifloc_mobile_service/features/feed_scheedule/logic/feed_schedule_list_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/pond_detail/logic/pond_detail_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// ==================== LOGIC CLASS ====================
 class FeedScheduleAddLogic extends ChangeNotifier {
   final TextEditingController descriptionController = TextEditingController();
+
+  FeedModel? feedModel;
 
   bool _isAddingSchedule = false;
   bool get isAddingSchedule => _isAddingSchedule;
 
-  // State untuk UI
   TimeOfDay? selectedTime;
-  final double dispensePerWeight;
-  double currentWeight;
 
-  FeedScheduleAddLogic({required double initialDispenseWeight})
-      : dispensePerWeight = initialDispenseWeight,
-        currentWeight = initialDispenseWeight;
+  late double dispensePerWeight;
+  late double currentWeight;
 
-  // ==================== POPUP HELPER ====================
-  void ShowPopup(
-    BuildContext context, {
-    required String status,
-    required String title,
-    required String message,
-  }) {
-    context.read<PopupInfoLogic>().show(
-          status: status,
-          title: title,
-          message: message,
-        );
+  /// Variabel baru untuk menampung data schedule baru sebelum submit
+  Map<String, dynamic> newScheduleData = {
+    "schedule": "",
+    "scheduledFeedWeight": 0,
+    "description": "",
+  };
+
+  /// Inisialisasi dari feedModel
+  void init() {
+    if (feedModel == null) {
+      throw Exception("[FeedScheduleAddLogic] - feedModel not initialized");
+    }
+
+    dispensePerWeight = feedModel!.dispenseWeight;
+    currentWeight = feedModel!.currentWeight > 0
+        ? feedModel!.currentWeight
+        : dispensePerWeight;
+
+    notifyListeners();
   }
 
-  // ==================== TIME PICKER ====================
+  /// =================== SELECT TIME ===================
   Future<void> selectTime(BuildContext context) async {
     final TimeOfDay? picked = await showTimePicker(
       context: context,
       initialTime: selectedTime ?? TimeOfDay.now(),
-      builder: (BuildContext context, Widget? child) {
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: Theme(
-            data: ThemeData.light().copyWith(
-              primaryColor: const Color.fromARGB(255, 99, 194, 245),
-              colorScheme: const ColorScheme.light(
-                primary: Color.fromARGB(255, 99, 194, 245),
-                onPrimary: Colors.white,
-                surface: AppTheme.backgroundColor,
-                onSurface: AppTheme.textPrimary,
-              ),
-              textButtonTheme: TextButtonThemeData(
-                style: TextButton.styleFrom(
-                  foregroundColor: AppTheme.secondaryColor,
-                ),
-              ),
-            ),
-            child: child!,
-          ),
-        );
-      },
     );
 
     if (picked != null && picked != selectedTime) {
       selectedTime = picked;
+      Logger.debug(
+        "[FeedScheduleAddLogic] - selectTime",
+        "Selected time updated: $selectedTime",
+      );
       notifyListeners();
     }
   }
 
-  // ==================== WEIGHT CONTROL ====================
+  /// =================== INCREMENT & DECREMENT WEIGHT ===================
   void incrementWeight() {
     currentWeight += dispensePerWeight;
     notifyListeners();
@@ -85,35 +71,24 @@ class FeedScheduleAddLogic extends ChangeNotifier {
     }
   }
 
-  // ==================== VALIDATION & FORMATTING ====================
-  bool validateDescription(String value) {
-    return value.trim().length <= 50;
-  }
+  /// ================= HANDLE SAVE DENGAN KONFIRMASI =================
+  Future<void> handleSave(BuildContext context) async {
+    final pondDetailLogic = Provider.of<PondDetailLogic>(context, listen: false);
+    final feedScheduleListLogic =
+        Provider.of<FeedScheduleListLogic>(context, listen: false);
 
-  dynamic parseScheduledFeedWeight(double value) {
-    return (value % 1 == 0) ? value.toInt() : value;
-  }
-
-  String formatSchedule(TimeOfDay time) {
-    final hour = time.hour.toString().padLeft(2, '0');
-    final minute = time.minute.toString().padLeft(2, '0');
-    return "$hour:$minute";
-  }
-
-  // ==================== ON SAVE ====================
-  Future<void> onSave(BuildContext context) async {
+    // Validasi form
     if (selectedTime == null) {
-      ShowPopup(
-        context,
+      pondDetailLogic.ShowPopupInfo(
         status: "error",
         title: "Validasi",
         message: "Waktu jadwal harus dipilih",
       );
       return;
     }
+
     if (!validateDescription(descriptionController.text)) {
-      ShowPopup(
-        context,
+      pondDetailLogic.ShowPopupInfo(
         status: "error",
         title: "Validasi",
         message: "Deskripsi maksimal 50 karakter",
@@ -121,12 +96,9 @@ class FeedScheduleAddLogic extends ChangeNotifier {
       return;
     }
 
-    final pondDetail =
-        Provider.of<PondDetailLogic>(context, listen: false).pondDetailData;
-
+    final pondDetail = pondDetailLogic.pondDetailData;
     if (pondDetail == null || pondDetail.id <= 0) {
-      ShowPopup(
-        context,
+      pondDetailLogic.ShowPopupInfo(
         status: "error",
         title: "Data Tidak Valid",
         message: "Kolam tidak valid",
@@ -134,25 +106,51 @@ class FeedScheduleAddLogic extends ChangeNotifier {
       return;
     }
 
-    // Format data
-    final formattedSchedule = formatSchedule(selectedTime!);
-    final dynamic formattedWeight = parseScheduledFeedWeight(currentWeight);
+    // Simpan ke newScheduleData
+    newScheduleData["schedule"] = formatSchedule(selectedTime!);
+    newScheduleData["scheduledFeedWeight"] = parseScheduledFeedWeight(currentWeight);
+    newScheduleData["description"] = descriptionController.text.trim();
 
+    // Tampilkan popup konfirmasi sebelum submit
+    bool confirmed = await pondDetailLogic.ShowPopupConfirm(
+      title: "Konfirmasi Tambah",
+      message:
+          "Apakah kamu yakin ingin menambahkan jadwal pakan ini?\n\n"
+          "Waktu: ${newScheduleData['schedule']}\n"
+          "Berat Pakan: ${newScheduleData['scheduledFeedWeight']} kg\n"
+          "Deskripsi: ${newScheduleData['description']}",
+    );
+
+    if (!confirmed) return;
+
+    // Submit ke API
     final success = await _addScheduleData(
       context,
       unitId: pondDetail.id,
-      schedule: formattedSchedule,
-      scheduledFeedWeight: formattedWeight,
-      description: descriptionController.text,
+      schedule: newScheduleData["schedule"],
+      scheduledFeedWeight: newScheduleData["scheduledFeedWeight"],
+      description: newScheduleData["description"],
     );
 
     if (success) {
-      // Tutup form setelah berhasil
-      Provider.of<PondDetailLogic>(context, listen: false).toggleScheduleForm();
+      pondDetailLogic.toggleScheduleForm();
+      await feedScheduleListLogic.SearchSchedules();
     }
   }
 
-  // ==================== API CALL ====================
+  /// =================== HELPER ===================
+  bool validateDescription(String value) => value.trim().length <= 50;
+
+  dynamic parseScheduledFeedWeight(double value) =>
+      (value % 1 == 0) ? value.toInt() : value;
+
+  String formatSchedule(TimeOfDay time) {
+    final hour = time.hour.toString().padLeft(2, '0');
+    final minute = time.minute.toString().padLeft(2, '0');
+    return "$hour:$minute";
+  }
+
+  /// =================== API ===================
   Future<bool> _addScheduleData(
     BuildContext context, {
     required int unitId,
@@ -162,6 +160,8 @@ class FeedScheduleAddLogic extends ChangeNotifier {
   }) async {
     _isAddingSchedule = true;
     notifyListeners();
+
+    final pondDetailLogic = Provider.of<PondDetailLogic>(context, listen: false);
 
     try {
       final api = ApiMainService();
@@ -174,24 +174,14 @@ class FeedScheduleAddLogic extends ChangeNotifier {
         description: description,
       );
 
-      Logger.debug("addScheduleData", "Params: {"
-          "unit_id: $unitId, "
-          "schedule: $schedule, "
-          "scheduled_feed_weight: $scheduledFeedWeight, "
-          "description: $description"
-          "}");
-      Logger.debug("addScheduleData", "Response: $response");
-
       final payload = response['payload'];
       final errorCode = response["error_code"];
 
       if (payload?["status"] != "success") {
         String message = "Gagal menambahkan jadwal pakan";
-        if (errorCode == "409") {
-          message = "Jadwal terlalu dekat dengan jadwal lain";
-        }
-        ShowPopup(
-          context,
+        if (errorCode == "409") message = "Jadwal terlalu dekat dengan jadwal lain";
+
+        pondDetailLogic.ShowPopupInfo(
           status: "error",
           title: "Gagal",
           message: message,
@@ -199,17 +189,14 @@ class FeedScheduleAddLogic extends ChangeNotifier {
         return false;
       }
 
-      ShowPopup(
-        context,
+      pondDetailLogic.ShowPopupInfo(
         status: "success",
         title: "Berhasil",
         message: "Jadwal pakan berhasil ditambahkan",
       );
       return true;
     } catch (e) {
-      Logger.error("addScheduleData", "Exception: $e");
-      ShowPopup(
-        context,
+      pondDetailLogic.ShowPopupInfo(
         status: "error",
         title: "Kesalahan",
         message: "Terjadi kesalahan pada sistem",
@@ -219,11 +206,5 @@ class FeedScheduleAddLogic extends ChangeNotifier {
       _isAddingSchedule = false;
       notifyListeners();
     }
-  }
-
-  @override
-  void dispose() {
-    descriptionController.dispose();
-    super.dispose();
   }
 }

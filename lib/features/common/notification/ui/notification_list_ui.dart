@@ -1,11 +1,15 @@
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
-import 'package:digifloc_mobile_service/features/common/loading_spinner/loadingSpinner.dart';
+
+import 'package:digifloc_mobile_service/features/common/loading_spinner/ui/loading_spinner_ui.dart';
 import 'package:digifloc_mobile_service/features/common/notification/logic/notification_list_logic.dart';
+import 'package:digifloc_mobile_service/features/common/pop_up_confirm/logic/popup_confirm_logic.dart';
+import 'package:digifloc_mobile_service/features/common/pop_up_confirm/ui/popup_confirm_ui.dart';
 import 'package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/common/pop_up_info/ui/popup_info_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 
 class NotificationListUi extends StatelessWidget {
   const NotificationListUi({super.key});
@@ -14,51 +18,46 @@ class NotificationListUi extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(
-          create: (_) => NotificationListLogic()..init(),
-          child: Consumer<NotificationListLogic>(
-            builder: (context, logic, child) {
-              return LoadingSpinnerUI(
-                child: Stack(
-                  children: [
-                    Consumer<PopupInfoLogic>(
-                      builder: (context, popup, _) {
-                        return PopupInfoUi(
-                          model: popup.popupInfo,
-                          property: popup.getProperty(),
-                          onClose: popup.hide,
-                        );
-                      },
-                    ),
-                    Scaffold(
-                      appBar: AppBar(
-                        backgroundColor: AppTheme.primaryColor,
-                        foregroundColor: Colors.white,
-                        title: Text(
-                          "Notifikasi",
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        centerTitle: true,
-                        leading: IconButton(
-                          icon: const Icon(Icons.arrow_back),
-                          onPressed: () => logic.toPondListPage(),
-                        ),
-                      ),
-                      backgroundColor: AppTheme.backgroundColor,
-                      body: const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: NotificationListUIContent(),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-
         ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
+        ChangeNotifierProvider(create: (_) => PopupConfirmLogic()),
+        ChangeNotifierProvider(create: (_) => NotificationListLogic()..init()),
       ],
+      child: Consumer<NotificationListLogic>(
+        builder: (context, logic, child) {
+          return LoadingSpinnerUi(
+            child: Stack(
+              children: [
+                Consumer<PopupInfoLogic>(
+                  builder: (context, popup, _) => PopupInfoUi(),
+                ),
+                Consumer<PopupConfirmLogic>(
+                  builder: (context, popup, _) => PopupConfirmUi(),
+                ),
+                Scaffold(
+                  appBar: AppBar(
+                    backgroundColor: AppTheme.primaryColor,
+                    foregroundColor: Colors.white,
+                    title: const Text(
+                      "Notifikasi",
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    centerTitle: true,
+                    leading: IconButton(
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () => logic.toPondListPage(),
+                    ),
+                  ),
+                  backgroundColor: AppTheme.backgroundColor,
+                  body: const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: NotificationListUIContent(),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -71,6 +70,11 @@ class NotificationListUIContent extends StatelessWidget {
     final logic = Provider.of<NotificationListLogic>(context);
     final theme = Theme.of(context);
 
+    final notifications = logic.state.notifications;
+    final totalData = logic.state.totalData;
+    final isFetching = logic.state.isFetchingNotifications;
+    final lastFetchedPage = logic.state.lastFetchedPage;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -80,7 +84,7 @@ class NotificationListUIContent extends StatelessWidget {
           children: [
             Chip(
               label: Text(
-                'Jumlah Notifikasi: ${logic.notifications.length} / ${logic.totalData}',
+                'Jumlah Notifikasi: ${notifications.length} / $totalData',
                 style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
               ),
               backgroundColor: AppTheme.secondaryColor,
@@ -97,15 +101,14 @@ class NotificationListUIContent extends StatelessWidget {
         Expanded(
           child: NotificationListener<ScrollNotification>(
             onNotification: (scrollInfo) {
-              if (!logic.isFetchingNotificationList &&
+              if (!isFetching &&
                   scrollInfo.metrics.pixels >=
                       scrollInfo.metrics.maxScrollExtent - 200) {
                 logic.loadMorenotifications();
               }
               return false;
             },
-            child:
-                logic.notifications.isEmpty && !logic.isFetchingNotificationList
+            child: notifications.isEmpty && !isFetching
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -127,22 +130,23 @@ class NotificationListUIContent extends StatelessWidget {
                   )
                 : ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    itemCount:
-                        logic.notifications.length +
-                        (logic.isFetchingNotificationList ? 1 : 0),
+                    itemCount: notifications.length + (isFetching ? 1 : 0),
                     itemBuilder: (context, index) {
-                      if (index >= logic.notifications.length) {
+                      if (index >= notifications.length) {
                         return const Padding(
                           padding: EdgeInsets.all(16),
                           child: Center(child: CircularProgressIndicator()),
                         );
                       }
 
-                      final notif = logic.notifications[index];
-                      final createdAt = notif.createdAt != null
+                      final notif = notifications[index];
+                      final createdAtMillis = int.tryParse(
+                        notif.createdAt?.toString() ?? "",
+                      );
+                      final createdAt = createdAtMillis != null
                           ? DateFormat('dd/MM/yyyy HH:mm').format(
                               DateTime.fromMillisecondsSinceEpoch(
-                                (notif.createdAt! * 1000) as int,
+                                createdAtMillis * 1000,
                               ),
                             )
                           : "-";

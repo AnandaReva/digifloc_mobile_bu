@@ -6,7 +6,6 @@ import 'package:digifloc_mobile_service/core/startup/startup.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
 import 'package:digifloc_mobile_service/features/sso/reset-password/logic/reset_password_logic.dart';
-import 'package:digifloc_mobile_service/features/sso/reset-password/model/reset_password_model.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -55,15 +54,15 @@ Future<void> main() async {
   }
 
   // ============= ENV CHECK ============= //
-  bool isEnvOk = StartUp.envCheck();
+  bool isEnvOk = Startup.envCheck();
   if (!isEnvOk) exit(1);
 
   // ============== SESSION CHECK =============== //
-  bool isAuthenticated = await StartUp.sessionCheck();
+  bool isAuthenticated = await Startup.sessionCheck();
 
   if (isAuthenticated) {
     // ============ LOCAL NOTIFICATION ========//
-    bool isFcmTokenOk = await StartUp.checkFCMToken();
+    bool isFcmTokenOk = await Startup.checkFCMToken();
     if (!isFcmTokenOk) {
       Logger.error("main", "❌ FCM token invalid. Forcing re-login...");
 
@@ -74,7 +73,7 @@ Future<void> main() async {
     Logger.debug("main", "user authenticated , getting user timezone");
     // ============ TIMEZONE INIT ============//
 
-    StartUp.getTimezone();
+    Startup.getTimezone();
   } else {
     Logger.warning(
       "main",

@@ -7,6 +7,7 @@ import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/features/common/notification/logic/notification_delete_data_logic.dart';
 import 'package:digifloc_mobile_service/features/common/notification/model/notification_list_model.dart';
+import 'package:digifloc_mobile_service/features/common/notification/model/notification_model.dart';
 import 'package:digifloc_mobile_service/features/common/pop_up_info/model/popup_info_model.dart';
 import 'package:flutter/material.dart';
 
@@ -16,14 +17,7 @@ class NotificationListLogic extends ChangeNotifier {
 
   PopupInfoModel popupInfo = PopupInfoModel();
 
-  int pageSize = 10;
-  int currentPage = 1;
-  int totalPages = 0;
-  int totalData = 0;
-  int lastFetchedPage = 0;
-  bool isFetchingNotificationList = false;
-
-  List<NotificationListModel> notifications = [];
+  NotificationListModel state = NotificationListModel();
 
   bool isInitialized = false;
   Timer? _notificationTimer;
@@ -55,10 +49,12 @@ class NotificationListLogic extends ChangeNotifier {
   /*===========================================  */
 
   void resetScroll() {
-    notifications.clear();
-    lastFetchedPage = 0;
-    currentPage = 1;
-    totalPages = 0;
+    state = state.copyWith(
+      notifications: [],
+      lastFetchedPage: 0,
+      currentPage: 1,
+      totalPages: 0,
+    );
     safeNotifyListeners();
   }
 
@@ -68,24 +64,24 @@ class NotificationListLogic extends ChangeNotifier {
   }
 
   Future<void> loadMorenotifications() async {
-    if (isFetchingNotificationList ||
-        (totalPages > 0 && lastFetchedPage >= totalPages)) {
+    if (state.isFetchingNotifications ||
+        (state.totalPages > 0 && state.lastFetchedPage >= state.totalPages)) {
       return;
     }
 
-    final nextPage = lastFetchedPage + 1;
+    final nextPage = state.lastFetchedPage + 1;
     final success = await _getNotificationList(nextPage);
-    if (success) lastFetchedPage = nextPage;
+    if (success) state = state.copyWith(lastFetchedPage: nextPage);
   }
 
   Future<bool> _getNotificationList(int pageNumber) async {
-    isFetchingNotificationList = true;
+    state = state.copyWith(isFetchingNotifications: true);
     safeNotifyListeners();
 
     try {
       final response = await repo.getUserNotificationList(
         pageNumber: pageNumber,
-        pageSize: pageSize,
+        pageSize: state.pageSize,
       );
 
       if (response["success"] != true) {
@@ -103,33 +99,39 @@ class NotificationListLogic extends ChangeNotifier {
         return false;
       }
 
-      totalData = payload["total_data"];
+      final totalData = payload["total_data"] ?? state.totalData;
       final List list = payload["notification_list"] ?? [];
 
-      final newList = list
-          .map((n) => NotificationListModel.fromJson(n))
-          .toList();
+      final newNotifications = NotificationListModel.fromJsonList(list);
 
-      for (var notif in newList) {
-        if (!notifications.any((d) => d.id == notif.id)) {
-          notifications.add(notif);
-        }
-      }
+      final updatedList = List<NotificationModel>.from(state.notifications)
+        ..addAll(
+          newNotifications.where(
+            (n) => !state.notifications.any((d) => d.id == n.id),
+          ),
+        );
 
-      totalPages = (payload["total_data"] / pageSize).ceil();
-      currentPage = pageNumber;
+      final totalPages = (totalData / state.pageSize).ceil();
+
+      state = state.copyWith(
+        notifications: updatedList,
+        totalData: totalData,
+        totalPages: totalPages,
+        currentPage: pageNumber,
+      );
+
       return true;
     } catch (e) {
       Logger.debug("_getNotificationList", "Exception: $e");
       showPopup("error", "Kesalahan", "Gagal mengambil data notifikasi");
       return false;
     } finally {
-      isFetchingNotificationList = false;
+      state = state.copyWith(isFetchingNotifications: false);
       safeNotifyListeners();
     }
   }
 
-  // ================== POOLING UNTUK UPDATE DATA BARU ================== //
+  /// ================== POOLING UNTUK UPDATE DATA BARU ================== //
   void startPoolingNewNotifications() {
     _notificationTimer?.cancel();
     _notificationTimer = Timer.periodic(
@@ -142,7 +144,7 @@ class NotificationListLogic extends ChangeNotifier {
     try {
       final response = await repo.getUserNotificationList(
         pageNumber: 1,
-        pageSize: pageSize,
+        pageSize: state.pageSize,
       );
 
       if (response["success"] != true) return;
@@ -151,17 +153,17 @@ class NotificationListLogic extends ChangeNotifier {
       if (payload?["status"] != "success") return;
 
       final List list = payload["notification_list"] ?? [];
-      final latest = list
-          .map((n) => NotificationListModel.fromJson(n))
-          .toList();
+      final latest = NotificationListModel.fromJsonList(list);
+
+      final updatedList = List<NotificationModel>.from(state.notifications);
 
       for (var notif in latest) {
-        final index = notifications.indexWhere((d) => d.id == notif.id);
+        final index = updatedList.indexWhere((d) => d.id == notif.id);
         if (index == -1) {
-          notifications.insert(0, notif);
+          updatedList.insert(0, notif);
         } else {
-          final existing = notifications[index];
-          notifications[index] = NotificationListModel(
+          final existing = updatedList[index];
+          updatedList[index] = NotificationModel(
             id: notif.id,
             title: notif.title,
             message: notif.message,
@@ -171,30 +173,33 @@ class NotificationListLogic extends ChangeNotifier {
         }
       }
 
+      state = state.copyWith(notifications: updatedList);
       safeNotifyListeners();
     } catch (e) {
       Logger.debug("_updateNotificationListSilently", "Exception: $e");
     }
   }
 
-  Future<bool> deleteUserNotification(int notificationIdParam) async {
-    return await deleteLogic.deleteUserNotification(
-      notificationId: notificationIdParam,
-      notifications: notifications,
-      totalData: totalData,
-      onUpdateList: (updatedList) {
-        notifications = updatedList;
-        safeNotifyListeners();
-      },
-      onError: (code, message) {
-        showPopup("error", "Gagal", message);
-      },
-      onUpdateTotalData: (newTotal) {
-        totalData = newTotal;
-        safeNotifyListeners();
-      },
-    );
-  }
+Future<bool> deleteUserNotification(int notificationIdParam) async {
+  return await deleteLogic.deleteUserNotification(
+    notificationId: notificationIdParam,
+    notifications: state.notifications, // sekarang List<NotificationModel>
+    totalData: state.totalData,
+    onUpdateList: (updatedList) {
+      // updatedList tipe List<NotificationModel>
+      state = state.copyWith(notifications: updatedList);
+      safeNotifyListeners();
+    },
+    onError: (code, message) {
+      showPopup("error", "Gagal", message);
+    },
+    onUpdateTotalData: (newTotal) {
+      state = state.copyWith(totalData: newTotal);
+      safeNotifyListeners();
+    },
+  );
+}
+
 
   void showPopup(String status, String title, String message) {
     Logger.error("NotificationListLogic", "Error [$status] $title: $message");

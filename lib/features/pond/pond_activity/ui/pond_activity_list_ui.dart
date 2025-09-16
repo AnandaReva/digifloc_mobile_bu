@@ -1,5 +1,5 @@
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
-import 'package:digifloc_mobile_service/features/pond/pond_activity/logic/pond_activity__list_logic.dart';
+import 'package:digifloc_mobile_service/features/pond/pond_activity/logic/pond_activity_list_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -126,11 +126,11 @@ class _PondActivityListView extends StatelessWidget {
 
                       final pondActivity = logic.state.pondActivities[index];
 
-                      final timestamp = pondActivity['timestamp'] ?? 0;
-                      final activity = pondActivity['activity'] ?? "-";
+                      final timestamp = pondActivity.timestamp ?? 0;
+                      final activity = pondActivity.activity ?? "-";
                       final description =
-                          pondActivity['description'] ?? "Tidak ada deskripsi";
-                      final actor = pondActivity['actor_full_name'] ?? "Sistem";
+                          pondActivity.description ?? "Tidak ada deskripsi";
+                      final actor = pondActivity.actorFullName ?? "Sistem";
 
                       final displayActivity =
                           logic.activityToLocalConversion[activity] ?? activity;

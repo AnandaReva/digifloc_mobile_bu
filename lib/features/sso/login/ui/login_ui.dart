@@ -17,14 +17,13 @@ class LoginUi extends StatelessWidget {
 
     // Hide status bar
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
+
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(
-          create: (_) => LoginLogic(),
-          child: const _LoginContentWrapper(),
-        ),
+        ChangeNotifierProvider(create: (_) => LoginLogic()),
         ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
       ],
+      child: const _LoginContentWrapper(),
     );
   }
 }
@@ -100,11 +99,7 @@ class _LoginContentState extends State<_LoginContent> {
       children: [
         Consumer<PopupInfoLogic>(
           builder: (context, popup, _) {
-            return PopupInfoUi(
-              model: popup.popupInfo,
-              property: popup.getProperty(),
-              onClose: popup.hide,
-            );
+            return PopupInfoUi();
           },
         ),
         Scaffold(

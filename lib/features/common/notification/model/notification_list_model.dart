@@ -1,35 +1,60 @@
+
+
+import 'package:digifloc_mobile_service/features/common/notification/model/notification_model.dart';
+
+/// =================== NotificationListModel ===================
 class NotificationListModel {
-  final int id;
-  final String title;
-  final String message;
-  final String? createdAt;
-  final String? status;
+  final String sortType;
+  final String orderBy;
+  final int pageSize;
+  final int currentPage;
+  final int totalPages;
+  final int totalData;
+  final int lastFetchedPage;
+  final bool isFetchingNotifications;
+  final List<NotificationModel> notifications;
 
   NotificationListModel({
-    required this.id,
-    required this.title,
-    required this.message,
-    this.createdAt,
-    this.status,
+    this.sortType = "desc",
+    this.orderBy = "timestamp",
+    this.pageSize = 10,
+    this.currentPage = 1,
+    this.totalPages = 0,
+    this.totalData = 0,
+    this.lastFetchedPage = 0,
+    this.isFetchingNotifications = false,
+    this.notifications = const [],
   });
 
-  factory NotificationListModel.fromJson(Map<String, dynamic> json) {
+  NotificationListModel copyWith({
+    String? sortType,
+    String? orderBy,
+    int? pageSize,
+    int? currentPage,
+    int? totalPages,
+    int? totalData,
+    int? lastFetchedPage,
+    bool? isFetchingNotifications,
+    List<NotificationModel>? notifications,
+  }) {
     return NotificationListModel(
-      id: json["id"] ?? 0,
-      title: json["title"] ?? "",
-      message: json["message"] ?? "",
-      createdAt: json["created_at"],
-      status: json["st"],
+      sortType: sortType ?? this.sortType,
+      orderBy: orderBy ?? this.orderBy,
+      pageSize: pageSize ?? this.pageSize,
+      currentPage: currentPage ?? this.currentPage,
+      totalPages: totalPages ?? this.totalPages,
+      totalData: totalData ?? this.totalData,
+      lastFetchedPage: lastFetchedPage ?? this.lastFetchedPage,
+      isFetchingNotifications:
+          isFetchingNotifications ?? this.isFetchingNotifications,
+      notifications: notifications ?? this.notifications,
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      "id": id,
-      "title": title,
-      "message": message,
-      "created_at": createdAt,
-      "st": status,
-    };
+  /// Helper: convert JSON list ke list NotificationModel
+  static List<NotificationModel> fromJsonList(List<dynamic> jsonList) {
+    return jsonList
+        .map((e) => NotificationModel.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
   }
 }

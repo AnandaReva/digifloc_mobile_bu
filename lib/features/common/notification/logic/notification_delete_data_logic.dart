@@ -2,15 +2,15 @@ import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 import 'package:digifloc_mobile_service/core/repository/main/user_notification_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/features/common/loading_spinner/logic/loading_spinner_logic.dart';
-import 'package:digifloc_mobile_service/features/common/notification/model/notification_list_model.dart';
+import 'package:digifloc_mobile_service/features/common/notification/model/notification_model.dart';
 
 class NotificationDeleteDataLogic {
-  final UserNotificationRepository repo = UserNotificationRepository(ApiMainService());
+
 
   Future<bool> deleteUserNotification({
     required int notificationId,
-    required List<NotificationListModel> notifications,
-    required Function(List<NotificationListModel>) onUpdateList,
+    required List<NotificationModel> notifications, // ubah tipe
+    required Function(List<NotificationModel>) onUpdateList, // ubah tipe
     required Function(String code, String message) onError,
     required Function(int newTotalData) onUpdateTotalData,
     required int totalData,
@@ -20,20 +20,21 @@ class NotificationDeleteDataLogic {
     // simpan sementara notifikasi yang akan dihapus
     final removedNotif = notifications.firstWhere(
       (item) => item.id == notificationId,
-      orElse: () => NotificationListModel(id: -1, title: "", message: ""),
+      orElse: () => NotificationModel(id: -1, title: "", message: ""),
     );
 
     // hapus dulu dari UI biar responsif
-    final updatedList = List<NotificationListModel>.from(notifications)
+    final updatedList = List<NotificationModel>.from(notifications)
       ..removeWhere((item) => item.id == notificationId);
 
     onUpdateList(updatedList);
+    final api = ApiMainService();
+    final repo = UserNotificationRepository(api);
 
     try {
       final response = await repo.deleteUserNotification(notificationId);
 
       if (response["success"] != true) {
-        // rollback kalau gagal
         if (removedNotif.id != -1) {
           updatedList.insert(0, removedNotif);
           onUpdateList(updatedList);

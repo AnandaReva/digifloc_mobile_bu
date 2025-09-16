@@ -1,13 +1,13 @@
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
-import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/features/feed_scheedule/logic/feed_schedule_list_logic.dart';
-import 'package:digifloc_mobile_service/features/pond/pond_detail/logic/pond_detail_logic.dart';
+
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class FeedScheduleListUi extends StatelessWidget {
-  const FeedScheduleListUi({super.key});
+    final  Map<String, dynamic> currPondData;
+    const FeedScheduleListUi({super.key, required this.currPondData});
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +28,7 @@ class FeedScheduleListUiContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final logic = Provider.of<FeedScheduleListLogic>(context);
-    final state = logic.state; 
+    final state = logic.state;
     final theme = Theme.of(context);
 
     return Stack(
@@ -156,33 +156,7 @@ class FeedScheduleListUiContent extends StatelessWidget {
                                           ),
                                           tooltip: 'Hapus jadwal',
                                           onPressed: () {
-                                            final pondLogic =
-                                                Provider.of<PondDetailLogic>(
-                                                  context,
-                                                  listen: false,
-                                                );
-
-                                            pondLogic.HandleConfirmation(
-                                              title: "Hapus Jadwal",
-                                              message:
-                                                  "Apakah kamu yakin ingin menghapus jadwal ini?",
-                                              status: "warning",
-                                              onConfirm: () async {
-                                                Logger.info(
-                                                  "HandleConfirmation",
-                                                  "User menekan KONFIRMASI",
-                                                );
-                                                logic.deleteSchedule(
-                                                  schedule.id ?? 0,
-                                                );
-                                              },
-                                              onCancel: () {
-                                                Logger.info(
-                                                  "HandleConfirmation",
-                                                  "User menekan BATAL",
-                                                );
-                                              },
-                                            );
+                                            logic.deleteSchedule(context, schedule.id ?? 0  )   ;
                                           },
                                         ),
                                       ],

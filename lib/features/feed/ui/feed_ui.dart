@@ -1,34 +1,38 @@
 
+import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/features/feed/logic/feed_logic.dart';
-import 'package:digifloc_mobile_service/globalVar.dart';
+
+
+
 import 'package:flutter/material.dart';
 
 import 'package:provider/provider.dart';
 
 class FeedUi extends StatelessWidget {
-  const FeedUi({super.key});
+  final Map<String, dynamic> currPondData;
+
+  const FeedUi({super.key, required this.currPondData});
 
   @override
   Widget build(BuildContext context) {
     return Consumer<FeedLogic>(
       builder: (context, logic, child) {
-        // Loading state
-        if (!logic.isInitialized || logic.isLoading) {
+        // Inisialisasi logic jika belum
+        if (!logic.isInitialized) {
+          logic.init();
           return const Center(child: CircularProgressIndicator());
         }
 
-        // Kalau data feed belum tersedia
         if (logic.feedDetail == null) {
           return const Center(child: Text('Data feed belum tersedia'));
         }
 
-        // Ambil model
         final feed = logic.feedDetail!;
-        final isWarning = feed.currentWeight < 10; // threshold, bisa diubah
+        final isWarning = feed.currentWeight < 10;
 
         return Card(
-          color: GlobalVar.backgroundColor,
+          color: AppTheme.backgroundColor,
           elevation: 2,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
@@ -77,8 +81,8 @@ class FeedUi extends StatelessWidget {
                     Logger.debug("'Berikan Pakan Sekarang' clicked.");
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: GlobalVar.primaryColor,
-                    foregroundColor: GlobalVar.backgroundColor,
+                    backgroundColor: AppTheme.primaryColor,
+                    foregroundColor: AppTheme.backgroundColor,
                     minimumSize: const Size(double.infinity, 40),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(15),

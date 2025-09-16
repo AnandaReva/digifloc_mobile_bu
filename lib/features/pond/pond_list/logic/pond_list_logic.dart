@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart';
+import 'package:digifloc_mobile_service/features/pond/pond_detail/model/pond_model.dart';
 import 'package:digifloc_mobile_service/features/pond/pond_list/models/pond_list_model.dart';
 import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/core/repository/main/pond_repository.dart';
@@ -119,6 +120,7 @@ class PondListPageLogic extends ChangeNotifier {
   }
 
   /// =================== Pond List ===================
+  /// Reset & search ponds
   void searchPonds([BuildContext? context]) {
     resetScroll();
     if (context != null) {
@@ -126,6 +128,7 @@ class PondListPageLogic extends ChangeNotifier {
     }
   }
 
+  /// Load lebih banyak pond (pagination)
   Future<void> loadMorePonds(BuildContext context) async {
     if (state.isFetchingPonds) return;
     if (state.totalPages > 0 && state.lastFetchedPage >= state.totalPages) {
@@ -137,26 +140,31 @@ class PondListPageLogic extends ChangeNotifier {
     }
 
     final nextPage = state.lastFetchedPage + 1;
-    final orgId = await _getOrganizationId();
-    if (orgId <= 0) {
-      Logger.error(
-        "[PondListPageLogic] - loadMorePonds",
-        "OrganizationId invalid ($orgId)",
-      );
-      return;
+    final success = await getPondList(nextPage, context);
+    if (success) {
+      state = state.copyWith(lastFetchedPage: nextPage, currentPage: nextPage);
+      safeNotifyListeners();
     }
+  }
 
+  /// =================== API Fetch Function ===================
+  Future<bool> getPondList(int pageNumber, BuildContext context) async {
     state = state.copyWith(isFetchingPonds: true);
     safeNotifyListeners();
 
     try {
-      Logger.debug(
-        "[PondListPageLogic] - loadMorePonds",
-        "Fetching ponds for page=$nextPage",
-      );
+      final orgId = await _getOrganizationId();
+      if (orgId <= 0) {
+        Logger.error(
+          "[PondListPageLogic] - getPondList",
+          "OrganizationId invalid ($orgId)",
+        );
+        return false;
+      }
+
       final response = await repo.getPondList(
         organizationId: orgId,
-        pageNumber: nextPage,
+        pageNumber: pageNumber,
         pageSize: state.pageSize,
         filter: state.filter,
         orderBy: state.orderBy,
@@ -168,7 +176,7 @@ class PondListPageLogic extends ChangeNotifier {
       final payload = response['payload'];
       if (payload?["status"] != "success") {
         Logger.error(
-          "[PondListPageLogic] - loadMorePonds",
+          "[PondListPageLogic] - getPondList",
           "Response status invalid: ${payload?["status"]}",
         );
         ShowPopup(
@@ -177,38 +185,40 @@ class PondListPageLogic extends ChangeNotifier {
           title: "Gagal Memuat Data",
           message: "Terjadi kesalahan saat mengambil data kolam",
         );
-        return;
+        return false;
       }
 
-      final newPonds = List<Map<String, dynamic>>.from(
+      final newPondsJson = List<Map<String, dynamic>>.from(
         payload['pond_list'] ?? [],
       );
-      final allPonds = List<Map<String, dynamic>>.from(state.ponds)
-        ..addAll(newPonds);
+      final newPonds = newPondsJson
+          .map((e) => PondModel.fromJson(e))
+          .toList();
 
-      final totalData = payload['total_data'] ?? state.totalData;
-      final totalPages = (totalData / state.pageSize).ceil();
-
-      Logger.info(
-        "[PondListPageLogic] - loadMorePonds",
-        "Berhasil fetch ${newPonds.length} ponds",
-      );
-
+      // Gabungkan dengan state lama tanpa duplikasi
+      final allPonds = [...state.ponds, ...newPonds];
       state = state.copyWith(
         ponds: allPonds,
-        totalData: totalData,
-        totalPages: totalPages,
-        currentPage: nextPage,
-        lastFetchedPage: nextPage,
+        totalData: payload['total_data'] ?? state.totalData,
+        totalPages:
+            ((payload['total_data'] ?? state.totalData) / state.pageSize)
+                .ceil(),
       );
+
+      Logger.info(
+        "[PondListPageLogic] - getPondList",
+        "Berhasil fetch ${newPonds.length} ponds",
+      );
+      return true;
     } catch (e) {
-      Logger.error("[PondListPageLogic] - loadMorePonds", "Exception: $e");
+      Logger.error("[PondListPageLogic] - getPondList", "Exception: $e");
       ShowPopup(
         context,
         status: "error",
         title: "Gagal Memuat Data",
         message: "Terjadi kesalahan saat mengambil data kolam",
       );
+      return false;
     } finally {
       state = state.copyWith(isFetchingPonds: false);
       safeNotifyListeners();

@@ -1,52 +1,59 @@
-class PondActivityListModel {
-  final String sortType;
-  final String orderBy;
-  final String activityType;
-  final int pageSize;
-  final int currentPage;
-  final int totalPages;
-  final int totalData;
-  final int lastFetchedPage;
-  final bool isFetchingPondActivities;
-  final List<Map<String, dynamic>> pondActivities;
 
-  PondActivityListModel({
-    this.sortType = "desc",
-    this.orderBy = "timestamp",
-    this.activityType = "",
-    this.pageSize = 10,
-    this.currentPage = 1,
-    this.totalPages = 0,
-    this.totalData = 0,
-    this.lastFetchedPage = 0,
-    this.isFetchingPondActivities = false,
-    this.pondActivities = const [],
+
+
+/// =================== PondActivityModel ===================
+class PondActivityModel {
+  final int id;
+  final int unitId;
+  final int? actorId;
+  final String? actorFullName;
+  final String activity;
+  final String description;
+  final Map<String, dynamic>? before;
+  final Map<String, dynamic>? after;
+  final int timestamp;
+
+  PondActivityModel({
+    required this.id,
+    required this.unitId,
+    this.actorId,
+    this.actorFullName,
+    required this.activity,
+    required this.description,
+    this.before,
+    this.after,
+    required this.timestamp,
   });
 
-  PondActivityListModel copyWith({
-    String? sortType,
-    String? orderBy,
-    String? activityType,
-    int? pageSize,
-    int? currentPage,
-    int? totalPages,
-    int? totalData,
-    int? lastFetchedPage,
-    bool? isFetchingPondActivities,
-    List<Map<String, dynamic>>? pondActivities,
-  }) {
-    return PondActivityListModel(
-      sortType: sortType ?? this.sortType,
-      orderBy: orderBy ?? this.orderBy,
-      activityType: activityType ?? this.activityType,
-      pageSize: pageSize ?? this.pageSize,
-      currentPage: currentPage ?? this.currentPage,
-      totalPages: totalPages ?? this.totalPages,
-      totalData: totalData ?? this.totalData,
-      lastFetchedPage: lastFetchedPage ?? this.lastFetchedPage,
-      isFetchingPondActivities:
-          isFetchingPondActivities ?? this.isFetchingPondActivities,
-      pondActivities: pondActivities ?? this.pondActivities,
+  factory PondActivityModel.fromJson(Map<String, dynamic> json) {
+    return PondActivityModel(
+      id: json['id'],
+      unitId: json['unit_id'],
+      actorId: json['actor_id'],
+      actorFullName: json['actor_full_name'],
+      activity: json['activity'] ?? '',
+      description: json['description'] ?? '',
+      before: json['before'] != null
+          ? Map<String, dynamic>.from(json['before'])
+          : null,
+      after: json['after'] != null
+          ? Map<String, dynamic>.from(json['after'])
+          : null,
+      timestamp: json['timestamp'] ?? 0,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      "id": id,
+      "unit_id": unitId,
+      "actor_id": actorId,
+      "actor_full_name": actorFullName,
+      "activity": activity,
+      "description": description,
+      "before": before,
+      "after": after,
+      "timestamp": timestamp,
+    };
   }
 }

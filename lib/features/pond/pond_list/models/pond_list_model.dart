@@ -1,5 +1,4 @@
-
-
+import 'package:digifloc_mobile_service/features/pond/pond_detail/model/pond_model.dart';
 
 class PondListModel {
   String filter;
@@ -18,8 +17,7 @@ class PondListModel {
   bool isFetchingPonds;
   bool isFetchingPondDetail;
 
-  List<Map<String, dynamic>> ponds;
-
+  List<PondModel> ponds;
 
   int? currProvinceId;
 
@@ -66,8 +64,7 @@ class PondListModel {
     int? lastFetchedPage,
     bool? isFetchingPonds,
     bool? isFetchingPondDetail,
-    List<Map<String, dynamic>>? ponds,
-    Map<String, dynamic>? currPond,
+    List<PondModel>? ponds,
     int? currProvinceId,
     bool? isFetchingAvailableProvinces,
     bool? isFetchingAvailableCities,
@@ -97,5 +94,12 @@ class PondListModel {
       availableProvinces: availableProvinces ?? this.availableProvinces,
       availableCities: availableCities ?? this.availableCities,
     );
+  }
+
+  /// Helper: convert list json menjadi list PondDetailModel
+  static List<PondModel> fromJsonList(List<dynamic> jsonList) {
+    return jsonList
+        .map((e) => PondModel.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
   }
 }

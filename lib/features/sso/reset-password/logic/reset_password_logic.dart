@@ -59,7 +59,7 @@ class ResetPasswordLogic extends ChangeNotifier {
       final errorCode = response['error_code'];
       final payload = response['payload'];
 
-      Logger.debug("submitResetRequest", "reset_password response: $payload");
+      Logger.debug("[ResetPasswordLogic]submitResetRequest", "reset_password response: $payload");
 
       if (errorCode == 429) {
         final remainingTime = payload['remaining_time'] ?? 60;
@@ -94,7 +94,7 @@ class ResetPasswordLogic extends ChangeNotifier {
 
       state = state.copyWith(expireTime: expireTime);
     } catch (e) {
-      Logger.error("submitResetRequest", "Reset error: $e");
+      Logger.error("[ResetPasswordLogic]submitResetRequest", "Reset error: $e");
 
       // 🔔 popup error
       ShowPopup(
@@ -111,7 +111,7 @@ class ResetPasswordLogic extends ChangeNotifier {
 
   ///
   void toLoginPage() {
-    Logger.debug("[ResetPasswordLogic] - toLoginPage");
+    Logger.debug("[ResetPasswordLogic][ResetPasswordLogic] - toLoginPage");
     final appRouter = AppRouter(isAuthenticated: false);
     appRouter.router.go("/login");
   }

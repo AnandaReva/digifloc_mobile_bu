@@ -1,5 +1,4 @@
 import 'package:digifloc_mobile_service/core/repository/main/feed_schedule_repository.dart';
-import 'package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/feed_scheedule/logic/feed_schedule_delete_data.dart';
 import 'package:digifloc_mobile_service/features/pond/pond_detail/logic/pond_detail_logic.dart';
 import 'package:flutter/material.dart';
@@ -28,7 +27,7 @@ class FeedScheduleListLogic extends ChangeNotifier {
     _context = context;
     Logger.debug("FeedScheduleListLogic", "Initializing...");
     state = state.copyWith(isInitialized: true);
-    await _searchSchedules();
+    await SearchSchedules();
   }
 
   void safeNotifyListeners() {
@@ -39,12 +38,12 @@ class FeedScheduleListLogic extends ChangeNotifier {
 
   void updateSortType(String newSortType) {
     state = state.copyWith(sortType: newSortType);
-    _searchSchedules();
+    SearchSchedules();
   }
 
   void updateOrderBy(String newOrderBy) {
     state = state.copyWith(orderBy: newOrderBy);
-    _searchSchedules();
+    SearchSchedules();
   }
 
   void resetScroll() {
@@ -57,7 +56,7 @@ class FeedScheduleListLogic extends ChangeNotifier {
     safeNotifyListeners();
   }
 
-  Future<void> _searchSchedules() async {
+  Future<void> SearchSchedules() async {
     resetScroll();
     await loadMoreSchedules();
   }
@@ -75,38 +74,27 @@ class FeedScheduleListLogic extends ChangeNotifier {
     }
   }
 
-  void ShowPopup(
-    BuildContext context, {
-    required String status,
-    required String title,
-    required String message,
-  }) {
-    context.read<PopupInfoLogic>().show(
-          status: status,
-          title: title,
-          message: message,
-        );
-  }
-
   Future<bool> _getScheduleList(int pageNumber) async {
-    final pondDetail = Provider.of<PondDetailLogic>(
+    // Ambil PondDetailLogic sekaligus pondDetail
+    final pondDetailLogic = Provider.of<PondDetailLogic>(
       _context,
       listen: false,
-    ).pondDetailData;
+    );
+    final pondDetail = pondDetailLogic.pondDetailData;
 
     if (pondDetail == null || pondDetail.id <= 0) {
       Logger.debug(
         "[FeedScheduleListLogic] - _getScheduleList",
         "Invalid pond detail.id",
       );
-      ShowPopup(
-        _context,
+      pondDetailLogic.ShowPopupInfo(
         status: "error",
         title: "Data Tidak Valid",
         message: "Kolam tidak ditemukan atau ID tidak valid",
       );
       return false;
     }
+
     state = state.copyWith(isFetchingSchedules: true);
     safeNotifyListeners();
 
@@ -117,8 +105,7 @@ class FeedScheduleListLogic extends ChangeNotifier {
       final response = await repo.getScheduleList(pondDetail.id);
 
       if (response["status"] != "success") {
-        ShowPopup(
-          _context,
+        pondDetailLogic.ShowPopupInfo(
           status: "error",
           title: "Gagal Memuat",
           message: "Gagal mendapatkan daftar jadwal pakan",
@@ -150,8 +137,7 @@ class FeedScheduleListLogic extends ChangeNotifier {
       return true;
     } catch (e) {
       Logger.debug("FeedScheduleListLogic", "Exception: $e");
-      ShowPopup(
-        _context,
+      pondDetailLogic.ShowPopupInfo(
         status: "error",
         title: "Terjadi Kesalahan",
         message: "Gagal mengambil data jadwal pakan",
@@ -163,24 +149,40 @@ class FeedScheduleListLogic extends ChangeNotifier {
     }
   }
 
-  Future<bool> deleteSchedule(int scheduleId) async {
+  Future<void> deleteSchedule(BuildContext context, int scheduleId) async {
+    final pondDetailLogic = Provider.of<PondDetailLogic>(
+      context,
+      listen: false,
+    );
+
+    // Tampilkan popup konfirmasi
+    bool confirmed = await pondDetailLogic.ShowPopupConfirm(
+      title: "Konfirmasi Hapus",
+      message: "Apakah kamu yakin ingin menghapus jadwal ini?",
+    );
+
+    if (!confirmed) return; // Batalkan jika user pilih "Tidak"
+
+    await onDeleteConfirm(context, scheduleId);
+  }
+
+  Future<void> onDeleteConfirm(BuildContext context, int scheduleId) async {
     final pondDetail = Provider.of<PondDetailLogic>(
-      _context,
+      context,
       listen: false,
     ).pondDetailData;
 
     if (pondDetail == null || pondDetail.id <= 0) {
       Logger.debug(
-        "[FeedScheduleListLogic] - deleteSchedule",
+        "[FeedScheduleListLogic] - onDeleteConfirm",
         "Invalid pond detail.id",
       );
-      ShowPopup(
-        _context,
+      Provider.of<PondDetailLogic>(context, listen: false).ShowPopupInfo(
         status: "error",
         title: "Data Tidak Valid",
         message: "Kolam tidak ditemukan atau ID tidak valid",
       );
-      return false;
+      return;
     }
 
     state = state.copyWith(isDeletingSchedule: true);
@@ -193,38 +195,29 @@ class FeedScheduleListLogic extends ChangeNotifier {
       );
 
       if (response['payload']?["status"] != "success") {
-        ShowPopup(
-          _context,
+        Provider.of<PondDetailLogic>(context, listen: false).ShowPopupInfo(
           status: "error",
           title: "Gagal Hapus",
           message: "Gagal menghapus jadwal pakan",
         );
-        return false;
+        return;
       }
 
-      final updatedSchedules = List<FeedScheduleModel>.from(state.schedules)
-        ..removeWhere((item) => item.id == scheduleId);
+      // Jika berhasil, panggil searchSchedules untuk refresh data
+      await SearchSchedules();
 
-      state = state.copyWith(schedules: updatedSchedules);
-      safeNotifyListeners();
-
-      ShowPopup(
-        _context,
+      Provider.of<PondDetailLogic>(context, listen: false).ShowPopupInfo(
         status: "success",
         title: "Berhasil",
         message: "Jadwal pakan berhasil dihapus",
       );
-
-      return true;
     } catch (e) {
-      Logger.debug("deleteSchedule", "Exception: $e");
-      ShowPopup(
-        _context,
+      Logger.debug("onDeleteConfirm", "Exception: $e");
+      Provider.of<PondDetailLogic>(context, listen: false).ShowPopupInfo(
         status: "error",
         title: "Terjadi Kesalahan",
         message: "Gagal menghapus jadwal pakan",
       );
-      return false;
     } finally {
       state = state.copyWith(isDeletingSchedule: false);
       safeNotifyListeners();

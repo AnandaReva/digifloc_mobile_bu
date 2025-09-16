@@ -1,4 +1,4 @@
-import 'package:digifloc_mobile_service/features/feed_scheedule/model/feed_schedule_model.dart';
+import 'feed_schedule_model.dart';
 
 class FeedScheduleListModel {
   bool isInitialized;
@@ -12,7 +12,10 @@ class FeedScheduleListModel {
   bool isFetchingSchedules;
   bool isDeletingSchedule;
 
+  /// Data jadwal pakan langsung sebagai List<FeedScheduleModel>
   List<FeedScheduleModel> schedules;
+
+  /// Set untuk menyimpan jadwal yang sedang di-expand UI
   Set<int> expandedSchedules;
 
   FeedScheduleListModel({
@@ -31,6 +34,7 @@ class FeedScheduleListModel {
   })  : schedules = schedules ?? [],
         expandedSchedules = expandedSchedules ?? {};
 
+  /// copyWith untuk update sebagian state
   FeedScheduleListModel copyWith({
     bool? isInitialized,
     String? sortType,

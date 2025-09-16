@@ -25,4 +25,15 @@ class PondSensorsTresholdModel {
       temperatureMax: (json['temperature_max_th'] ?? 0).toDouble(),
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'current_min_th': currentMin,
+      'current_max_th': currentMax,
+      'ph_min_th': phMin,
+      'ph_max_th': phMax,
+      'temperature_min_th': temperatureMin,
+      'temperature_max_th': temperatureMax,
+    };
+  }
 }

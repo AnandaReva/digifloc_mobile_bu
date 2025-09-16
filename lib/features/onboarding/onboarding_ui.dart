@@ -1,11 +1,11 @@
 
+import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/core/config/app_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../globalVar.dart';
 
 class OnboardingUi extends StatefulWidget {
   const OnboardingUi({super.key});
@@ -65,10 +65,10 @@ class _OnboardingUiState extends State<OnboardingUi> {
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(
-                  GlobalVar.paddingXL + 8,
-                  GlobalVar.paddingXL,
-                  GlobalVar.paddingXL + 8,
-                  GlobalVar.paddingXL + 8,
+                  AppTheme.paddingXL + 8,
+                  AppTheme.paddingXL,
+                  AppTheme.paddingXL + 8,
+                  AppTheme.paddingXL + 8,
                 ),
                 decoration: const BoxDecoration(
                   color: Colors.white,
@@ -98,31 +98,31 @@ class _OnboardingUiState extends State<OnboardingUi> {
                           style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
-                            color: GlobalVar.primaryColor,
+                            color: AppTheme.primaryColor,
                           ),
                         ),
 
-                        const SizedBox(height: GlobalVar.paddingSmall),
+                        const SizedBox(height: AppTheme.paddingSmall),
 
                         // Welcome message
                         const Text(
                           'Selamat datang',
                           style: TextStyle(
-                            fontSize: GlobalVar.fontSizeLarge,
+                            fontSize: AppTheme.fontSizeLarge,
                             fontWeight: FontWeight.w600,
-                            color: GlobalVar.textPrimary,
+                            color: AppTheme.textPrimary,
                           ),
                         ),
 
-                        const SizedBox(height: GlobalVar.paddingSmall),
+                        const SizedBox(height: AppTheme.paddingSmall),
 
                         // Description
                         const Text(
                           'Atur jadwal pemberian pakan dan monitoring bioflokmu melalui DigiFloc',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: GlobalVar.fontSizeRegular,
-                            color: GlobalVar.textSecondary,
+                            fontSize: AppTheme.fontSizeRegular,
+                            color: AppTheme.textSecondary,
                             height: 1.4,
                           ),
                         ),
@@ -139,21 +139,21 @@ class _OnboardingUiState extends State<OnboardingUi> {
                         },
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.white,
-                          backgroundColor: GlobalVar.primaryColor,
+                          backgroundColor: AppTheme.primaryColor,
                           side: const BorderSide(
                             color: Color(0xFFE0E0E0),
                             width: 1.5,
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(
-                              GlobalVar.paddingXL,
+                              AppTheme.paddingXL,
                             ),
                           ),
                         ),
                         child: const Text(
                           'Login',
                           style: TextStyle(
-                            fontSize: GlobalVar.fontSizeMedium,
+                            fontSize: AppTheme.fontSizeMedium,
                             fontWeight: FontWeight.w500,
                           ),
                         ),

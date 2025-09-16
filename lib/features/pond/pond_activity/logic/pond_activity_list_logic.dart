@@ -2,7 +2,7 @@ import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 import 'package:digifloc_mobile_service/core/repository/main/pond_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/features/common/pop_up_info/logic/popup_info_logic.dart';
-import 'package:digifloc_mobile_service/features/pond/pond_activity/model/pond_activity_model.dart';
+import 'package:digifloc_mobile_service/features/pond/pond_activity/model/pond_activity_list_model.dart';
 import 'package:digifloc_mobile_service/features/pond/pond_detail/logic/pond_detail_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -137,12 +137,14 @@ class PondActivityListLogic extends ChangeNotifier {
 
       final payload = response['payload'];
       final totalData = payload["total_data"] ?? state.totalData;
-      final newActivities = List<Map<String, dynamic>>.from(
+
+      // Convert list JSON ke List<PondActivityModel>
+      final newActivities = PondActivityListModel.fromJsonList(
         payload["activity_list"] ?? [],
       );
 
-      final updatedList = List<Map<String, dynamic>>.from(state.pondActivities)
-        ..addAll(newActivities);
+      // Gabungkan dengan state lama
+      final updatedList = [...state.pondActivities, ...newActivities];
 
       final totalPages = (totalData / state.pageSize).ceil();
 
@@ -151,13 +153,14 @@ class PondActivityListLogic extends ChangeNotifier {
         totalData: totalData,
         totalPages: totalPages,
         currentPage: pageNumber,
+        lastFetchedPage: pageNumber,
       );
 
       return true;
-    } catch (e) {
+    } catch (e, stackTrace) {
       Logger.debug(
         "[PondActivityListLogic] - _getPondActivityList",
-        "Exception: $e",
+        "Exception: $e\nStackTrace: $stackTrace",
       );
       ShowPopup(
         _context,
