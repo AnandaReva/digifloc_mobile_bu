@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-
 class NotificationListUi extends StatelessWidget {
   const NotificationListUi({super.key});
 
@@ -27,12 +26,6 @@ class NotificationListUi extends StatelessWidget {
           return LoadingSpinnerUi(
             child: Stack(
               children: [
-                Consumer<PopupInfoLogic>(
-                  builder: (context, popup, _) => PopupInfoUi(),
-                ),
-                Consumer<PopupConfirmLogic>(
-                  builder: (context, popup, _) => PopupConfirmUi(),
-                ),
                 Scaffold(
                   appBar: AppBar(
                     backgroundColor: AppTheme.primaryColor,
@@ -52,6 +45,12 @@ class NotificationListUi extends StatelessWidget {
                     padding: EdgeInsets.all(16),
                     child: NotificationListUIContent(),
                   ),
+                ),
+                Consumer<PopupInfoLogic>(
+                  builder: (context, popup, _) => PopupInfoUi(),
+                ),
+                Consumer<PopupConfirmLogic>(
+                  builder: (context, popup, _) => PopupConfirmUi(),
                 ),
               ],
             ),
@@ -84,7 +83,7 @@ class NotificationListUIContent extends StatelessWidget {
           children: [
             Chip(
               label: Text(
-                'Jumlah Notifikasi: ${notifications.length} / $totalData',
+                'Total: $totalData',
                 style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
               ),
               backgroundColor: AppTheme.secondaryColor,
@@ -243,9 +242,9 @@ params: {
         "id": 101,
         "type": "alert",
         "title": "sensor alert",
-        "messagee": "Aerator current below 0 A",
+        "message": "Aerator current below 0 A",
 		     "st" : 2 // 0 = pending, 1 = sent, 2 = read
-		     "created_timstamp" : 1735684200,
+		    timestamp" : 1735684200,
         "read_timestamp": 1735684200,
          "sent_timestamp": 1735684200
       } ...

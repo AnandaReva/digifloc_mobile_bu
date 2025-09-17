@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/core/utils/utils.dart';
 import 'package:http/http.dart' as http;
 
 abstract class ApiService {
@@ -57,9 +56,7 @@ abstract class ApiService {
 
       return {
         "error_code": errorCode,
-        "payload": (payload is Map)
-            ? Utils.normalizePayload(payload) // deep cast 🚀
-            : <String, dynamic>{},
+        "payload": payload, // 👈 langsung return, tidak di-normalize
       };
     }
 
@@ -70,9 +67,7 @@ abstract class ApiService {
     return {
       "error_code": errorCode ?? "998",
       "error_message": data["error_message"] ?? "Unknown error",
-      "payload": (payload is Map)
-          ? Utils.normalizePayload(payload) // deep cast 🚀
-          : <String, dynamic>{},
+      "payload": payload ?? <String, dynamic>{}, // tetap raw
     };
   }
 }

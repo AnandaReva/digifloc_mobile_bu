@@ -114,23 +114,7 @@ class Utils {
     }
   }
 
-  static Map<String, dynamic> normalizePayload(dynamic data) {
-    if (data is Map) {
-      return data.map((key, value) {
-        if (value is Map) {
-          return MapEntry(key.toString(), normalizePayload(value));
-        } else if (value is List) {
-          return MapEntry(
-            key.toString(),
-            value.map((e) => e is Map ? normalizePayload(e) : e).toList(),
-          );
-        } else {
-          return MapEntry(key.toString(), value);
-        }
-      });
-    }
-    return {};
-  }
+
 }
 
 /* 

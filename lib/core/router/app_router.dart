@@ -18,7 +18,7 @@ class AppRouter {
   AppRouter({required this.isAuthenticated});
 
   late final GoRouter router = GoRouter(
-    initialLocation: isAuthenticated ? '/pond-list-page' : '/on-boarding',
+    initialLocation: isAuthenticated ? '/pond-list' : '/on-boarding',
     routes: [
       GoRoute(
         path: '/on-boarding',

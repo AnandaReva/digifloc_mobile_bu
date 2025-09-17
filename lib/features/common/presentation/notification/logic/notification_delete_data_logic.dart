@@ -5,8 +5,6 @@ import 'package:digifloc_mobile_service/features/common/presentation/loading_spi
 import 'package:digifloc_mobile_service/features/common/model/notification_model.dart';
 
 class NotificationDeleteDataLogic {
-
-
   Future<bool> deleteUserNotification({
     required int notificationId,
     required List<NotificationModel> notifications, // ubah tipe
@@ -20,7 +18,7 @@ class NotificationDeleteDataLogic {
     // simpan sementara notifikasi yang akan dihapus
     final removedNotif = notifications.firstWhere(
       (item) => item.id == notificationId,
-      orElse: () => NotificationModel(id: -1, title: "", message: ""),
+      orElse: () => NotificationModel(id: -1, type: '', title: "", message: ""),
     );
 
     // hapus dulu dari UI biar responsif
@@ -34,13 +32,12 @@ class NotificationDeleteDataLogic {
     try {
       final response = await repo.deleteUserNotification(notificationId);
 
-      if (response["success"] != true) {
-        if (removedNotif.id != -1) {
-          updatedList.insert(0, removedNotif);
-          onUpdateList(updatedList);
-        }
-        onError(response["error_code"]?.toString() ?? "500",
-            response["error_message"] ?? "Gagal menghapus notifikasi");
+      final errorCode = response["error_code"];
+      if (errorCode != "000000") {
+        Logger.error(
+          "[NotificationListLogic] - _getNotificationList",
+          "ErrorCode: $errorCode",
+        );
         return false;
       }
 
@@ -57,8 +54,10 @@ class NotificationDeleteDataLogic {
       final newTotal = totalData - 1;
       onUpdateTotalData(newTotal);
 
-      Logger.debug("DeleteNotificationLogic",
-          "Notifikasi dengan ID $notificationId berhasil dihapus");
+      Logger.debug(
+        "DeleteNotificationLogic",
+        "Notifikasi dengan ID $notificationId berhasil dihapus",
+      );
       return true;
     } catch (e, stackTrace) {
       Logger.error("DeleteNotificationLogic", "Exception: $e\n$stackTrace");

@@ -11,7 +11,7 @@ class PondModel {
   final String cityName;
 
   // Sensor Data
-  final int? lastSensorTimestamp;
+  final String? lastSensorTimestamp;
   final double? temperature;
   final double? ph;
   final double? current;
@@ -68,7 +68,7 @@ class PondModel {
       cityId: json['city_id'] ?? 0,
       cityName: json['city_name'] ?? '',
       lastSensorTimestamp: json['last_sensor_timestamp'] != null
-          ? (json['last_sensor_timestamp'] as num).toInt()
+          ? (json['last_sensor_timestamp'] )
           : null,
       temperature: json['temperature'] != null
           ? (json['temperature'] as num).toDouble()

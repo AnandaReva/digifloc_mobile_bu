@@ -478,7 +478,7 @@ class PondListUiContent extends StatelessWidget {
                           SizedBox(height: 10),
                           Text(
                             isActive
-                                ? "Waktu Terakhir: ${Utils.epochToDate(pond.lastSensorTimestamp)}"
+                                ? "Waktu Terakhir: ${pond.lastSensorTimestamp}"
                                 : "Aktivitas Terakhir: ${Utils.epochToDate(pond.lastActivityTimestamp)}",
                             style: TextStyle(
                               color: AppTheme.textPrimary,
