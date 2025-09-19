@@ -243,46 +243,19 @@ class LoginLogic with ChangeNotifier {
     );
 
     try {
-      Logger.debug("[LoginLogic] - submitLogin", "Starting Step 1: doLogin");
-      // Step 1: Login
       await doLogin(context);
-
-      Logger.debug("[LoginLogic] - submitLogin", "Starting Step 2: doVerify");
-      // Step 2: Verify challenge response
       await doVerify(context, password);
 
-      Logger.info(
-        "[LoginLogic] - submitLogin",
-        "Login process completed successfully",
-      );
-
-      // 🔔 panggil popup sukses
-      /*  ShowPopup(
-        context,
-        status: "success",
-        title: "Login Berhasil",
-        message: "Selamat datang kembali ${_model.usernameLogin}!",
-      );*/
-
-      Logger.debug("[LoginLogic] - submitLogin", "Redirecting to pond-list");
-      // Redirect ke halaman berikut
+      // sukses login
       toPondList(context);
     } catch (e) {
       Logger.error(
         "[LoginLogic] - submitLogin",
         "Exception occurred: ${e.toString()}",
       );
-      Logger.error(
-        "[LoginLogic] - submitLogin",
-        "Stack trace: ${e.toString()}",
-      );
 
-      ShowPopup(
-        context,
-        status: "error",
-        title: "Login Gagal",
-        message: e.toString(),
-      );
+      // ❌ jangan tampilkan ShowPopup lagi di sini,
+      // karena sudah ditangani di doLogin/doVerify
     } finally {
       Logger.debug(
         "[LoginLogic] - submitLogin",
@@ -300,40 +273,58 @@ class LoginLogic with ChangeNotifier {
     final api = ApiSsoService();
     final repo = LoginRepository(api);
 
-    Logger.debug(
-      "[LoginLogic] - doLogin",
-      "Username: '${_model.usernameLogin}' (type: ${_model.usernameLogin.runtimeType})",
-    );
-    Logger.debug(
-      "[LoginLogic] - doLogin",
-      "HalfNonce: '${_model.halfNonce}' (type: ${_model.halfNonce.runtimeType})",
-    );
-
-    Logger.debug("[LoginLogic] - doLogin", "Calling repo.login()");
     final response = await repo.login(_model.usernameLogin, _model.halfNonce);
 
     Logger.debug("[LoginLogic] - doLogin - response: ", response);
 
     final errorCode = response['error_code'];
-    // FIX: Convert the payload to Map<String, dynamic>
-    // final payload =
-    //     (response['payload'] as Map?)?.cast<String, dynamic>() ?? {};
-
     final payload = response['payload'] is Map
         ? Map<String, dynamic>.from(response['payload'])
         : {};
 
     Logger.debug(
       "[LoginLogic] - doLogin",
-      "Response received - errorCode: $errorCode, payload: $payload",
+      "Response received - errorCode: $errorCode (trim=$errorCode), payload: $payload",
     );
 
-    if (errorCode != "000000") {
+    if (errorCode != "000") {
       Logger.error(
         "[LoginLogic] - doLogin",
-        "Login failed with error code: $errorCode, response: ${response.toString()}",
+        "Login failed with error code: $errorCode",
       );
-      throw Exception("Login gagal (code: $errorCode)");
+
+      if (errorCode == "401") {
+        ShowPopup(
+          context,
+          status: "error",
+          title: "Login Gagal",
+          message: "Username atau password salah",
+        );
+      } else if (errorCode == "403") {
+        ShowPopup(
+          context,
+          status: "error",
+          title: "Login Gagal",
+          message: "Password salah",
+        );
+      } else if (errorCode == "429") {
+        final remaining = payload['remaining_time'] ?? 60;
+        ShowPopup(
+          context,
+          status: "error",
+          title: "Terlalu Banyak Percobaan",
+          message: "Coba lagi dalam $remaining detik",
+        );
+      } else {
+        ShowPopup(
+          context,
+          status: "error",
+          title: "Login Gagal",
+          message: "Terjadi kesalahan (kode: $errorCode)",
+        );
+      }
+
+      throw Exception("Login gagal dengan kode: $errorCode");
     }
 
     // --- handle payload manual
@@ -342,8 +333,7 @@ class LoginLogic with ChangeNotifier {
 
     Logger.debug(
       "[LoginLogic] - doLogin",
-      "Model updated - salt: ${_model.salt}, fullNonce: ${_model.fullNonce}, "
-          "username preserved: ${_model.usernameLogin}, halfNonce preserved: ${_model.halfNonce}",
+      "Model updated - salt: ${_model.salt}, fullNonce: ${_model.fullNonce}",
     );
 
     Logger.debug("[LoginLogic] - doLogin", "END");
@@ -358,26 +348,51 @@ class LoginLogic with ChangeNotifier {
 
       final challengeResponse = _calculateChallengeResponse(password);
       final verifyResp = await repo.verifyChallengeResponse(
-        challengeResponse ?? "", // challengeResponse duluan
-        _model.fullNonce, // baru fullNonce
+        challengeResponse ?? "",
+        _model.fullNonce,
       );
 
-      final verifyCode = verifyResp['error_code'];
+      final errorCode = verifyResp['error_code'];
+
       final payload = verifyResp['payload'] is Map
           ? Map<String, dynamic>.from(verifyResp['payload'])
           : {};
 
       Logger.debug(
         "[LoginLogic] - doVerify",
-        "Verify response - errorCode: $verifyCode, payload: $payload",
+        "Verify response - errorCode: $errorCode , payload: $payload",
       );
 
-      if (verifyCode != "000000") {
+      if (errorCode != "000") {
         Logger.error(
           "[LoginLogic] - doVerify",
-          "Verify failed with error code: $verifyCode, response: ${verifyResp.toString()}",
+          "Verify failed with error code: $errorCode",
         );
-        throw Exception("Verifikasi gagal (code: $verifyCode)");
+
+        if (errorCode == "401") {
+          ShowPopup(
+            context,
+            status: "error",
+            title: "Login Gagal",
+            message: "Username atau password salah",
+          );
+        } else if (errorCode == "403") {
+          ShowPopup(
+            context,
+            status: "error",
+            title: "Login Gagal",
+            message: "Password salah",
+          );
+        } else {
+          ShowPopup(
+            context,
+            status: "error",
+            title: "Login Gagal",
+            message: "Verifikasi gagal (kode: $errorCode)",
+          );
+        }
+
+        throw Exception("Verifikasi gagal dengan kode: $errorCode");
       }
 
       // --- handle payload manual
@@ -391,21 +406,20 @@ class LoginLogic with ChangeNotifier {
 
       Logger.info(
         "[LoginLogic] - doVerify",
-        "Verify success - sessionId: ${verifyModel.sessionId}, sessionSecret: [REDACTED], user_data = ${verifyModel.userData}",
+        "Verify success - sessionId: ${verifyModel.sessionId}, user_data = ${verifyModel.userData}",
       );
-
-      Logger.debug("[LoginLogic] - doVerify - store sessionData and userData to local storage");
 
       SharedPreference.setLocalStorage("user_data", verifyModel.userData);
       SharedPreference.setLocalStorage("session_id", verifyModel.sessionId);
-      SharedPreference.setLocalStorage("session_secret", verifyModel.sessionSecret);
+      SharedPreference.setLocalStorage(
+        "session_secret",
+        verifyModel.sessionSecret,
+      );
 
       Logger.debug("[LoginLogic] - doVerify", "END");
     } catch (e, st) {
       Logger.error("[LoginLogic] - doVerify", "Exception occurred: $e");
       Logger.error("[LoginLogic] - doVerify", "Stack trace: $st");
-
-      // lempar lagi supaya bisa ditangani di submitLogin()
       throw Exception("Terjadi kesalahan saat verifikasi: $e");
     }
   }

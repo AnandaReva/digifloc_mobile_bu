@@ -131,22 +131,23 @@ Future<void> _getNotificationCount() async {
 }
 
   // ================== POOLING NOTIFICATION COUNT ================== //
-  Timer poolingNotificationCount(Function() callback) {
-    Logger.debug("[AppBarLogic] - poolingNotificationCount", "📍 Setup pooling interval");
-    _notificationTimer?.cancel();
-    _getNotificationCount();
+Timer poolingNotificationCount(Function() callback) {
+  Logger.debug("[AppBarLogic] - poolingNotificationCount", "📍 Setup pooling interval");
+  _notificationTimer?.cancel();
+  _getNotificationCount();
 
-    _notificationTimer = Timer.periodic(
-      Duration(milliseconds: (AppConstants.notificationCountInterval * 1000).round()),
-      (timer) async {
-        Logger.debug("[AppBarLogic] - poolingNotificationCount", "🔄 Interval tick");
-        await _getNotificationCount();
-        callback();
-      },
-    );
+  _notificationTimer = Timer.periodic(
+    AppConstants.notificationCountInterval,
+    (timer) async {
+      Logger.debug("[AppBarLogic] - poolingNotificationCount", "🔄 Interval tick");
+      await _getNotificationCount();
+      callback();
+    },
+  );
 
-    return _notificationTimer!;
-  }
+  return _notificationTimer!;
+}
+
 
   @override
   void dispose() {

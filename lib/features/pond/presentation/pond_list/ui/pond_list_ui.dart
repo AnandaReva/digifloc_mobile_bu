@@ -23,7 +23,7 @@ class PondListUi extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => PondListLogic()..init()),
+        ChangeNotifierProvider(create: (_) => PondListLogic()..init(context)),
         ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
         ChangeNotifierProvider(create: (_) => PopupConfirmLogic()),
       ],
@@ -312,7 +312,7 @@ class PondListUiContent extends StatelessWidget {
 
                 return InkWell(
                   onTap: () {
-                    logic.toPondDetail(pond.id);
+                    logic.toPondDetail(context, pond.id);
                   },
                   borderRadius: BorderRadius.circular(15),
                   child: Card(
@@ -479,7 +479,7 @@ class PondListUiContent extends StatelessWidget {
                           Text(
                             isActive
                                 ? "Waktu Terakhir: ${pond.lastSensorTimestamp}"
-                                : "Aktivitas Terakhir: ${Utils.epochToDate(pond.lastActivityTimestamp)}",
+                                : "Aktivitas Terakhir: ${pond.lastActivityTimestamp}",
                             style: TextStyle(
                               color: AppTheme.textPrimary,
                               fontWeight: FontWeight.w200,

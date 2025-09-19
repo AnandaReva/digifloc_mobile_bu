@@ -68,13 +68,15 @@ class PondModel {
       cityId: json['city_id'] ?? 0,
       cityName: json['city_name'] ?? '',
       lastSensorTimestamp: json['last_sensor_timestamp'] != null
-          ? (json['last_sensor_timestamp'] )
+          ? (json['last_sensor_timestamp'])
           : null,
       temperature: json['temperature'] != null
           ? (json['temperature'] as num).toDouble()
           : null,
       ph: json['ph'] != null ? (json['ph'] as num).toDouble() : null,
-      current: json['current'] != null ? (json['current'] as num).toDouble() : null,
+      current: json['current'] != null
+          ? (json['current'] as num).toDouble()
+          : null,
 
       // thresholds
       currentMinTh: (json['current_min_th'] ?? 0).toDouble(),
@@ -89,5 +91,33 @@ class PondModel {
       currentFeedWeight: (json['current_feed_weight'] ?? 0).toDouble(),
       dispenseWeight: (json['dispense_weight'] ?? 0).toDouble(),
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      "id": id,
+      "name": name,
+      "status": status,
+      "address": address,
+      "last_activity_timestamp": lastActivityTimestamp,
+      "data": data,
+      "province_id": provinceId,
+      "province_name": provinceName,
+      "city_id": cityId,
+      "city_name": cityName,
+      "last_sensor_timestamp": lastSensorTimestamp,
+      "temperature": temperature,
+      "ph": ph,
+      "current": current,
+      "current_min_th": currentMinTh,
+      "current_max_th": currentMaxTh,
+      "ph_min_th": phMinTh,
+      "ph_max_th": phMaxTh,
+      "temperature_min_th": temperatureMinTh,
+      "temperature_max_th": temperatureMaxTh,
+      "feed_capacity_weight": feedCapacityWeight,
+      "current_feed_weight": currentFeedWeight,
+      "dispense_weight": dispenseWeight,
+    };
   }
 }

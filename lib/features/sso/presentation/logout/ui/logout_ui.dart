@@ -48,7 +48,7 @@ class LogoutUiContent extends StatelessWidget {
         );
 
         if (confirm == true) {
-          await LogoutLogic.logout(context);
+          await LogoutLogic.logout();
         }
       },
     );

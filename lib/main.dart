@@ -115,6 +115,9 @@ Future<void> main() async {
   );
 }
 
+// main.dart
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
 class MyApp extends StatelessWidget {
   final GoRouter router;
 

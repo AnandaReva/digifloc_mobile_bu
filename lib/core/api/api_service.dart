@@ -48,26 +48,34 @@ abstract class ApiService {
   }
 
   Map<String, dynamic> _processResponse(Map<String, dynamic> data) {
-    final errorCode = data["error_code"]?.toString();
+    // pastikan error_code selalu string
+    final rawErrorCode = data["error_code"]?.toString() ?? "998";
+    // ambil 3 digit pertama (kalau panjang < 3, pakai semua)
+    final errorCode = rawErrorCode.length >= 3
+        ? rawErrorCode.substring(0, 3)
+        : rawErrorCode;
+
     final payload = data["payload"];
 
-    if (errorCode != null && errorCode.startsWith("000") && payload != null) {
-      Logger.info("[ApiService] - post - ✅ Success, ErrorCode: $errorCode");
+    if (errorCode == "000" && payload != null) {
+      Logger.info(
+        "[ApiService] - post - ✅ Success, ErrorCode: $rawErrorCode (trimmed=$errorCode)",
+      );
 
       return {
-        "error_code": errorCode,
-        "payload": payload, // 👈 langsung return, tidak di-normalize
+        "error_code": errorCode, // sudah dipotong 3 digit
+        "payload": payload,
       };
     }
 
     Logger.warning(
-      "[ApiService] - post - ❌ Failed, ErrorCode: $errorCode, Message: ${data["error_message"]}",
+      "[ApiService] - post - ❌ Failed, ErrorCode: $rawErrorCode (trimmed=$errorCode), Message: ${data["error_message"]}",
     );
 
     return {
-      "error_code": errorCode ?? "998",
+      "error_code": errorCode, // sudah dipotong 3 digit
       "error_message": data["error_message"] ?? "Unknown error",
-      "payload": payload ?? <String, dynamic>{}, // tetap raw
+      "payload": payload ?? <String, dynamic>{},
     };
   }
 }

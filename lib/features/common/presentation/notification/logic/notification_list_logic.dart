@@ -234,7 +234,7 @@ class NotificationListLogic extends ChangeNotifier {
     );
 
     _notificationTimer = Timer.periodic(
-      Duration(seconds: AppConstants.notificationListInterval),
+   AppConstants.notificationListInterval,
       (_) async => await updateNotificationListSilently(),
     );
 

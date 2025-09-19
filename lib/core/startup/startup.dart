@@ -108,7 +108,7 @@ class Startup {
         final errorCode = response["error_code"];
         final payload = response["payload"];
 
-        if (errorCode == "000000" &&
+        if (errorCode == "000" &&
             payload != null &&
             payload["status"] == "success") {
           Logger.debug(
@@ -148,7 +148,7 @@ class Startup {
         final payload = response['payload'];
         final errorCode = response['error_code'];
 
-        if (errorCode != "000000") {
+        if (errorCode != "000") {
           Logger.error(
             "[Startup] - checkFCMToken",
             "❌ Failed to store new FCM token: ${response["error_message"]}",

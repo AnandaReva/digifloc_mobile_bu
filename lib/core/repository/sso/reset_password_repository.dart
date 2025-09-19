@@ -10,7 +10,7 @@ class ResetPasswordRepository {
 
   Future<Map<String, dynamic>> resetPassword(String email) async {
     return await api.process(
-      processName: "reset_passsword",
+      processName: "reset_password",
       params: {
         "email": email,
       

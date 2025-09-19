@@ -8,6 +8,7 @@ import 'package:digifloc_mobile_service/features/sso/presentation/login/ui/login
 
 import 'package:digifloc_mobile_service/features/sso/presentation/reset-password/ui/reset_password_ui.dart';
 import 'package:digifloc_mobile_service/features/sso/presentation/reset-password/ui/reset_password_verify_ui.dart';
+import 'package:digifloc_mobile_service/main.dart';
 
 import 'package:go_router/go_router.dart';
 
@@ -18,6 +19,7 @@ class AppRouter {
   AppRouter({required this.isAuthenticated});
 
   late final GoRouter router = GoRouter(
+      navigatorKey: navigatorKey,
     initialLocation: isAuthenticated ? '/pond-list' : '/on-boarding',
     routes: [
       GoRoute(

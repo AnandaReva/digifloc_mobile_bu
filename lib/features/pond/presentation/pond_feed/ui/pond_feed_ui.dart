@@ -1,9 +1,6 @@
-
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed/logic/pond_feed_logic.dart';
-
-
 
 import 'package:flutter/material.dart';
 
@@ -18,9 +15,10 @@ class PondFeedUi extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<PondFeedLogic>(
       builder: (context, logic, child) {
-        // Inisialisasi logic jika belum
         if (!logic.isInitialized) {
-          logic.init();
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            logic.init();
+          });
           return const Center(child: CircularProgressIndicator());
         }
 
@@ -28,7 +26,6 @@ class PondFeedUi extends StatelessWidget {
           return const Center(child: Text('Data feed belum tersedia'));
         }
 
-   
         final isWarning = logic.currentFeedWeight! < 10;
 
         return Card(

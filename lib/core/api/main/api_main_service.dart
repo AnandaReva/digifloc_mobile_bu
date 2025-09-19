@@ -5,6 +5,8 @@ import 'package:digifloc_mobile_service/core/crypto/crypto.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
 import 'package:digifloc_mobile_service/core/utils/utils.dart';
+import 'package:digifloc_mobile_service/features/sso/presentation/login/logic/login_logic.dart';
+import 'package:digifloc_mobile_service/features/sso/presentation/logout/logic/logout_logic.dart';
 
 class ApiMainService extends ApiService {
   static final String? _baseUrl = Utils.getEnv("BASE_MAIN_URL", required: true);
@@ -47,7 +49,8 @@ class ApiMainService extends ApiService {
 
     if (response["error_code"] == "401") {
       Logger.warning("[ApiMainService] - process - Unauthorized (401), calling onUnauthorized()");
-      onUnauthorized?.call();
+    
+      LogoutLogic.logout();
     }
 
     return response;

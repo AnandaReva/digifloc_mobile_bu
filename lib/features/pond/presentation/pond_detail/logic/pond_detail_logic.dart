@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 import 'package:digifloc_mobile_service/core/repository/main/pond_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 class PondDetailLogic extends ChangeNotifier {
@@ -183,12 +184,10 @@ class PondDetailLogic extends ChangeNotifier {
       // Parse data
       pondDetailData = PondModel.fromJson(pondDetailJson);
 
-
       Logger.info(
         "[PondDetailLogic] - getPondDetail",
         "SUCCESS - Pond detail loaded: ${pondDetailData?.id}, name: ${pondDetailData?.name}",
       );
-     
 
       safeNotifyListeners();
     } catch (e, stackTrace) {
@@ -308,10 +307,14 @@ class PondDetailLogic extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toPondListPage() {
-    Logger.debug("[PondDetailLogic] - [PondDetailLogic] - toPondListPage ");
-    final appRouter = AppRouter(isAuthenticated: true);
-    appRouter.router.go("/pond-list-page");
+  void toPondList(BuildContext context) {
+    Logger.debug("[PondDetailLogic] - toPondList", "START");
+    context.go('/pond-list');
+    Logger.info(
+      "[PondDetailLogic] - toPondList",
+      "Navigating to pond-list screen",
+    );
+    Logger.debug("[PondDetailLogic] - toPondList", "END");
   }
 }
 // class PondDetailLogic extends ChangeNotifier {

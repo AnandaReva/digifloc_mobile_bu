@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
+import 'package:digifloc_mobile_service/core/config/app_constants.dart';
 import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/model/pond_model.dart';
@@ -8,6 +9,7 @@ import 'package:digifloc_mobile_service/features/pond/model/pond_list_model.dart
 import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/core/repository/main/pond_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -50,7 +52,7 @@ class PondListLogic extends ChangeNotifier {
   }
 
   /// =================== Public Interface ===================
-  void init() async {
+  void init(BuildContext context) async {
     Logger.debug(
       "[PondListLogic] - init",
       "==========================================",
@@ -60,8 +62,13 @@ class PondListLogic extends ChangeNotifier {
       "START - Initializing PondListLogic",
     );
 
-    searchPonds();
-    _startPollingPondList();
+    //  searchPonds();
+
+    getPondList(1, context);
+
+    await Future.delayed(const Duration(seconds: 10));
+
+    _startPollingPondList(context); // Pass the context to start polling
 
     Logger.debug("[PondListLogic] - init", "END - Initialization completed");
     Logger.debug(
@@ -186,16 +193,13 @@ class PondListLogic extends ChangeNotifier {
     Logger.debug("[PondListLogic] - resetScroll", "END - Scroll state reset");
   }
 
-  void toPondDetail(int pondId) {
-    Logger.debug("[PondListLogic] - toPondDetail", "START - Pond ID: $pondId");
+  void toPondDetail(BuildContext context, int pondId) {
+     Logger.debug("[PondListLogic] - toPondDetail", "pondId: , $pondId");
+    final pond = state.ponds.firstWhere((p) => p.id == pondId);
 
-    final appRouter = AppRouter(isAuthenticated: true);
-    appRouter.router.push("/pond-detail/$pondId");
+    final currPondData = Uri.encodeComponent(jsonEncode(pond.toJson()));
 
-    Logger.debug(
-      "[PondListLogic] - toPondDetail",
-      "END - Navigation initiated",
-    );
+    context.push("/pond-detail?currPondData=$currPondData");
   }
 
   /// =================== API / Repository ===================
@@ -296,25 +300,9 @@ class PondListLogic extends ChangeNotifier {
 
   /// =================== API Fetch Function ===================
   Future<bool> getPondList(int pageNumber, BuildContext context) async {
-    Logger.debug(
+    Logger.info(
       "[PondListLogic] - getPondList",
-      "==========================================",
-    );
-    Logger.debug(
-      "[PondListLogic] - getPondList",
-      "START - Page: $pageNumber, PageSize: ${state.pageSize}",
-    );
-    Logger.debug(
-      "[PondListLogic] - getPondList",
-      "Filters - OrderBy: ${state.orderBy}, SortType: ${state.sortType}",
-    );
-    Logger.debug(
-      "[PondListLogic] - getPondList",
-      "Filters - Status: ${state.status}, City: ${state.cityFilter}",
-    );
-    Logger.debug(
-      "[PondListLogic] - getPondList",
-      "Filters - Province: ${state.provinceFilter}, Filter: '${state.filter}'",
+      "called with page=$pageNumber",
     );
 
     state = state.copyWith(isFetchingPonds: true);
@@ -322,13 +310,12 @@ class PondListLogic extends ChangeNotifier {
     Logger.debug("[PondListLogic] - getPondList", "Set isFetchingPonds = true");
 
     try {
-      Logger.debug("[PondListLogic] - getPondList", "Getting organization ID");
       final orgId = await _getOrganizationId();
 
       if (orgId <= 0) {
         Logger.error(
           "[PondListLogic] - getPondList",
-          "Invalid OrganizationId: $orgId",
+          "Invalid organizationId=$orgId",
         );
         ShowPopup(
           context,
@@ -337,20 +324,12 @@ class PondListLogic extends ChangeNotifier {
           message: "Organisasi ID tidak valid",
           caller: "getPondList",
         );
-        Logger.debug(
-          "[PondListLogic] - getPondList",
-          "END - Invalid organization ID",
-        );
-        Logger.debug(
-          "[PondListLogic] - getPondList",
-          "==========================================",
-        );
         return false;
       }
 
       Logger.debug(
         "[PondListLogic] - getPondList",
-        "Calling repository with Organization ID: $orgId",
+        "Fetching ponds from repo...",
       );
       final response = await repo.getPondList(
         organizationId: orgId,
@@ -363,64 +342,59 @@ class PondListLogic extends ChangeNotifier {
         cityId: state.cityFilter,
       );
 
+      final errorCode = response["error_code"]?.toString();
+      final payload = response["payload"] ?? {};
+
       Logger.debug(
         "[PondListLogic] - getPondList",
-        "Repository response received",
+        "Repo response received: errorCode=$errorCode, payloadKeys=${payload.keys.toList()}",
       );
-      Logger.debug("[PondListLogic] - getPondList", "Raw response: $response");
 
-      final payload = response["payload"];
-      final errorCode = response["error_code"];
-
-      if (errorCode != "000000") {
+      if (errorCode != "000") {
         Logger.error(
           "[PondListLogic] - getPondList",
-          "API Error - Code: $errorCode, Message: ${response["error_message"]}",
+          "API error, code=$errorCode",
         );
-        ShowPopup(
-          context,
-          status: "error",
-          title: "Gagal Memuat Data",
-          message: "Terjadi kesalahan saat mengambil daftar kolam",
-          caller: "getPondList",
-        );
-        Logger.debug("[PondListLogic] - getPondList", "END - API error");
-        Logger.debug(
-          "[PondListLogic] - getPondList",
-          "==========================================",
-        );
-        return false;
+
+        if (errorCode == "401") {
+          ShowPopup(
+            context,
+            status: "error",
+            title: "Gagal Memuat Data",
+            message: "Sesi Anda sudah berakhir, silakan login kembali.",
+            caller: "getPondList",
+          );
+        } else if (errorCode == "429") {
+          final remaining = payload['remaining_time'] ?? 60;
+          ShowPopup(
+            context,
+            status: "error",
+            title: "Terlalu Banyak Permintaan",
+            message: "Coba lagi dalam $remaining detik.",
+            caller: "getPondList",
+          );
+        } else {
+          ShowPopup(
+            context,
+            status: "error",
+            title: "Gagal Memuat Data",
+            message: "Terjadi kesalahan (kode: $errorCode)",
+            caller: "getPondList",
+          );
+        }
+
+        throw Exception("getPondList gagal dengan kode: $errorCode");
       }
 
-      Logger.debug("[PondListLogic] - getPondList", "Processing payload");
+      // ✅ sukses
       final newPondsJson = List<Map<String, dynamic>>.from(
         payload['pond_list'] ?? [],
       );
-
-      Logger.debug(
-        "[PondListLogic] - getPondList",
-        "Raw ponds list count: ${newPondsJson.length}",
-      );
-
       final newPonds = newPondsJson.map((e) => PondModel.fromJson(e)).toList();
-      Logger.debug(
-        "[PondListLogic] - getPondList",
-        "Parsed ${newPonds.length} pond models",
-      );
 
-      // Gabungkan dengan state lama tanpa duplikasi
       final allPonds = [...state.ponds, ...newPonds];
       final totalData = payload['total_data'] ?? state.totalData;
       final totalPages = (totalData / state.pageSize).ceil();
-
-      Logger.debug(
-        "[PondListLogic] - getPondList",
-        "Total data: $totalData, Total pages: $totalPages",
-      );
-      Logger.debug(
-        "[PondListLogic] - getPondList",
-        "Combined ponds count: ${allPonds.length}",
-      );
 
       state = state.copyWith(
         ponds: allPonds,
@@ -430,32 +404,23 @@ class PondListLogic extends ChangeNotifier {
 
       Logger.info(
         "[PondListLogic] - getPondList",
-        "Successfully fetched ${newPonds.length} ponds, Total: ${allPonds.length}",
+        "Fetched ${newPonds.length} ponds, total=${allPonds.length}",
       );
 
-      Logger.debug("[PondListLogic] - getPondList", "END - Success");
-      Logger.debug(
-        "[PondListLogic] - getPondList",
-        "==========================================",
-      );
       return true;
-    } catch (e, stackTrace) {
+    } catch (e, st) {
       Logger.error("[PondListLogic] - getPondList", "Exception: $e");
-      Logger.error("[PondListLogic] - getPondList", "Stack trace: $stackTrace");
+      Logger.error("[PondListLogic] - getPondList", "StackTrace: $st");
 
-      ShowPopup(
-        context,
-        status: "error",
-        title: "Gagal Memuat Data",
-        message: "Terjadi kesalahan saat mengambil daftar data kolam",
-        caller: "getPondList",
-      );
-
-      Logger.debug("[PondListLogic] - getPondList", "END - Exception");
-      Logger.debug(
-        "[PondListLogic] - getPondList",
-        "==========================================",
-      );
+      if (e is! Exception) {
+        ShowPopup(
+          context,
+          status: "error",
+          title: "Gagal Memuat Data",
+          message: "Terjadi kesalahan saat mengambil daftar kolam",
+          caller: "getPondList",
+        );
+      }
       return false;
     } finally {
       state = state.copyWith(isFetchingPonds: false);
@@ -468,13 +433,57 @@ class PondListLogic extends ChangeNotifier {
   }
 
   /// =================== Polling ===================
-  Future<void> _refreshPondList() async {
+  /// 🔹 Fetch ulang halaman tertentu tanpa reset pagination
+  Future<void> refreshCurrentPage(BuildContext context) async {
     Logger.debug(
-      "[PondListLogic] - _refreshPondList",
-      "START - Refreshing pond list",
+      "[PondListLogic] - refreshCurrentPage",
+      "START - Refreshing current page ${state.currentPage}",
     );
 
-    searchPonds();
+    final success = await getPondListPolling(state.currentPage, context);
+    if (success) {
+      Logger.debug(
+        "[PondListLogic] - refreshCurrentPage",
+        "Successfully refreshed page ${state.currentPage}",
+      );
+    } else {
+      Logger.warning(
+        "[PondListLogic] - refreshCurrentPage",
+        "Failed to refresh page ${state.currentPage}",
+      );
+    }
+
+    Logger.debug(
+      "[PondListLogic] - refreshCurrentPage",
+      "END - Refresh completed",
+    );
+  }
+
+  void _startPollingPondList(BuildContext context) {
+    Logger.debug(
+      "[PondListLogic] - _startPollingPondList",
+      "START - Starting polling",
+    );
+
+    _pollingTimer?.cancel();
+    _pollingTimer = Timer.periodic(AppConstants.pondListInterval, (_) async {
+      Logger.debug("[PondListLogic] - _pollingTimer", "Polling triggered");
+      await _refreshPondList(context);
+    });
+
+    Logger.debug(
+      "[PondListLogic] - _startPollingPondList",
+      "END - Polling started",
+    );
+  }
+
+  Future<void> _refreshPondList(BuildContext context) async {
+    Logger.debug(
+      "[PondListLogic] - _refreshPondList",
+      "START - Refreshing pond list (polling mode)",
+    );
+
+    await refreshCurrentPage(context);
 
     Logger.debug(
       "[PondListLogic] - _refreshPondList",
@@ -482,30 +491,54 @@ class PondListLogic extends ChangeNotifier {
     );
   }
 
-  void _startPollingPondList() {
-    Logger.debug(
-      "[PondListLogic] - _startPollingPondList",
-      "START - Starting polling",
+  /// 🔹 Mirip getPondList tapi replace data halaman saat ini
+  Future<bool> getPondListPolling(int pageNumber, BuildContext context) async {
+    Logger.info(
+      "[PondListLogic] - getPondListPolling",
+      "called with page=$pageNumber",
     );
 
-    _pollingTimer?.cancel();
-    Logger.debug(
-      "[PondListLogic] - _startPollingPondList",
-      "Previous timer cancelled",
-    );
+    try {
+      final orgId = await _getOrganizationId();
+      if (orgId <= 0) return false;
 
-    _pollingTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
-      Logger.debug("[PondListLogic] - _pollingTimer", "Polling triggered");
-      await _refreshPondList();
-    });
+      final response = await repo.getPondList(
+        organizationId: orgId,
+        pageNumber: pageNumber,
+        pageSize: state.pageSize,
+        filter: state.filter,
+        orderBy: state.orderBy,
+        st: state.status,
+        sortType: state.sortType,
+        cityId: state.cityFilter,
+      );
 
-    Logger.debug(
-      "[PondListLogic] - _startPollingPondList",
-      "New timer started with 30 seconds interval",
-    );
-    Logger.debug(
-      "[PondListLogic] - _startPollingPondList",
-      "END - Polling started",
-    );
+      final payload = response["payload"] ?? {};
+      final newPondsJson = List<Map<String, dynamic>>.from(
+        payload['pond_list'] ?? [],
+      );
+      final newPonds = newPondsJson.map((e) => PondModel.fromJson(e)).toList();
+
+      // 🔥 Replace data di page sekarang, bukan append
+      final updatedPonds = [...state.ponds];
+      final startIndex = (pageNumber - 1) * state.pageSize;
+      for (int i = 0; i < newPonds.length; i++) {
+        if (startIndex + i < updatedPonds.length) {
+          updatedPonds[startIndex + i] = newPonds[i];
+        }
+      }
+
+      state = state.copyWith(
+        ponds: updatedPonds,
+        totalData: payload['total_data'] ?? state.totalData,
+      );
+
+      safeNotifyListeners();
+      return true;
+    } catch (e, st) {
+      Logger.error("[PondListLogic] - getPondListPolling", "Exception: $e");
+      Logger.error("[PondListLogic] - getPondListPolling", "StackTrace: $st");
+      return false;
+    }
   }
 }

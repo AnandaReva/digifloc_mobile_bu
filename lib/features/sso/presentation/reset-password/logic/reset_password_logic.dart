@@ -1,4 +1,3 @@
-import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/sso/model/reset_password_model.dart';
 import 'package:flutter/material.dart';
@@ -95,45 +94,46 @@ class ResetPasswordLogic extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final api = ApiSsoService();
-      final repo = ResetPasswordRepository(api);
-
-      Logger.debug(
-        "[ResetPasswordLogic] - submitResetRequest",
-        "calling repo.resetPassword with email=$email",
-      );
-      final response = await repo.resetPassword(email);
+      final response = await doResetPassword(email);
 
       final errorCode = response['error_code'];
-      final payload = response['payload'];
+      final payload = response['payload'] ?? {};
 
-      Logger.debug(
-        "[ResetPasswordLogic] - submitResetRequest",
-        "response received: errorCode=$errorCode, payload=$payload",
-      );
-
-      if (errorCode == 429) {
-        final remainingTime = payload['remaining_time'] ?? 60;
-        Logger.debug(
+      if (errorCode != "000") {
+        Logger.error(
           "[ResetPasswordLogic] - submitResetRequest",
-          "too many requests, remainingTime=$remainingTime",
+          "Reset password failed with error code: $errorCode",
         );
 
-        ShowPopup(
-          context,
-          status: "error",
-          title: "Terlalu Banyak Permintaan",
-          message: "Tunggu $remainingTime detik sebelum mencoba lagi",
-        );
-        return;
+        if (errorCode == "401") {
+          ShowPopup(
+            context,
+            status: "error",
+            title: "Gagal Reset Password",
+            message: "Email tidak terdaftar",
+          );
+        } else if (errorCode == "429") {
+          final remainingTime = payload['remaining_time'] ?? 60;
+          ShowPopup(
+            context,
+            status: "error",
+            title: "Terlalu Banyak Permintaan",
+            message: "Tunggu $remainingTime detik sebelum mencoba lagi",
+          );
+        } else {
+          ShowPopup(
+            context,
+            status: "error",
+            title: "Gagal Reset Password",
+            message: "Terjadi kesalahan (kode: $errorCode)",
+          );
+        }
+
+        throw Exception("Reset password gagal dengan kode: $errorCode");
       }
 
+      // sukses
       final expireTime = payload["expire_time"];
-      Logger.info(
-        "[ResetPasswordLogic] - submitResetRequest",
-        "reset success, expireTime=$expireTime",
-      );
-
       ShowPopup(
         context,
         status: "success",
@@ -151,13 +151,6 @@ class ResetPasswordLogic extends ChangeNotifier {
         "[ResetPasswordLogic] - submitResetRequest",
         "exception caught: $e",
       );
-
-      ShowPopup(
-        context,
-        status: "error",
-        title: "Gagal Reset Password",
-        message: e.toString(),
-      );
     } finally {
       state = state.copyWith(isLoading: false);
       Logger.debug(
@@ -168,6 +161,34 @@ class ResetPasswordLogic extends ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>> doResetPassword(String email) async {
+    final api = ApiSsoService();
+    final repo = ResetPasswordRepository(api);
+
+    Logger.debug(
+      "[ResetPasswordLogic] - doResetPassword",
+      "calling repo.resetPassword with email=$email",
+    );
+
+    final response = await repo.resetPassword(email);
+
+    final errorCode = response['error_code']?.toString();
+    final payload = response['payload'] is Map
+        ? Map<String, dynamic>.from(response['payload'])
+        : {};
+
+    Logger.debug(
+      "[ResetPasswordLogic] - doResetPassword",
+      "response received: errorCode=$errorCode, payload=$payload",
+    );
+
+    return {
+      "error_code": errorCode,
+      "payload": payload,
+      "raw_response": response,
+    };
+  }
+
   void toLoginPage(BuildContext context) {
     Logger.debug("[ResetPasswordLogic] - toLoginPage");
     context.go('/login');
@@ -175,7 +196,6 @@ class ResetPasswordLogic extends ChangeNotifier {
       "[ResetPasswordLogic] - toLoginPage",
       "Navigating login screen",
     );
-
   }
 
   static void HandleIncomingUri(
