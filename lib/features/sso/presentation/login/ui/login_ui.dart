@@ -7,6 +7,7 @@ import "package:digifloc_mobile_service/features/sso/presentation/login/logic/lo
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
+import "package:go_router/go_router.dart";
 import "package:provider/provider.dart";
 
 class LoginUi extends StatelessWidget {
@@ -16,13 +17,19 @@ class LoginUi extends StatelessWidget {
   Widget build(BuildContext context) {
     Logger.debug("LoginUi", "📍 LoginUi loaded");
 
-    // Hide status bar
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
 
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => LoginLogic()),
         ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
+        ChangeNotifierProvider(
+          create: (context) => LoginLogic(
+            popupInfoLogic: context.read<PopupInfoLogic>(), // Lewatkan langsung
+            onNavigateToPondList: () => context.go('/pond-list'),
+            onNavigateToOnBoarding: () => context.go('/on-boarding'),
+            onNavigateToResetPassword: () => context.go('/reset-password'),
+          ),
+        ),
       ],
       child: const _LoginContentWrapper(),
     );
@@ -86,7 +93,6 @@ class _LoginContent extends StatefulWidget {
 class _LoginContentState extends State<_LoginContent> {
   @override
   void dispose() {
-    // Restore status bar when leaving this screen
     SystemChrome.setEnabledSystemUIMode(
       SystemUiMode.manual,
       overlays: [SystemUiOverlay.top, SystemUiOverlay.bottom],
@@ -105,7 +111,7 @@ class _LoginContentState extends State<_LoginContent> {
               height: double.infinity,
               child: Column(
                 children: [
-                  // Top section with background image (50% of screen)
+                  // Top section with background image
                   Expanded(
                     flex: 5,
                     child: SizedBox(
@@ -129,7 +135,7 @@ class _LoginContentState extends State<_LoginContent> {
                     ),
                   ),
 
-                  // Bottom section with login form (40% of screen)
+                  // Bottom section with login form
                   Expanded(
                     flex: 4,
                     child: Container(
@@ -150,13 +156,10 @@ class _LoginContentState extends State<_LoginContent> {
                             // Back button and title
                             Stack(
                               children: [
-                                // Back button positioned on the left
                                 Positioned(
                                   left: 0,
                                   child: GestureDetector(
-                                    onTap: () {
-                                      widget.logic.toOnBoarding(context);
-                                    },
+                                    onTap: () => widget.logic.toOnBoarding(),
                                     child: Icon(
                                       Icons.arrow_back_ios,
                                       size: AppTheme.fontSizeLarge,
@@ -164,7 +167,6 @@ class _LoginContentState extends State<_LoginContent> {
                                     ),
                                   ),
                                 ),
-                                // Centered title
                                 Center(
                                   child: Text(
                                     'Login',
@@ -190,13 +192,9 @@ class _LoginContentState extends State<_LoginContent> {
                               ),
                             ),
 
-                            // Tampilkan error jika ada
                             if (widget.logic.usernameError.isNotEmpty)
                               Padding(
-                                padding: const EdgeInsets.only(
-                                  top: 4,
-                                  bottom: 4,
-                                ),
+                                padding: const EdgeInsets.only(top: 4, bottom: 4),
                                 child: Text(
                                   widget.logic.usernameError,
                                   style: const TextStyle(
@@ -206,49 +204,23 @@ class _LoginContentState extends State<_LoginContent> {
                                   ),
                                 ),
                               ),
+                            
                             SizedBox(height: AppTheme.paddingSmall),
                             TextField(
                               controller: widget.usernameController,
-                              onChanged: (value) {
-                                widget.logic.usernameRules(value);
-                              },
+                              onChanged: widget.logic.usernameRules,
                               decoration: InputDecoration(
                                 hintText: 'Masukkan nama pengguna',
-                                hintStyle: TextStyle(
-                                  color: AppTheme.textSecondary,
-                                ),
-                                suffixIcon: Icon(
-                                  Icons.person_outline,
-                                  color: AppTheme.textSecondary,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFFE0E0E0),
-                                    width: 1,
-                                  ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFFE0E0E0),
-                                    width: 1,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppTheme.primaryColor,
-                                    width: 2,
-                                  ),
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 16,
-                                ),
+                                hintStyle: TextStyle(color: AppTheme.textSecondary),
+                                suffixIcon: Icon(Icons.person_outline, color: AppTheme.textSecondary),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                               ),
                               style: const TextStyle(fontSize: 14),
                             ),
+                            
                             SizedBox(height: AppTheme.paddingLarge),
 
                             // Password field
@@ -261,13 +233,9 @@ class _LoginContentState extends State<_LoginContent> {
                               ),
                             ),
 
-                            // Tampilkan error jika ada
                             if (widget.logic.passwordError.isNotEmpty)
                               Padding(
-                                padding: const EdgeInsets.only(
-                                  top: 4,
-                                  bottom: 4,
-                                ),
+                                padding: const EdgeInsets.only(top: 4, bottom: 4),
                                 child: Text(
                                   widget.logic.passwordError,
                                   style: const TextStyle(
@@ -282,19 +250,12 @@ class _LoginContentState extends State<_LoginContent> {
                             TextField(
                               controller: widget.passwordController,
                               obscureText: !widget.logic.isPasswordVisible,
-                              onChanged: (value) {
-                                widget.logic.passwordRules(value);
-                              },
+                              onChanged: widget.logic.passwordRules,
                               decoration: InputDecoration(
                                 hintText: '• • • • • • • •',
-                                hintStyle: TextStyle(
-                                  color: AppTheme.textSecondary,
-                                  fontSize: AppTheme.fontSizeMedium,
-                                ),
+                                hintStyle: TextStyle(color: AppTheme.textSecondary, fontSize: AppTheme.fontSizeMedium),
                                 suffixIcon: GestureDetector(
-                                  onTap: () {
-                                    widget.logic.togglePasswordVisibility();
-                                  },
+                                  onTap: widget.logic.togglePasswordVisibility,
                                   child: Icon(
                                     widget.logic.isPasswordVisible
                                         ? Icons.visibility_outlined
@@ -302,35 +263,12 @@ class _LoginContentState extends State<_LoginContent> {
                                     color: AppTheme.textSecondary,
                                   ),
                                 ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFFE0E0E0),
-                                    width: 1,
-                                  ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFFE0E0E0),
-                                    width: 1,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppTheme.primaryColor,
-                                    width: 2,
-                                  ),
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 16,
-                                ),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                               ),
-                              style: TextStyle(
-                                fontSize: AppTheme.fontSizeRegular,
-                              ),
+                              style: TextStyle(fontSize: AppTheme.fontSizeRegular),
                             ),
 
                             SizedBox(height: AppTheme.paddingXL),
@@ -340,46 +278,26 @@ class _LoginContentState extends State<_LoginContent> {
                               width: double.infinity,
                               height: 48,
                               child: ElevatedButton(
-                                onPressed:
-                                    (widget.logic.isLoading ||
-                                        !widget.logic.isLoginButtonEnabled)
+                                onPressed: (widget.logic.isLoading || !widget.logic.isLoginButtonEnabled)
                                     ? null
                                     : () async {
-                                        final username =
-                                            widget.usernameController.text;
-                                        final password =
-                                            widget.passwordController.text;
+                                        final username = widget.usernameController.text;
+                                        final password = widget.passwordController.text;
 
                                         widget.logic.usernameRules(username);
                                         widget.logic.passwordRules(password);
 
-                                        // Jika masih ada error, hentikan
-                                        if (!widget
-                                            .logic
-                                            .isLoginButtonEnabled) {
-                                          return;
-                                        }
+                                        if (!widget.logic.isLoginButtonEnabled) return;
 
-                                        await widget.logic.submitLogin(
-                                          context,
-                                          username,
-                                          password,
-                                        );
+                                        await widget.logic.submitLogin(username, password);
                                       },
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor:
-                                      (widget.logic.isLoading ||
-                                          !widget.logic.isLoginButtonEnabled)
-                                      ? Colors
-                                            .grey // Warna tombol saat disable
+                                  backgroundColor: (widget.logic.isLoading || !widget.logic.isLoginButtonEnabled)
+                                      ? Colors.grey
                                       : AppTheme.primaryColor,
                                   foregroundColor: Colors.white,
                                   elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      AppTheme.paddingXL,
-                                    ),
-                                  ),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.paddingXL)),
                                 ),
                                 child: widget.logic.isLoading
                                     ? const SizedBox(
@@ -387,10 +305,7 @@ class _LoginContentState extends State<_LoginContent> {
                                         height: 20,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                Colors.white,
-                                              ),
+                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                         ),
                                       )
                                     : Text(
@@ -408,9 +323,7 @@ class _LoginContentState extends State<_LoginContent> {
                             // Forgot password link
                             Center(
                               child: GestureDetector(
-                                onTap: () {
-                                  widget.logic.toResetPassword(context);
-                                },
+                                onTap: widget.logic.toResetPassword,
                                 child: Text(
                                   'Lupa password?',
                                   style: TextStyle(
@@ -432,9 +345,7 @@ class _LoginContentState extends State<_LoginContent> {
           ),
         ),
         Consumer<PopupInfoLogic>(
-          builder: (context, popup, _) {
-            return PopupInfoUi();
-          },
+          builder: (context, popup, _) => PopupInfoUi(),
         ),
       ],
     );

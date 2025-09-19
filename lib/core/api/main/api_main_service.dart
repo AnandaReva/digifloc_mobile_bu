@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:digifloc_mobile_service/core/api/api_service.dart';
 import 'package:digifloc_mobile_service/core/crypto/crypto.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
+import 'package:digifloc_mobile_service/core/utils/shared_preference.dart';
 import 'package:digifloc_mobile_service/core/utils/utils.dart';
 import 'package:digifloc_mobile_service/features/sso/presentation/login/logic/login_logic.dart';
 import 'package:digifloc_mobile_service/features/sso/presentation/logout/logic/logout_logic.dart';

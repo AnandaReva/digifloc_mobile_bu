@@ -7,9 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 import 'package:digifloc_mobile_service/core/config/app_constants.dart';
 import 'package:digifloc_mobile_service/core/repository/main/notification_repository.dart';
-import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
+import 'package:digifloc_mobile_service/core/utils/shared_preference.dart';
 import 'package:go_router/go_router.dart';
 
 class AppBarLogic extends ChangeNotifier {

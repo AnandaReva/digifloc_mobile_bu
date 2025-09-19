@@ -9,7 +9,6 @@ import 'package:digifloc_mobile_service/features/common/model/notification_list_
 import 'package:digifloc_mobile_service/features/common/model/notification_model.dart';
 import 'package:digifloc_mobile_service/features/common/model/popup_info_model.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 class NotificationListLogic extends ChangeNotifier {
   final repo = NotificationRepository(ApiMainService());
@@ -21,6 +20,15 @@ class NotificationListLogic extends ChangeNotifier {
 
   bool isInitialized = false;
   Timer? _notificationTimer;
+
+  // ================= Callbacks =================
+  final Function() onNavigateToPondList;
+  final Function(String status, String title, String message) onShowPopup;
+
+  NotificationListLogic({
+    required this.onNavigateToPondList,
+    required this.onShowPopup,
+  });
 
   void safeNotifyListeners() {
     if (hasListeners) notifyListeners();
@@ -50,13 +58,13 @@ class NotificationListLogic extends ChangeNotifier {
     );
   }
 
-  void toPondList(BuildContext context) {
+  void toPondList() {
     Logger.debug("[NotificationListLogic] - toPondList", "START");
     Logger.info(
       "[NotificationListLogic] - toPondList",
       "Navigating to pond-list screen",
     );
-    context.pop('/pond-list');
+    onNavigateToPondList();
     Logger.debug(
       "[NotificationListLogic] - toPondList",
       "END - Navigation completed",
@@ -102,19 +110,19 @@ class NotificationListLogic extends ChangeNotifier {
   Future<void> _searchNotificationList() async {
     Logger.debug("[NotificationListLogic] - _searchNotificationList", "START");
     resetScroll();
-    await loadMorenotifications();
+    await loadMoreNotifications();
     Logger.debug(
       "[NotificationListLogic] - _searchNotificationList",
       "END - Search completed",
     );
   }
 
-  Future<void> loadMorenotifications() async {
-    Logger.debug("[NotificationListLogic] - loadMorenotifications", "START");
+  Future<void> loadMoreNotifications() async {
+    Logger.debug("[NotificationListLogic] - loadMoreNotifications", "START");
 
     if (state.isFetchingNotifications) {
       Logger.debug(
-        "[NotificationListLogic] - loadMorenotifications",
+        "[NotificationListLogic] - loadMoreNotifications",
         "Already fetching notifications, skipping",
       );
       return;
@@ -122,7 +130,7 @@ class NotificationListLogic extends ChangeNotifier {
 
     if (state.totalPages > 0 && state.lastFetchedPage >= state.totalPages) {
       Logger.debug(
-        "[NotificationListLogic] - loadMorenotifications",
+        "[NotificationListLogic] - loadMoreNotifications",
         "Reached last page (${state.lastFetchedPage}/$state.totalPages), skipping",
       );
       return;
@@ -130,7 +138,7 @@ class NotificationListLogic extends ChangeNotifier {
 
     final nextPage = state.lastFetchedPage + 1;
     Logger.debug(
-      "[NotificationListLogic] - loadMorenotifications",
+      "[NotificationListLogic] - loadMoreNotifications",
       "Loading page: $nextPage",
     );
 
@@ -138,17 +146,17 @@ class NotificationListLogic extends ChangeNotifier {
     if (success) {
       state = state.copyWith(lastFetchedPage: nextPage);
       Logger.debug(
-        "[NotificationListLogic] - loadMorenotifications",
+        "[NotificationListLogic] - loadMoreNotifications",
         "Successfully loaded page $nextPage",
       );
     } else {
       Logger.warning(
-        "[NotificationListLogic] - loadMorenotifications",
+        "[NotificationListLogic] - loadMoreNotifications",
         "Failed to load page $nextPage",
       );
     }
 
-    Logger.debug("[NotificationListLogic] - loadMorenotifications", "END");
+    Logger.debug("[NotificationListLogic] - loadMoreNotifications", "END");
   }
 
   Future<bool> _getNotificationList(int pageNumber) async {
@@ -167,7 +175,7 @@ class NotificationListLogic extends ChangeNotifier {
       );
 
       final errorCode = response["error_code"];
-      if (errorCode != "000000") {
+      if (errorCode != "000") {
         Logger.error(
           "[NotificationListLogic] - _getNotificationList",
           "ErrorCode: $errorCode",
@@ -234,7 +242,7 @@ class NotificationListLogic extends ChangeNotifier {
     );
 
     _notificationTimer = Timer.periodic(
-   AppConstants.notificationListInterval,
+      AppConstants.notificationListInterval,
       (_) async => await updateNotificationListSilently(),
     );
 
@@ -271,12 +279,13 @@ class NotificationListLogic extends ChangeNotifier {
 
       final payload = response["payload"];
       final errorCode = response["error_code"];
-      if (errorCode != "000000") {
+      if (errorCode != "000") {
         Logger.error(
           "[NotificationListLogic] - updateNotificationListSilently",
           "ErrorCode: $errorCode",
         );
         showPopup("error", "Gagal", "Gagal mengambil data notifikasi");
+        return;
       }
 
       final List list = payload["notification_list"] ?? [];
@@ -415,6 +424,8 @@ class NotificationListLogic extends ChangeNotifier {
     );
 
     safeNotifyListeners();
+    onShowPopup(status, title, message);
+    
     Logger.debug(
       "[NotificationListLogic] - showPopup",
       "END - Popup shown and listeners notified",

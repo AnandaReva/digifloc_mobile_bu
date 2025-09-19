@@ -1,18 +1,13 @@
 import "dart:core";
-
 import "package:digifloc_mobile_service/core/config/app_theme.dart";
-import "package:digifloc_mobile_service/core/utils/utils.dart";
+
 import "package:digifloc_mobile_service/features/common/presentation/app_bar/ui/app_bar_ui.dart";
-
-
-
 import "package:digifloc_mobile_service/features/common/presentation/loading_spinner/ui/loading_spinner_ui.dart";
 import "package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart";
 import "package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/ui/popup_confirm_ui.dart";
 import "package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart";
 import "package:digifloc_mobile_service/features/common/presentation/pop_up_info/ui/popup_info_ui.dart";
 import "package:digifloc_mobile_service/features/pond/presentation/pond_list/logic/pond_list_logic.dart";
-
 import "package:flutter/material.dart";
 import "package:provider/provider.dart";
 
@@ -23,12 +18,20 @@ class PondListUi extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => PondListLogic()..init(context)),
+        ChangeNotifierProvider(create: (_) => PondListLogic()),
         ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
         ChangeNotifierProvider(create: (_) => PopupConfirmLogic()),
       ],
       child: Consumer<PondListLogic>(
         builder: (context, logic, child) {
+          // Set context untuk logic
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            logic.setContext(context);
+            if (logic.state.ponds.isEmpty) {
+              logic.init();
+            }
+          });
+          
           return LoadingSpinnerUi(
             child: Stack(
               children: [
@@ -55,13 +58,12 @@ class PondListUi extends StatelessWidget {
   }
 }
 
-
 class PondListUiContent extends StatelessWidget {
   const PondListUiContent({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final logic = Provider.of<PondListLogic>(context);
+    final logic = Provider.of<PondListLogic>(context, listen: true);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,7 +269,7 @@ class PondListUiContent extends StatelessWidget {
               icon: const Icon(Icons.search),
               tooltip: 'Cari kolam',
               onPressed: () {
-                logic.searchPonds(context);
+                logic.searchPonds();
               },
             ),
           ],
@@ -279,7 +281,7 @@ class PondListUiContent extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 8),
           child: Text(
-            "Total data: ${logic.state.ponds.length}/ ${logic.state.totalData}",
+            "Total data: ${logic.state.ponds.length}/${logic.state.totalData}",
           ),
         ),
         Expanded(
@@ -288,31 +290,40 @@ class PondListUiContent extends StatelessWidget {
               if (!logic.state.isFetchingPonds &&
                   scrollInfo.metrics.pixels ==
                       scrollInfo.metrics.maxScrollExtent) {
-                logic.loadMorePonds(context);
+                logic.loadMorePonds();
               }
               return false;
             },
             child: ListView.builder(
-              itemCount: logic.state.ponds.length,
+              itemCount: logic.state.ponds.length + (logic.state.isFetchingPonds ? 1 : 0),
               itemBuilder: (context, index) {
+                if (index >= logic.state.ponds.length) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16.0),
+                      child: CircularProgressIndicator(),
+                    ),
+                  );
+                }
+                
                 final pond = logic.state.ponds[index];
                 final isActive = pond.status == 1;
                 final feedWeight = pond.currentFeedWeight ?? 0;
                 final temperature = pond.temperature ?? 0;
 
                 /* sensor treshold */
-                final phMinTH = pond.phMinTh ?? 0;
-                final phMaxTH = pond.phMaxTh ?? 0;
-                final currentMinTH = pond.currentMinTh ?? 0;
-                final currentMaxTH = pond.currentMaxTh ?? 0;
-                final temperatureMinTH = pond.temperatureMinTh ?? 0;
-                final temperatureMaxTH = pond.temperatureMaxTh ?? 0;
+                final phMinTH = pond.phMinTh;
+                final phMaxTH = pond.phMaxTh;
+                final currentMinTH = pond.currentMinTh ;
+                final currentMaxTH = pond.currentMaxTh ;
+                final temperatureMinTH = pond.temperatureMinTh ;
+                final temperatureMaxTH = pond.temperatureMaxTh ;
 
                 final ph = pond.ph ?? 0;
 
                 return InkWell(
                   onTap: () {
-                    logic.toPondDetail(context, pond.id);
+                    logic.toPondDetail(pond.id);
                   },
                   borderRadius: BorderRadius.circular(15),
                   child: Card(

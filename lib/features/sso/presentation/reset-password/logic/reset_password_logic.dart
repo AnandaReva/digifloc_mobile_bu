@@ -1,32 +1,44 @@
-import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
-import 'package:digifloc_mobile_service/features/sso/model/reset_password_model.dart';
-import 'package:flutter/material.dart';
+// lib/features/sso/presentation/reset-password/logic/reset_password_logic.dart
 import 'package:digifloc_mobile_service/core/api/sso/api_sso_service.dart';
 import 'package:digifloc_mobile_service/core/repository/sso/reset_password_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
+import 'package:digifloc_mobile_service/features/sso/model/reset_password_model.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
 class ResetPasswordLogic extends ChangeNotifier {
-  ResetPasswordModel state = ResetPasswordModel();
+  // ================= State =================
+  ResetPasswordModel _state = ResetPasswordModel();
 
-  String get emailError => state.emailError;
-  bool get isLoading => state.isLoading;
+  // ================= Dependencies =================
+  final PopupInfoLogic popupInfoLogic;
+  final Function() onNavigateToLogin;
 
+  ResetPasswordLogic({
+    required this.popupInfoLogic,
+    required this.onNavigateToLogin,
+  });
+
+  // ================= Getters =================
+  String get emailError => _state.emailError;
+  bool get isLoading => _state.isLoading;
+  String? get resetToken => _state.resetToken;
+  int? get expireTime => _state.expireTime;
+
+  // ================= UI Logic =================
   void setResetToken(String token) {
     Logger.debug(
       "[ResetPasswordLogic] - setResetToken",
       "called with token: $token",
     );
-    state = state.copyWith(resetToken: token);
+    _state = _state.copyWith(resetToken: token);
     Logger.debug(
       "[ResetPasswordLogic] - setResetToken",
-      "state updated: resetToken=${state.resetToken}",
+      "state updated: resetToken=${_state.resetToken}",
     );
     notifyListeners();
   }
-
-  String? get resetToken => state.resetToken;
 
   void emailRules(String value) {
     Logger.debug(
@@ -46,42 +58,40 @@ class ResetPasswordLogic extends ChangeNotifier {
       "validation result: $error",
     );
 
-    state = state.copyWith(emailError: error);
+    _state = _state.copyWith(emailError: error);
     Logger.debug(
       "[ResetPasswordLogic] - emailRules",
-      "state updated: emailError=${state.emailError}",
+      "state updated: emailError=${_state.emailError}",
     );
     notifyListeners();
   }
 
-  void ShowPopup(
-    BuildContext context, {
-    required String status,
-    required String title,
-    required String message,
-  }) {
-    Logger.debug(
-      "[ResetPasswordLogic] - ShowPopup",
-      "status=$status, title=$title, message=$message",
-    );
-    context.read<PopupInfoLogic>().show(
+  // ================ Helper =================
+  void _setLoading(bool loading) {
+    _state = _state.copyWith(isLoading: loading);
+    notifyListeners();
+  }
+
+  void _showPopup(String status, String title, String message) {
+    popupInfoLogic.show(
       status: status,
       title: title,
       message: message,
     );
   }
 
-  Future<void> submitResetRequest(BuildContext context, String email) async {
+  // ================= Business Logic =================
+  Future<void> submitResetRequest(String email) async {
     Logger.info(
       "[ResetPasswordLogic] - submitResetRequest",
       "called with email: $email",
     );
 
     emailRules(email);
-    if (state.emailError.isNotEmpty) {
+    if (_state.emailError.isNotEmpty) {
       Logger.debug(
         "[ResetPasswordLogic] - submitResetRequest",
-        "email validation failed: ${state.emailError}",
+        "email validation failed: ${_state.emailError}",
       );
       return;
     }
@@ -90,8 +100,7 @@ class ResetPasswordLogic extends ChangeNotifier {
       "[ResetPasswordLogic] - submitResetRequest",
       "start loading...",
     );
-    state = state.copyWith(isLoading: true);
-    notifyListeners();
+    _setLoading(true);
 
     try {
       final response = await doResetPassword(email);
@@ -106,26 +115,23 @@ class ResetPasswordLogic extends ChangeNotifier {
         );
 
         if (errorCode == "401") {
-          ShowPopup(
-            context,
-            status: "error",
-            title: "Gagal Reset Password",
-            message: "Email tidak terdaftar",
+          _showPopup(
+            "error",
+            "Gagal Reset Password",
+            "Email tidak terdaftar",
           );
         } else if (errorCode == "429") {
           final remainingTime = payload['remaining_time'] ?? 60;
-          ShowPopup(
-            context,
-            status: "error",
-            title: "Terlalu Banyak Permintaan",
-            message: "Tunggu $remainingTime detik sebelum mencoba lagi",
+          _showPopup(
+            "error",
+            "Terlalu Banyak Permintaan",
+            "Tunggu $remainingTime detik sebelum mencoba lagi",
           );
         } else {
-          ShowPopup(
-            context,
-            status: "error",
-            title: "Gagal Reset Password",
-            message: "Terjadi kesalahan (kode: $errorCode)",
+          _showPopup(
+            "error",
+            "Gagal Reset Password",
+            "Terjadi kesalahan (kode: $errorCode)",
           );
         }
 
@@ -134,17 +140,16 @@ class ResetPasswordLogic extends ChangeNotifier {
 
       // sukses
       final expireTime = payload["expire_time"];
-      ShowPopup(
-        context,
-        status: "success",
-        title: "Link Terkirim",
-        message: "Cek email Anda, link reset berlaku $expireTime detik.",
+      _showPopup(
+        "success",
+        "Link Terkirim",
+        "Cek email Anda, link reset berlaku $expireTime detik.",
       );
 
-      state = state.copyWith(expireTime: expireTime);
+      _state = _state.copyWith(expireTime: expireTime);
       Logger.debug(
         "[ResetPasswordLogic] - submitResetRequest",
-        "state updated: expireTime=${state.expireTime}",
+        "state updated: expireTime=${_state.expireTime}",
       );
     } catch (e) {
       Logger.error(
@@ -152,12 +157,11 @@ class ResetPasswordLogic extends ChangeNotifier {
         "exception caught: $e",
       );
     } finally {
-      state = state.copyWith(isLoading: false);
+      _setLoading(false);
       Logger.debug(
         "[ResetPasswordLogic] - submitResetRequest",
-        "loading finished, isLoading=${state.isLoading}",
+        "loading finished, isLoading=${_state.isLoading}",
       );
-      notifyListeners();
     }
   }
 
@@ -189,9 +193,10 @@ class ResetPasswordLogic extends ChangeNotifier {
     };
   }
 
-  void toLoginPage(BuildContext context) {
+  // ================= Navigation =================
+  void toLoginPage() {
     Logger.debug("[ResetPasswordLogic] - toLoginPage");
-    context.go('/login');
+    onNavigateToLogin();
     Logger.info(
       "[ResetPasswordLogic] - toLoginPage",
       "Navigating login screen",

@@ -1,3 +1,4 @@
+// lib/features/sso/presentation/reset-password/ui/reset_password_ui.dart
 import "package:digifloc_mobile_service/core/config/app_theme.dart";
 import "package:digifloc_mobile_service/core/utils/logger.dart";
 import "package:digifloc_mobile_service/features/common/presentation/loading_spinner/ui/loading_spinner_ui.dart";
@@ -6,6 +7,7 @@ import "package:digifloc_mobile_service/features/common/presentation/pop_up_info
 import "package:digifloc_mobile_service/features/sso/presentation/reset-password/logic/reset_password_logic.dart";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
+import "package:go_router/go_router.dart";
 import "package:provider/provider.dart";
 
 class ResetPasswordUi extends StatelessWidget {
@@ -20,8 +22,13 @@ class ResetPasswordUi extends StatelessWidget {
 
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => ResetPasswordLogic()),
         ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
+        ChangeNotifierProvider(
+          create: (context) => ResetPasswordLogic(
+            popupInfoLogic: context.read<PopupInfoLogic>(),
+            onNavigateToLogin: () => context.go('/login'),
+          ),
+        ),
       ],
       child: const _ResetPasswordContentWrapper(),
     );
@@ -136,7 +143,7 @@ class _ResetPasswordContent extends StatelessWidget {
                               Positioned(
                                 left: 0,
                                 child: GestureDetector(
-                                  onTap: () => logic.toLoginPage(context),
+                                  onTap: () => logic.toLoginPage(),
                                   child: Icon(
                                     Icons.arrow_back_ios,
                                     size: AppTheme.fontSizeLarge,
@@ -250,7 +257,6 @@ class _ResetPasswordContent extends StatelessWidget {
                                   ? null
                                   : () async {
                                       await logic.submitResetRequest(
-                                        context,
                                         emailController.text.trim(),
                                       );
                                     },
@@ -267,13 +273,24 @@ class _ResetPasswordContent extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              child: Text(
-                                'Kirim Link Reset',
-                                style: TextStyle(
-                                  fontSize: AppTheme.fontSizeMedium,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                              child: logic.isLoading
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          Colors.white,
+                                        ),
+                                      ),
+                                    )
+                                  : Text(
+                                      'Kirim Link Reset',
+                                      style: TextStyle(
+                                        fontSize: AppTheme.fontSizeMedium,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                             ),
                           ),
 
@@ -281,7 +298,7 @@ class _ResetPasswordContent extends StatelessWidget {
 
                           Center(
                             child: GestureDetector(
-                              onTap: () => logic.toLoginPage(context),
+                              onTap: () => logic.toLoginPage(),
                               child: Text(
                                 'Kembali ke Login',
                                 style: TextStyle(

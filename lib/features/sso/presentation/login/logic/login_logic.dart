@@ -1,498 +1,262 @@
 // lib/features/sso/presentation/logic/login_logic.dart
-import 'dart:ffi';
-
 import 'package:digifloc_mobile_service/core/api/sso/api_sso_service.dart';
 import 'package:digifloc_mobile_service/core/crypto/crypto.dart';
 import 'package:digifloc_mobile_service/core/repository/sso/login_repository.dart';
-import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
+import 'package:digifloc_mobile_service/core/utils/shared_preference.dart';
 import 'package:digifloc_mobile_service/core/utils/utils.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/sso/model/login_model.dart';
 import 'package:digifloc_mobile_service/features/sso/model/verify_challenge_response_model.dart';
-
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
 class LoginLogic with ChangeNotifier {
   // ================= State =================
-  LoginModel _model = LoginModel();
-
+  final LoginModel _model = LoginModel();
   bool _isLoading = false;
   bool _isPasswordVisible = false;
-
-  // Validation
   String _usernameError = '';
   String _passwordError = '';
+
+  final PopupInfoLogic popupInfoLogic;
+
+  // ================= Callbacks =================
+  final Function() onNavigateToPondList;
+  final Function() onNavigateToOnBoarding;
+  final Function() onNavigateToResetPassword;
+
+  LoginLogic({
+    required this.popupInfoLogic,
+    required this.onNavigateToPondList,
+    required this.onNavigateToOnBoarding,
+    required this.onNavigateToResetPassword,
+  });
 
   // ================= Getters =================
   bool get isLoading => _isLoading;
   bool get isPasswordVisible => _isPasswordVisible;
   String get usernameError => _usernameError;
   String get passwordError => _passwordError;
-
   LoginModel get model => _model;
 
   // ================= UI Logic =================
   void usernameRules(String usernameInput) {
-    Logger.debug(
-      "[LoginLogic] - usernameRules",
-      "START - usernameInput: '$usernameInput'",
-    );
-    Logger.debug(
-      "[LoginLogic] - usernameRules",
-      "Current username before: '${_model.usernameLogin}'",
-    );
+    Logger.debug("[LoginLogic] - usernameRules", "START - input='$usernameInput'");
 
     _model.usernameLogin = usernameInput.trim();
-    Logger.debug(
-      "[LoginLogic] - usernameRules",
-      "Username after trim: '${_model.usernameLogin}'",
-    );
+    Logger.debug("[LoginLogic] - usernameRules", "STATE CHANGE - usernameLogin='${_model.usernameLogin}'");
 
     if (_model.usernameLogin.isEmpty) {
       _usernameError = "Username tidak boleh kosong";
-      Logger.debug(
-        "[LoginLogic] - usernameRules",
-        "Username empty error set: '$_usernameError'",
-      );
     } else if (_model.usernameLogin.length < 2) {
       _usernameError = "Username minimal 2 karakter";
-      Logger.debug(
-        "[LoginLogic] - usernameRules",
-        "Username length error set: '$_usernameError'",
-      );
     } else {
       _usernameError = '';
-      Logger.debug(
-        "[LoginLogic] - usernameRules",
-        "Username validation passed",
-      );
     }
+    Logger.debug("[LoginLogic] - usernameRules", "STATE CHANGE - usernameError='$_usernameError'");
 
     notifyListeners();
-    Logger.debug("[LoginLogic] - usernameRules", "Listeners notified");
     Logger.debug("[LoginLogic] - usernameRules", "END");
   }
 
   void passwordRules(String passwordInput) {
-    Logger.debug(
-      "[LoginLogic] - passwordRules",
-      "START - passwordInput: [REDACTED]",
-    );
-    Logger.debug(
-      "[LoginLogic] - passwordRules",
-      "Password length: ${passwordInput.length}",
-    );
+    Logger.debug("[LoginLogic] - passwordRules", "START - input length=${passwordInput.length}");
 
     if (passwordInput.isEmpty) {
       _passwordError = "Password tidak boleh kosong";
-      Logger.debug(
-        "[LoginLogic] - passwordRules",
-        "Password empty error set: '$_passwordError'",
-      );
     } else if (passwordInput.length < 8) {
       _passwordError = "Password minimal 8 karakter";
-      Logger.debug(
-        "[LoginLogic] - passwordRules",
-        "Password length error set: '$_passwordError'",
-      );
     } else {
       _passwordError = '';
-      Logger.debug(
-        "[LoginLogic] - passwordRules",
-        "Password validation passed",
-      );
     }
+    Logger.debug("[LoginLogic] - passwordRules", "STATE CHANGE - passwordError='$_passwordError'");
 
     notifyListeners();
-    Logger.debug("[LoginLogic] - passwordRules", "Listeners notified");
     Logger.debug("[LoginLogic] - passwordRules", "END");
   }
 
   bool get isLoginButtonEnabled {
-    final bool isEnabled =
-        _model.usernameLogin.trim().isNotEmpty &&
+    final enabled = _model.usernameLogin.trim().isNotEmpty &&
         _usernameError.isEmpty &&
         _passwordError.isEmpty;
 
-    Logger.debug(
-      "[LoginLogic] - isLoginButtonEnabled",
-      "Result: $isEnabled (usernameNotEmpty: ${_model.usernameLogin.trim().isNotEmpty}, "
-          "usernameErrorEmpty: ${_usernameError.isEmpty}, "
-          "passwordErrorEmpty: ${_passwordError.isEmpty})",
-    );
-
-    return isEnabled;
+    Logger.debug("[LoginLogic] - isLoginButtonEnabled", "CALCULATED - enabled=$enabled");
+    return enabled;
   }
 
   void togglePasswordVisibility() {
-    Logger.debug(
-      "[LoginLogic] - togglePasswordVisibility",
-      "START - Current visibility: $_isPasswordVisible",
-    );
-
     _isPasswordVisible = !_isPasswordVisible;
-    Logger.debug(
-      "[LoginLogic] - togglePasswordVisibility",
-      "Toggled visibility to: $_isPasswordVisible",
-    );
-
+    Logger.debug("[LoginLogic] - togglePasswordVisibility", "STATE CHANGE - isPasswordVisible=$_isPasswordVisible");
     notifyListeners();
-    Logger.debug(
-      "[LoginLogic] - togglePasswordVisibility",
-      "Listeners notified",
-    );
-    Logger.debug("[LoginLogic] - togglePasswordVisibility", "END");
   }
 
   // ================ Helper =================
   void _setLoading(bool loading) {
-    Logger.debug(
-      "[LoginLogic] - _setLoading",
-      "START - Current loading: $_isLoading, New loading: $loading",
-    );
-
     _isLoading = loading;
-    Logger.debug("[LoginLogic] - _setLoading", "Loading set to: $_isLoading");
-
+    Logger.debug("[LoginLogic] - _setLoading", "STATE CHANGE - isLoading=$_isLoading");
     notifyListeners();
-    Logger.debug("[LoginLogic] - _setLoading", "Listeners notified");
-    Logger.debug("[LoginLogic] - _setLoading", "END");
   }
 
-  void ShowPopup(
-    BuildContext context, {
-    required String status,
-    required String title,
-    required String message,
-  }) {
-    Logger.debug(
-      "[LoginLogic] - ShowPopup",
-      "START - status: $status, title: '$title', message: '$message'",
-    );
-    Logger.debug(
-      "[LoginLogic] - ShowPopup",
-      "Context: ${context.widget.runtimeType}",
-    );
-
-    context.read<PopupInfoLogic>().show(
-      status: status,
-      title: title,
-      message: message,
-    );
-
-    Logger.info("[LoginLogic] - ShowPopup", "Popup shown: $title - $message");
-    Logger.debug("[LoginLogic] - ShowPopup", "END");
+  void _showPopup(String status, String title, String message) {
+    Logger.info("[LoginLogic] - _showPopup", "Popup [$status] - $title: $message");
+    popupInfoLogic.show(status: status, title: title, message: message);
   }
 
   // ================= Business Logic =================
-  Future<void> submitLogin(
-    BuildContext context,
-    String username,
-    String password,
-  ) async {
-    Logger.debug("[LoginLogic] - submitLogin", "START");
-    Logger.debug(
-      "[LoginLogic] - submitLogin",
-      "Parameters - username: '$username', password: [REDACTED]",
-    );
-    Logger.debug(
-      "[LoginLogic] - submitLogin",
-      "Context: ${context.widget.runtimeType}",
-    );
+  Future<void> submitLogin(String username, String password) async {
+    Logger.debug("[LoginLogic] - submitLogin", "START - username='$username', password length=${password.length}");
 
     _model.usernameLogin = username.trim();
-    Logger.debug(
-      "[LoginLogic] - submitLogin",
-      "Username set to: '${_model.usernameLogin}'",
-    );
-
+    Logger.debug("[LoginLogic] - submitLogin", "STATE CHANGE - usernameLogin='${_model.usernameLogin}'");
     _setLoading(true);
-    Logger.debug("[LoginLogic] - submitLogin", "Loading started");
 
     if (_model.usernameLogin.isEmpty || password.isEmpty) {
-      Logger.error(
-        "[LoginLogic] - submitLogin",
-        "Validation failed - usernameEmpty: ${_model.usernameLogin.isEmpty}, passwordEmpty: ${password.isEmpty}",
-      );
-
+      Logger.warning("[LoginLogic] - submitLogin", "VALIDATION FAILED - username or password empty");
       _setLoading(false);
-      Logger.debug(
-        "[LoginLogic] - submitLogin",
-        "Loading stopped due to validation error",
-      );
-
-      ShowPopup(
-        context,
-        status: "error",
-        title: "Login Gagal",
-        message: "Username dan password tidak boleh kosong",
-      );
+      _showPopup("error", "Login Gagal", "Username dan password tidak boleh kosong");
       return;
     }
 
-    Logger.debug("[LoginLogic] - submitLogin", "Input validation passed");
-
     _model.halfNonce = Utils.randomString(8);
-    Logger.debug(
-      "[LoginLogic] - submitLogin",
-      "Generated halfNonce: ${_model.halfNonce}",
-    );
+    Logger.debug("[LoginLogic] - submitLogin", "STATE CHANGE - halfNonce='${_model.halfNonce}'");
 
     try {
-      await doLogin(context);
-      await doVerify(context, password);
-
-      // sukses login
-      toPondList(context);
+      await doLogin();
+      await doVerify(password);
+      Logger.info("[LoginLogic] - submitLogin", "SUCCESS - Navigate to Pond List");
+      onNavigateToPondList();
     } catch (e) {
-      Logger.error(
-        "[LoginLogic] - submitLogin",
-        "Exception occurred: ${e.toString()}",
-      );
-
-      // ❌ jangan tampilkan ShowPopup lagi di sini,
-      // karena sudah ditangani di doLogin/doVerify
+      Logger.error("[LoginLogic] - submitLogin", "EXCEPTION - $e");
     } finally {
-      Logger.debug(
-        "[LoginLogic] - submitLogin",
-        "Finally block - stopping loading",
-      );
       _setLoading(false);
       Logger.debug("[LoginLogic] - submitLogin", "END");
     }
   }
 
   /// Step 1: Login (ambil salt + fullNonce)
-  Future<void> doLogin(BuildContext context) async {
-    Logger.debug("[LoginLogic] - doLogin", "START");
+  Future<void> doLogin() async {
+    Logger.debug("[LoginLogic] - doLogin", "START - username='${_model.usernameLogin}', halfNonce='${_model.halfNonce}'");
 
     final api = ApiSsoService();
     final repo = LoginRepository(api);
 
     final response = await repo.login(_model.usernameLogin, _model.halfNonce);
-
-    Logger.debug("[LoginLogic] - doLogin - response: ", response);
+    Logger.debug("[LoginLogic] - doLogin", "RESPONSE - $response");
 
     final errorCode = response['error_code'];
-    final payload = response['payload'] is Map
-        ? Map<String, dynamic>.from(response['payload'])
-        : {};
+    final payload = response['payload'] is Map ? Map<String, dynamic>.from(response['payload']) : {};
 
-    Logger.debug(
-      "[LoginLogic] - doLogin",
-      "Response received - errorCode: $errorCode (trim=$errorCode), payload: $payload",
-    );
+    Logger.debug("[LoginLogic] - doLogin", "PARSED - errorCode=$errorCode, payload=$payload");
 
     if (errorCode != "000") {
-      Logger.error(
-        "[LoginLogic] - doLogin",
-        "Login failed with error code: $errorCode",
-      );
-
+      String message;
       if (errorCode == "401") {
-        ShowPopup(
-          context,
-          status: "error",
-          title: "Login Gagal",
-          message: "Username atau password salah",
-        );
+        message = "Username atau password salah";
       } else if (errorCode == "403") {
-        ShowPopup(
-          context,
-          status: "error",
-          title: "Login Gagal",
-          message: "Password salah",
-        );
+        message = "Password salah";
       } else if (errorCode == "429") {
         final remaining = payload['remaining_time'] ?? 60;
-        ShowPopup(
-          context,
-          status: "error",
-          title: "Terlalu Banyak Percobaan",
-          message: "Coba lagi dalam $remaining detik",
-        );
+        message = "Coba lagi dalam $remaining detik";
       } else {
-        ShowPopup(
-          context,
-          status: "error",
-          title: "Login Gagal",
-          message: "Terjadi kesalahan (kode: $errorCode)",
-        );
+        message = "Terjadi kesalahan (kode: $errorCode)";
       }
 
+      Logger.error("[LoginLogic] - doLogin", "FAILED - $message");
+      _showPopup("error", "Login Gagal", message);
       throw Exception("Login gagal dengan kode: $errorCode");
     }
 
-    // --- handle payload manual
     _model.fullNonce = payload['full_nonce']?.toString() ?? "";
     _model.salt = payload['salt']?.toString() ?? "";
-
-    Logger.debug(
-      "[LoginLogic] - doLogin",
-      "Model updated - salt: ${_model.salt}, fullNonce: ${_model.fullNonce}",
-    );
+    Logger.debug("[LoginLogic] - doLogin", "STATE CHANGE - fullNonce='${_model.fullNonce}', salt='${_model.salt}'");
 
     Logger.debug("[LoginLogic] - doLogin", "END");
   }
 
-  Future<void> doVerify(BuildContext context, String password) async {
-    Logger.debug("[LoginLogic] - doVerify", "START");
+  Future<void> doVerify(String password) async {
+    Logger.debug("[LoginLogic] - doVerify", "START - password length=${password.length}");
 
     try {
       final api = ApiSsoService();
       final repo = LoginRepository(api);
 
       final challengeResponse = _calculateChallengeResponse(password);
+      Logger.debug("[LoginLogic] - doVerify", "CALCULATED - challengeResponse='$challengeResponse'");
+
       final verifyResp = await repo.verifyChallengeResponse(
         challengeResponse ?? "",
         _model.fullNonce,
       );
+      Logger.debug("[LoginLogic] - doVerify", "RESPONSE - $verifyResp");
 
       final errorCode = verifyResp['error_code'];
-
-      final payload = verifyResp['payload'] is Map
-          ? Map<String, dynamic>.from(verifyResp['payload'])
-          : {};
-
-      Logger.debug(
-        "[LoginLogic] - doVerify",
-        "Verify response - errorCode: $errorCode , payload: $payload",
-      );
+      final payload = verifyResp['payload'] is Map ? Map<String, dynamic>.from(verifyResp['payload']) : {};
+      Logger.debug("[LoginLogic] - doVerify", "PARSED - errorCode=$errorCode, payload=$payload");
 
       if (errorCode != "000") {
-        Logger.error(
-          "[LoginLogic] - doVerify",
-          "Verify failed with error code: $errorCode",
-        );
-
+        String message;
         if (errorCode == "401") {
-          ShowPopup(
-            context,
-            status: "error",
-            title: "Login Gagal",
-            message: "Username atau password salah",
-          );
+          message = "Username atau password salah";
         } else if (errorCode == "403") {
-          ShowPopup(
-            context,
-            status: "error",
-            title: "Login Gagal",
-            message: "Password salah",
-          );
+          message = "Password salah";
         } else {
-          ShowPopup(
-            context,
-            status: "error",
-            title: "Login Gagal",
-            message: "Verifikasi gagal (kode: $errorCode)",
-          );
+          message = "Verifikasi gagal (kode: $errorCode)";
         }
 
+        Logger.error("[LoginLogic] - doVerify", "FAILED - $message");
+        _showPopup("error", "Login Gagal", message);
         throw Exception("Verifikasi gagal dengan kode: $errorCode");
       }
 
-      // --- handle payload manual
       final verifyModel = VerifyChallengeResponseModel(
         sessionId: payload['session_id']?.toString() ?? "",
         sessionSecret: payload['session_secret']?.toString() ?? "",
-        userData: (payload['user_data'] is Map)
-            ? Map<String, dynamic>.from(payload['user_data'] as Map)
-            : {},
+        userData: (payload['user_data'] is Map) ? Map<String, dynamic>.from(payload['user_data'] as Map) : {},
       );
-
-      Logger.info(
-        "[LoginLogic] - doVerify",
-        "Verify success - sessionId: ${verifyModel.sessionId}, user_data = ${verifyModel.userData}",
-      );
+      Logger.debug("[LoginLogic] - doVerify", "STATE CHANGE - verifyModel=$verifyModel");
 
       SharedPreference.setLocalStorage("user_data", verifyModel.userData);
       SharedPreference.setLocalStorage("session_id", verifyModel.sessionId);
-      SharedPreference.setLocalStorage(
-        "session_secret",
-        verifyModel.sessionSecret,
-      );
-
-      Logger.debug("[LoginLogic] - doVerify", "END");
-    } catch (e, st) {
-      Logger.error("[LoginLogic] - doVerify", "Exception occurred: $e");
-      Logger.error("[LoginLogic] - doVerify", "Stack trace: $st");
+      SharedPreference.setLocalStorage("session_secret", verifyModel.sessionSecret);
+      Logger.info("[LoginLogic] - doVerify", "SESSION STORED - sessionId=${verifyModel.sessionId}");
+    } catch (e) {
+      Logger.error("[LoginLogic] - doVerify", "EXCEPTION - $e");
       throw Exception("Terjadi kesalahan saat verifikasi: $e");
     }
+
+    Logger.debug("[LoginLogic] - doVerify", "END");
   }
 
   String? _calculateChallengeResponse(String password) {
-    Logger.debug("[LoginLogic] - _calculateChallengeResponse", "START");
-    Logger.debug(
-      "[LoginLogic] - _calculateChallengeResponse",
-      "Parameters - password: [REDACTED], salt: '${_model.salt}', fullNonce: '${_model.fullNonce}'",
-    );
+    Logger.debug("[LoginLogic] - _calculateChallengeResponse", "START - salt='${_model.salt}', fullNonce='${_model.fullNonce}'");
 
     if (_model.salt.isEmpty || _model.fullNonce.isEmpty) {
-      Logger.error(
-        "[LoginLogic] - _calculateChallengeResponse",
-        "Salt or fullNonce empty - saltEmpty: ${_model.salt.isEmpty}, fullNonceEmpty: ${_model.fullNonce.isEmpty}",
-      );
+      Logger.warning("[LoginLogic] - _calculateChallengeResponse", "MISSING DATA - salt or fullNonce kosong");
       return null;
     }
 
-    Logger.debug(
-      "[LoginLogic] - _calculateChallengeResponse",
-      "Generating HMAC for salted password",
-    );
     final saltedPassword = Crypto.generateHMAC(password, _model.salt);
-    Logger.debug(
-      "[LoginLogic] - _calculateChallengeResponse",
-      "Salted password generated",
-    );
-
-    Logger.debug(
-      "[LoginLogic] - _calculateChallengeResponse",
-      "Generating HMAC for challenge response",
-    );
     final response = Crypto.generateHMAC(_model.fullNonce, saltedPassword);
-    Logger.debug(
-      "[LoginLogic] - _calculateChallengeResponse",
-      "Challenge response generated",
-    );
 
-    Logger.debug(
-      "[LoginLogic] - _calculateChallengeResponse",
-      "Challenge response calculated: $response",
-    );
-
+    Logger.debug("[LoginLogic] - _calculateChallengeResponse", "CALCULATED - saltedPassword='$saltedPassword', response='$response'");
     Logger.debug("[LoginLogic] - _calculateChallengeResponse", "END");
+
     return response;
   }
 
   // ================= Navigation =================
-  void toOnBoarding(BuildContext context) {
-    Logger.debug("[LoginLogic] - toOnBoarding", "START");
-    context.go('/on-boarding');
-    Logger.info(
-      "[LoginLogic] - toOnBoarding",
-      "Navigating to on-boarding screen",
-    );
-    Logger.debug("[LoginLogic] - toOnBoarding", "END");
+  void toOnBoarding() {
+    Logger.info("[LoginLogic] - Navigation", "toOnBoarding()");
+    onNavigateToOnBoarding();
   }
 
-  void toResetPassword(BuildContext context) {
-    Logger.debug("[LoginLogic] - toResetPassword", "START");
-    context.go('/reset-password');
-    Logger.info(
-      "[LoginLogic] - toResetPassword",
-      "Navigating to reset-password screen",
-    );
-    Logger.debug("[LoginLogic] - toResetPassword", "END");
+  void toResetPassword() {
+    Logger.info("[LoginLogic] - Navigation", "toResetPassword()");
+    onNavigateToResetPassword();
   }
 
-  void toPondList(BuildContext context) {
-    Logger.debug("[LoginLogic] - toPondList", "START");
-    context.go('/pond-list');
-    Logger.info("[LoginLogic] - toPondList", "Navigating to pond-list screen");
-    Logger.debug("[LoginLogic] - toPondList", "END");
+  void toPondList() {
+    Logger.info("[LoginLogic] - Navigation", "toPondList()");
+    onNavigateToPondList();
   }
 }

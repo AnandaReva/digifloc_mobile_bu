@@ -4,7 +4,7 @@ import 'package:digifloc_mobile_service/core/config/app_constants.dart';
 import 'package:digifloc_mobile_service/core/firebase/firebase_message.dart';
 import 'package:digifloc_mobile_service/core/repository/sso/login_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
+import 'package:digifloc_mobile_service/core/utils/shared_preference.dart';
 import 'package:digifloc_mobile_service/core/utils/utils.dart';
 import 'package:digifloc_mobile_service/core/api/sso/api_sso_service.dart';
 

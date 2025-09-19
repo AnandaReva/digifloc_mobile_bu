@@ -1,5 +1,5 @@
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/core/utils/sharedfPreference.dart';
+import 'package:digifloc_mobile_service/core/utils/shared_preference.dart';
 import 'package:digifloc_mobile_service/main.dart';
 import 'package:go_router/go_router.dart';
 

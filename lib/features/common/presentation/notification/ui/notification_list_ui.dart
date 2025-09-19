@@ -1,5 +1,4 @@
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
-
 import 'package:digifloc_mobile_service/features/common/presentation/loading_spinner/ui/loading_spinner_ui.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/notification/logic/notification_list_logic.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
@@ -17,42 +16,59 @@ class NotificationListUi extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => NotificationListLogic()..init()),
         ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
         ChangeNotifierProvider(create: (_) => PopupConfirmLogic()),
       ],
-      child: Consumer<NotificationListLogic>(
-        builder: (context, logic, child) {
-          return LoadingSpinnerUi(
-            child: Stack(
-              children: [
-                Scaffold(
-                  appBar: AppBar(
-                    backgroundColor: AppTheme.primaryColor,
-                    foregroundColor: Colors.white,
-                    title: const Text(
-                      "Notifikasi",
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    centerTitle: true,
-                    leading: IconButton(
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: () => logic.toPondList(context),
-                    ),
+      child: Builder(
+        builder: (context) {
+          final popupInfoLogic = Provider.of<PopupInfoLogic>(context);
+          
+          return ChangeNotifierProvider(
+            create: (_) => NotificationListLogic(
+              onNavigateToPondList: () {
+                // Navigate using GoRouter or Navigator
+                Navigator.of(context).pop();
+                // Or: GoRouter.of(context).pop('/pond-list');
+              },
+              onShowPopup: (status, title, message) {
+                popupInfoLogic.show(status: status, title: title, message: message);
+              },
+            )..init(),
+            child: Consumer<NotificationListLogic>(
+              builder: (context, logic, child) {
+                return LoadingSpinnerUi(
+                  child: Stack(
+                    children: [
+                      Scaffold(
+                        appBar: AppBar(
+                          backgroundColor: AppTheme.primaryColor,
+                          foregroundColor: Colors.white,
+                          title: const Text(
+                            "Notifikasi",
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          centerTitle: true,
+                          leading: IconButton(
+                            icon: const Icon(Icons.arrow_back),
+                            onPressed: () => logic.toPondList(),
+                          ),
+                        ),
+                        backgroundColor: AppTheme.backgroundColor,
+                        body: const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: NotificationListUIContent(),
+                        ),
+                      ),
+                      Consumer<PopupInfoLogic>(
+                        builder: (context, popup, _) => PopupInfoUi(),
+                      ),
+                      Consumer<PopupConfirmLogic>(
+                        builder: (context, popup, _) => PopupConfirmUi(),
+                      ),
+                    ],
                   ),
-                  backgroundColor: AppTheme.backgroundColor,
-                  body: const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: NotificationListUIContent(),
-                  ),
-                ),
-                Consumer<PopupInfoLogic>(
-                  builder: (context, popup, _) => PopupInfoUi(),
-                ),
-                Consumer<PopupConfirmLogic>(
-                  builder: (context, popup, _) => PopupConfirmUi(),
-                ),
-              ],
+                );
+              },
             ),
           );
         },
@@ -103,7 +119,7 @@ class NotificationListUIContent extends StatelessWidget {
               if (!isFetching &&
                   scrollInfo.metrics.pixels >=
                       scrollInfo.metrics.maxScrollExtent - 200) {
-                logic.loadMorenotifications();
+                logic.loadMoreNotifications();
               }
               return false;
             },
@@ -224,31 +240,3 @@ class NotificationListUIContent extends StatelessWidget {
     );
   }
 }
-
-/* 
-
-process : get_user_notification_list
-
-params: {
-		"page_number" : 1,
-		"page_size" : 10,
-}
-
-
- "payload": {
-    "status": "success",
-    "notification_list": [
-      {
-        "id": 101,
-        "type": "alert",
-        "title": "sensor alert",
-        "message": "Aerator current below 0 A",
-		     "st" : 2 // 0 = pending, 1 = sent, 2 = read
-		    timestamp" : 1735684200,
-        "read_timestamp": 1735684200,
-         "sent_timestamp": 1735684200
-      } ...
-    ],
-    "total_data": 2,
-    "total_page": 1
-  }*/
