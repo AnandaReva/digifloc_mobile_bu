@@ -5,6 +5,7 @@ import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/core/startup/startup.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/core/utils/shared_preference.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/loading_spinner/ui/loading_spinner_ui.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/ui/popup_confirm_ui.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
@@ -195,7 +196,7 @@ Future<void> main() async {
   Logger.info(functionName, "✅ Application started successfully");
 }
 
-// main.dart
+// main.dart``
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 class MyApp extends StatelessWidget {
@@ -209,7 +210,6 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
-
         ChangeNotifierProvider(create: (_) => PopupConfirmLogic()),
       ],
       child: Builder(
@@ -219,12 +219,14 @@ class MyApp extends StatelessWidget {
             routerConfig: router,
             theme: ThemeData(fontFamily: 'Poppins'),
             builder: (context, child) {
-              return Stack(
-                children: [
-                  child ?? const SizedBox.shrink(),
-                  const PopupInfoUi(),
-                  const PopupConfirmUi(),
-                ],
+              return LoadingSpinnerUi(
+                child: Stack(
+                  children: [
+                    child ?? const SizedBox.shrink(),
+                    const PopupInfoUi(),
+                    const PopupConfirmUi(),
+                  ],
+                ),
               );
             },
           );

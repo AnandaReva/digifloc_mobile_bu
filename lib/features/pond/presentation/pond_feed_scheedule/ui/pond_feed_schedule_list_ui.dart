@@ -1,13 +1,11 @@
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_scheedule/logic/pond_feed_schedule_list_logic.dart';
-
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class PondFeedScheduleListUi extends StatelessWidget {
-    final  Map<String, dynamic> currPondData;
-    const PondFeedScheduleListUi({super.key, required this.currPondData});
+  final Map<String, dynamic> currPondData;
+  const PondFeedScheduleListUi({super.key, required this.currPondData});
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +25,7 @@ class FeedScheduleListUiContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logic = Provider.of<PondFeedScheduleListLogic>(context);
+    final logic = context.watch<PondFeedScheduleListLogic>();
     final state = logic.state;
     final theme = Theme.of(context);
 
@@ -71,8 +69,7 @@ class FeedScheduleListUiContent extends StatelessWidget {
                   : ListView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount:
-                          state.schedules.length +
+                      itemCount: state.schedules.length +
                           (state.isFetchingSchedules ? 1 : 0),
                       itemBuilder: (context, index) {
                         if (index >= state.schedules.length) {
@@ -89,102 +86,113 @@ class FeedScheduleListUiContent extends StatelessWidget {
                         final scheduleDescription =
                             schedule.description ?? "Tidak ada deskripsi";
 
-                        return Material(
-                          borderRadius: BorderRadius.circular(15),
+                        return Card(
+                          margin: const EdgeInsets.symmetric(
+                              vertical: 4, horizontal: 8),
                           color: AppTheme.backgroundColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
                           child: InkWell(
+                            borderRadius: BorderRadius.circular(15),
                             onTap: () {
                               logic.toggleExpanded(schedule.id ?? 0);
                             },
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // === Row utama ===
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.center,
-                                      children: [
-                                        Container(
-                                          width: 70,
-                                          alignment: Alignment.center,
-                                          child: Text(
-                                            scheduleTime,
-                                            style: theme.textTheme.titleMedium
-                                                ?.copyWith(
-                                                  fontWeight: FontWeight.bold,
-                                                  color:
-                                                      AppTheme.secondaryColor,
-                                                ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 8, horizontal: 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // === Row utama ===
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          Container(
+                                            width: 70,
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              scheduleTime,
+                                              style: theme
+                                                  .textTheme.titleMedium
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.bold,
+                                                    color:
+                                                        AppTheme.secondaryColor,
+                                                  ),
+                                            ),
                                           ),
-                                        ),
-                                        if (!logic.isExpanded(schedule.id ?? 0))
-                                          Text(
-                                            (scheduleDescription.length > 10
-                                                ? "${scheduleDescription.substring(0, 10)}..."
-                                                : scheduleDescription),
-                                            style: theme.textTheme.bodyMedium
-                                                ?.copyWith(
-                                                  color: AppTheme.textPrimary,
-                                                ),
-                                          ),
-                                      ],
-                                    ),
+                                          if (!logic
+                                              .isExpanded(schedule.id ?? 0))
+                                            Text(
+                                              (scheduleDescription.length > 10
+                                                  ? "${scheduleDescription.substring(0, 10)}..."
+                                                  : scheduleDescription),
+                                              style: theme
+                                                  .textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                    color:
+                                                        AppTheme.textPrimary,
+                                                  ),
+                                            ),
+                                        ],
+                                      ),
 
-                                    // === bagian kanan ===
-                                    Row(
-                                      children: [
-                                        Container(
-                                          width: 65,
-                                          alignment: Alignment.center,
-                                          child: Text(
-                                            '$scheduleFeedWeight Kg',
-                                            style: theme.textTheme.bodyMedium
-                                                ?.copyWith(
-                                                  color: Colors.green.shade800,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
+                                      // === bagian kanan ===
+                                      Row(
+                                        children: [
+                                          Container(
+                                            width: 65,
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              '$scheduleFeedWeight Kg',
+                                              style: theme
+                                                  .textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                    color:
+                                                        Colors.green.shade800,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                            ),
                                           ),
-                                        ),
-                                        IconButton(
-                                          icon: const Icon(
-                                            Icons.delete_outline_rounded,
-                                            color: Colors.red,
+                                          IconButton(
+                                            icon: const Icon(
+                                              Icons.delete_outline_rounded,
+                                              color: Colors.red,
+                                            ),
+                                            tooltip: 'Hapus jadwal',
+                                            onPressed: () {
+                                              logic.deleteSchedule(
+                                                  context, schedule.id ?? 0);
+                                            },
                                           ),
-                                          tooltip: 'Hapus jadwal',
-                                          onPressed: () {
-                                            logic.deleteSchedule(context, schedule.id ?? 0  )   ;
-                                          },
-                                        ),
-                                      ],
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+
+                                  // === expanded desc ===
+                                  if (logic.isExpanded(schedule.id ?? 0)) ...[
+                                    const SizedBox(height: 5),
+                                    Padding(
+                                      padding:
+                                          const EdgeInsets.only(left: 10),
+                                      child: Text(
+                                        scheduleDescription,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              color: AppTheme.textPrimary,
+                                            ),
+                                      ),
                                     ),
                                   ],
-                                ),
-
-                                // === expanded desc ===
-                                if (logic.isExpanded(schedule.id ?? 0)) ...[
-                                  const SizedBox(height: 5),
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 10),
-                                    child: Text(
-                                      scheduleDescription,
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
-                                            color: AppTheme.textPrimary,
-                                          ),
-                                    ),
-                                  ),
                                 ],
-
-                                const Divider(
-                                  height: 1,
-                                  thickness: 1,
-                                  color: AppTheme.textSecondary,
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         );

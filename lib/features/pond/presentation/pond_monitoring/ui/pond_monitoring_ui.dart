@@ -10,8 +10,10 @@ class PondMonitoringUi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Provider PondMonitoringLogic sudah dibuat di parent PondDetailUi
-    return const PondMonitoringUiContent();
+    return ChangeNotifierProvider(
+      create: (_) => PondMonitoringLogic(currPondData: currPondData),
+      child: const PondMonitoringUiContent(),
+    );
   }
 }
 
@@ -25,8 +27,8 @@ class PondMonitoringUiContent extends StatelessWidget {
 
     // Inisialisasi logic jika belum connect
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!logic.isConnected && !logic.isLoading) {
-        logic.init();
+      if (!logic.isConnected) {
+        logic.init(context);
       }
     });
 
@@ -48,14 +50,7 @@ class PondMonitoringUiContent extends StatelessWidget {
             ),
             const SizedBox(height: 10),
 
-            if (logic.isLoading) ...[
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(20),
-                  child: CircularProgressIndicator(),
-                ),
-              ),
-            ] else if (!logic.isConnected) ...[
+            if (!logic.isConnected) ...[
               // Kondisi tidak terkoneksi
               Center(
                 child: Column(
@@ -125,44 +120,24 @@ class PondMonitoringUiContent extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // Contoh tombol reset sensor yang memanggil confirm & info popup parent
+              // Tombol reset sensor (popup confirm & info ditangani di logic)
               ElevatedButton(
-                onPressed: logic.isLoading
-                    ? null
-                    : () async {
-                        final confirmed = await logic.onShowConfirmPopup(
-                          "Reset Sensor",
-                          "Apakah Anda yakin ingin mereset data sensor?",
-                        );
-                        if (confirmed) {
-                          logic.resetSensorData();
-                        }
-                      },
+                onPressed: () => logic.resetSensorData(),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      logic.isLoading ? Colors.grey : AppTheme.primaryColor,
+                  backgroundColor: AppTheme.primaryColor,
                   foregroundColor: Colors.white,
                   minimumSize: const Size(double.infinity, 48),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(15)),
                 ),
-                child: logic.isLoading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation(Colors.white),
-                        ),
-                      )
-                    : const Text("Reset Sensor"),
+                child: const Text("Reset Sensor"),
               ),
 
               const SizedBox(height: 8),
 
               // Refresh Button
               TextButton(
-                onPressed: logic.isLoading ? null : logic.refresh,
+                onPressed: logic.refresh,
                 child: const Text(
                   'Refresh Data',
                   style: TextStyle(color: AppTheme.primaryColor),

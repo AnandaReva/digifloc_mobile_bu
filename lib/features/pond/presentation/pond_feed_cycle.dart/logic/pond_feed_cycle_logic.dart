@@ -1,40 +1,40 @@
-
+import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
+import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/loading_spinner/logic/loading_spinner_logic.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/model/pond_feed_cycle_model.dart';
 import 'package:flutter/material.dart';
-
-import 'package:digifloc_mobile_service/core/utils/logger.dart';
-
+import 'package:provider/provider.dart';
 
 class PondFeedCycleLogic with ChangeNotifier {
+  final className = "[PondFeedCycleLogic]";
+
   // ================= State =================
   PondFeedCycleModel? _cycle;
   bool _isLoading = false;
   bool _isInitialized = false;
+  bool _isDisposed = false;
 
-  // ================= Callbacks =================
-  final void Function(String status, String title, String message) onShowPopupInfo;
-
-  PondFeedCycleLogic({
-    required this.onShowPopupInfo,
-  });
+  BuildContext? _currentContext;
 
   // ================= Getters =================
   bool get isLoading => _isLoading;
   bool get isInitialized => _isInitialized;
   PondFeedCycleModel? get cycle => _cycle;
-  
+
   bool get isCycleStarted => _cycle?.startDate != null;
 
   String get startDateFormatted {
     if (_cycle?.startDate == null) return '-';
-    final date = _cycle!.startDate!;
-    return "${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year}";
+    final d = _cycle!.startDate!;
+    return "${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}";
   }
 
   String get endDateFormatted {
     if (_cycle?.endDate == null) return '-';
-    final date = _cycle!.endDate!;
-    return "${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year}";
+    final d = _cycle!.endDate!;
+    return "${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}";
   }
 
   int get currentDay {
@@ -64,169 +64,200 @@ class PondFeedCycleLogic with ChangeNotifier {
   }
 
   // ================ Helper =================
+  void safeNotifyListeners() {
+    if (_isDisposed) {
+      Logger.warning("$className - safeNotifyListeners", "Already disposed, skip notify");
+      return;
+    }
+    try {
+      notifyListeners();
+      Logger.debug("$className - safeNotifyListeners", "Listeners updated");
+    } catch (e, s) {
+      Logger.error("$className - safeNotifyListeners", "Error notify: $e\n$s");
+    }
+  }
+
   void _setLoading(bool loading) {
-    Logger.debug("[PondFeedCycleLogic] - _setLoading", "STATE CHANGE - isLoading: $_isLoading -> $loading");
+    Logger.debug("$className - _setLoading", "STATE CHANGE - isLoading=$_isLoading -> $loading");
     _isLoading = loading;
-    notifyListeners();
-    Logger.debug("[PondFeedCycleLogic] - _setLoading", "Listeners notified - isLoading: $loading");
+    safeNotifyListeners();
   }
 
   void _setCycle(PondFeedCycleModel? newCycle) {
-    Logger.debug("[PondFeedCycleLogic] - _setCycle", "STATE CHANGE - cycle: $_cycle -> $newCycle");
+    Logger.debug("$className - _setCycle", "STATE CHANGE - cycle=$_cycle -> $newCycle");
     _cycle = newCycle;
-    notifyListeners();
-    Logger.debug("[PondFeedCycleLogic] - _setCycle", "Listeners notified - cycle updated");
+    safeNotifyListeners();
   }
 
   void _setInitialized(bool initialized) {
-    Logger.debug("[PondFeedCycleLogic] - _setInitialized", "STATE CHANGE - isInitialized: $_isInitialized -> $initialized");
+    Logger.debug("$className - _setInitialized", "STATE CHANGE - isInitialized=$_isInitialized -> $initialized");
     _isInitialized = initialized;
-    notifyListeners();
-    Logger.debug("[PondFeedCycleLogic] - _setInitialized", "Listeners notified - isInitialized: $initialized");
+    safeNotifyListeners();
   }
 
-  void _showPopup(String status, String title, String message) {
-    Logger.info("[PondFeedCycleLogic] - _showPopup", "Showing popup - Status: $status, Title: $title, Message: $message");
-    onShowPopupInfo(status, title, message);
+  // === POPUP INFO ===
+  void showPopup({
+    required String status,
+    required String title,
+    required String message,
+  }) {
+    if (_currentContext == null) {
+      Logger.warning("$className - showPopup", "Context null, cannot show popup");
+      return;
+    }
+    _currentContext!.read<PopupInfoLogic>().show(
+          status: status,
+          title: title,
+          message: message,
+        );
   }
+
+  // === POPUP CONFIRM ===
+  void showConfirm({
+    required String title,
+    required String message,
+    required VoidCallback onConfirm,
+    String confirmText = "Ya",
+    VoidCallback? onCancel,
+  }) {
+    if (_currentContext == null) {
+      Logger.warning("$className - showConfirm", "Context null, cannot show confirm dialog");
+      return;
+    }
+    _currentContext!.read<PopupConfirmLogic>().show(
+          title: title,
+          message: message,
+          onConfirm: onConfirm,
+          confirmText: confirmText,
+          onCancel: onCancel,
+        );
+  }
+
+  // === LOADING ===
+  void showLoading() => LoadingSpinnerLogic.show();
+  void hideLoading() => LoadingSpinnerLogic.hide();
 
   // ================= Business Logic =================
-  Future<void> init() async {
-    Logger.debug("[PondFeedCycleLogic] - init", "START - isInitialized: $_isInitialized");
-    
+  Future<void> init(BuildContext context, int pondId) async {
     if (_isInitialized) {
-      Logger.debug("[PondFeedCycleLogic] - init", "SKIP - Already initialized");
+      Logger.info("$className - init", "Already initialized, skip");
       return;
     }
 
-    Logger.debug("[PondFeedCycleLogic] - init", "Proceeding with initialization");
-    await fetchCycleData();
+    _currentContext = context;
     _setInitialized(true);
-    Logger.info("[PondFeedCycleLogic] - init", "SUCCESS - Logic initialized");
+
+    Logger.debug("$className - init", "START - pondId: $pondId");
+    await fetchCycleData(pondId);
+    Logger.debug("$className - init", "END");
   }
 
-  Future<void> fetchCycleData() async {
-    Logger.debug("[PondFeedCycleLogic] - fetchCycleData", "START - isLoading: $_isLoading, cycle: $_cycle");
+  Future<void> fetchCycleData(int pondId) async {
+    Logger.debug("$className - fetchCycleData", "START - pondId: $pondId, isLoading=$_isLoading");
     _setLoading(true);
 
     try {
-      Logger.debug("[PondFeedCycleLogic] - fetchCycleData", "Simulating API call with delay");
+      showLoading();
+
+      // TODO: ganti API ini sesuai implementasi real
+      final api = ApiMainService();
       await Future.delayed(const Duration(seconds: 1));
-      
+
+      // sementara mock data
       final mockCycle = PondFeedCycleModel(
         startDate: DateTime(2025, 8, 1),
         endDate: DateTime(2025, 9, 15),
       );
-      
-      Logger.debug("[PondFeedCycleLogic] - fetchCycleData", "Mock data created: $mockCycle");
+
       _setCycle(mockCycle);
-      
-      _showPopup("success", "Berhasil", "Data siklus berhasil dimuat");
-      Logger.info("[PondFeedCycleLogic] - fetchCycleData", "SUCCESS - Cycle data loaded: $mockCycle");
-      
-    } catch (e, stackTrace) {
-      Logger.error("[PondFeedCycleLogic] - fetchCycleData", "EXCEPTION - Error: $e, StackTrace: $stackTrace");
-      _showPopup("error", "Gagal", "Gagal memuat data siklus");
-      
+     // showPopup(status: "success", title: "Berhasil", message: "Data siklus berhasil dimuat");
+    } catch (e, s) {
+      Logger.error("$className - fetchCycleData", "EXCEPTION: $e\n$s");
+      showPopup(status: "error", title: "Gagal", message: "Tidak bisa memuat data siklus");
     } finally {
       _setLoading(false);
-      Logger.debug("[PondFeedCycleLogic] - fetchCycleData", "END - isLoading: false");
+      hideLoading();
+      Logger.debug("$className - fetchCycleData", "END");
     }
   }
 
   Future<void> startCycle() async {
-    Logger.debug("[PondFeedCycleLogic] - startCycle", "START - isLoading: $_isLoading, current cycle: $_cycle");
-    
     if (_cycle != null) {
-      Logger.warning("[PondFeedCycleLogic] - startCycle", "Cycle already exists - current: $_cycle");
-      _showPopup("warning", "Peringatan", "Siklus sudah berjalan");
+      showPopup(status: "warning", title: "Peringatan", message: "Siklus sudah berjalan");
       return;
     }
 
     _setLoading(true);
-
     try {
-      Logger.debug("[PondFeedCycleLogic] - startCycle", "Simulating cycle start process");
+      showLoading();
       await Future.delayed(const Duration(seconds: 1));
-      
+
       final now = DateTime.now();
       final newCycle = PondFeedCycleModel(
         startDate: now,
         endDate: now.add(const Duration(days: 45)),
       );
-      
-      Logger.debug("[PondFeedCycleLogic] - startCycle", "New cycle created: $newCycle");
+
       _setCycle(newCycle);
-      
-      _showPopup("success", "Berhasil", "Siklus budidaya berhasil dimulai");
-      Logger.info("[PondFeedCycleLogic] - startCycle", "SUCCESS - Cycle started: $newCycle");
-      
-    } catch (e, stackTrace) {
-      Logger.error("[PondFeedCycleLogic] - startCycle", "EXCEPTION - Error: $e, StackTrace: $stackTrace");
-      _showPopup("error", "Gagal", "Gagal memulai siklus budidaya");
-      
+      showPopup(status: "success", title: "Berhasil", message: "Siklus budidaya berhasil dimulai");
+    } catch (e, s) {
+      Logger.error("$className - startCycle", "EXCEPTION: $e\n$s");
+      showPopup(status: "error", title: "Gagal", message: "Tidak bisa memulai siklus");
     } finally {
       _setLoading(false);
-      Logger.debug("[PondFeedCycleLogic] - startCycle", "END - isLoading: false");
+      hideLoading();
     }
   }
 
   Future<void> stopCycle() async {
-    Logger.debug("[PondFeedCycleLogic] - stopCycle", "START - isLoading: $_isLoading, current cycle: $_cycle");
-    
     if (_cycle == null) {
-      Logger.warning("[PondFeedCycleLogic] - stopCycle", "No active cycle to stop");
-      _showPopup("warning", "Peringatan", "Tidak ada siklus yang aktif");
+      showPopup(status: "warning", title: "Peringatan", message: "Tidak ada siklus aktif");
       return;
     }
 
     _setLoading(true);
-
     try {
-      Logger.debug("[PondFeedCycleLogic] - stopCycle", "Simulating cycle stop process");
+      showLoading();
       await Future.delayed(const Duration(seconds: 1));
-      
-      final stoppedCycle = _cycle;
+
+      final stopped = _cycle;
       _setCycle(null);
-      
-      _showPopup("success", "Berhasil", "Siklus budidaya berhasil dihentikan");
-      Logger.info("[PondFeedCycleLogic] - stopCycle", "SUCCESS - Cycle stopped: $stoppedCycle");
-      
-    } catch (e, stackTrace) {
-      Logger.error("[PondFeedCycleLogic] - stopCycle", "EXCEPTION - Error: $e, StackTrace: $stackTrace");
-      _showPopup("error", "Gagal", "Gagal menghentikan siklus budidaya");
-      
+
+      showPopup(status: "success", title: "Berhasil", message: "Siklus budidaya berhasil dihentikan");
+      Logger.info("$className - stopCycle", "Stopped cycle: $stopped");
+    } catch (e, s) {
+      Logger.error("$className - stopCycle", "EXCEPTION: $e\n$s");
+      showPopup(status: "error", title: "Gagal", message: "Tidak bisa menghentikan siklus");
     } finally {
       _setLoading(false);
-      Logger.debug("[PondFeedCycleLogic] - stopCycle", "END - isLoading: false");
+      hideLoading();
     }
   }
 
-  Future<void> refresh() async {
-    Logger.debug("[PondFeedCycleLogic] - refresh", "START - Manual refresh triggered");
-    await fetchCycleData();
-    Logger.debug("[PondFeedCycleLogic] - refresh", "END - Refresh completed");
+  Future<void> refresh(int pondId) async {
+    Logger.debug("$className - refresh", "Manual refresh triggered for pondId=$pondId");
+    await fetchCycleData(pondId);
   }
 
-  // ================= Utility Methods =================
+  // ================= Utility =================
   void logCurrentState() {
-    Logger.debug("[PondFeedCycleLogic] - logCurrentState", """
-    CURRENT STATE:
-    - isLoading: $_isLoading
-    - isInitialized: $_isInitialized
-    - cycle: $_cycle
-    - isCycleStarted: $isCycleStarted
-    - currentDay: $currentDay
-    - totalDay: $totalDay
-    - progressPercentage: $progressPercentage%
-    - isCycleEndingSoon: $isCycleEndingSoon
-    - daysRemaining: $daysRemaining
+    Logger.debug("$className - logCurrentState", """
+    isLoading: $_isLoading
+    isInitialized: $_isInitialized
+    cycle: $_cycle
+    isCycleStarted: $isCycleStarted
+    currentDay: $currentDay
+    totalDay: $totalDay
+    progressPercentage: $progressPercentage
+    isCycleEndingSoon: $isCycleEndingSoon
+    daysRemaining: $daysRemaining
     """);
   }
 
   @override
   void dispose() {
-    Logger.debug("[PondFeedCycleLogic] - dispose", "Disposing logic controller");
+    _isDisposed = true;
+    Logger.debug("$className - dispose", "Logic disposed");
     super.dispose();
   }
 }

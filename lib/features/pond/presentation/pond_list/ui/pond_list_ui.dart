@@ -2,7 +2,6 @@ import "dart:core";
 import "package:digifloc_mobile_service/core/config/app_theme.dart";
 
 import "package:digifloc_mobile_service/features/common/presentation/app_bar/ui/app_bar_ui.dart";
-import "package:digifloc_mobile_service/features/common/presentation/loading_spinner/ui/loading_spinner_ui.dart";
 import "package:digifloc_mobile_service/features/pond/presentation/pond_list/logic/pond_list_logic.dart";
 import "package:flutter/material.dart";
 import "package:provider/provider.dart";
@@ -24,15 +23,12 @@ class PondListUi extends StatelessWidget {
             }
           });
 
-
-          return LoadingSpinnerUi(
-            child: Scaffold(
-              appBar: AppBarUi(),
-              backgroundColor: AppTheme.backgroundColor,
-              body: const Padding(
-                padding: EdgeInsets.all(16),
-                child: PondListUiContent(),
-              ),
+          return Scaffold(
+            appBar: const AppBarUi(),
+            backgroundColor: AppTheme.backgroundColor,
+            body: const Padding(
+              padding: EdgeInsets.all(16),
+              child: PondListUiContent(),
             ),
           );
         },
@@ -40,7 +36,6 @@ class PondListUi extends StatelessWidget {
     );
   }
 }
-
 
 
 class PondListUiContent extends StatelessWidget {

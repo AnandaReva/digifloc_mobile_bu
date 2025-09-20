@@ -1,5 +1,6 @@
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed/logic/pond_feed_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -11,22 +12,38 @@ class PondFeedUi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Provider PondFeedLogic sudah dibuat di parent PondDetailUi
-    return const PondFeedUiContent();
+    return ChangeNotifierProvider(
+      create: (_) => PondFeedLogic(
+        context.read<PopupInfoLogic>(),
+        onNavigateToFeedDispense: () {
+          Logger.debug("[PondFeedUi]", "Navigasi ke halaman dispense feed");
+          // TODO: tambahkan routing ke halaman feed dispense kalau sudah ada
+        },
+      ),
+      child: PondFeedUiContent(currPondData: currPondData),
+    );
   }
 }
 
 class PondFeedUiContent extends StatelessWidget {
-  const PondFeedUiContent({super.key});
+  final Map<String, dynamic> currPondData;
+
+  const PondFeedUiContent({super.key, required this.currPondData});
 
   @override
   Widget build(BuildContext context) {
-    final logic = Provider.of<PondFeedLogic>(context, listen: true);
+    final logic = context.watch<PondFeedLogic>();
+
+    // Inject context supaya bisa akses popup/confirm/loading dari root
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      logic.setContext(context);
+
+      if (!logic.isInitialized) {
+        logic.init(currPondData);
+      }
+    });
 
     if (!logic.isInitialized) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        logic.init();
-      });
       return const Center(child: CircularProgressIndicator());
     }
 
@@ -139,22 +156,14 @@ class PondFeedUiContent extends StatelessWidget {
                         "'Berikan Pakan Sekarang' clicked.",
                       );
 
-                      // 🔹 Contoh pemanggilan popup confirm
-                      final confirmed = await logic.onShowConfirmPopup(
-                        "Konfirmasi",
-                        "Apakah Anda yakin ingin memberikan pakan sekarang?",
+                      logic.showConfirm(
+                        title: "Konfirmasi",
+                        message: "Apakah Anda yakin ingin memberikan pakan sekarang?",
+                        confirmText: "Ya",
+                        onConfirm: () {
+                          logic.dispenseFeed();
+                        },
                       );
-
-                      if (confirmed) {
-                        logic.dispenseFeed();
-
-                        // Bisa juga panggil popup info setelah dispense
-                        logic.onShowPopupInfo(
-                          "success",
-                          "Berhasil",
-                          "Pakan berhasil diberikan",
-                        );
-                      }
                     },
               style: ElevatedButton.styleFrom(
                 backgroundColor:
@@ -179,7 +188,9 @@ class PondFeedUiContent extends StatelessWidget {
 
             // Refresh Button
             TextButton(
-              onPressed: logic.isLoading ? null : logic.refreshFeedData,
+              onPressed: logic.isLoading
+                  ? null
+                  : () => logic.refreshFeedData(currPondData),
               child: const Text(
                 'Refresh Data',
                 style: TextStyle(color: AppTheme.primaryColor),

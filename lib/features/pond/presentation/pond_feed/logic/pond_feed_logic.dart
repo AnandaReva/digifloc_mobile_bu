@@ -1,79 +1,132 @@
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:flutter/material.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/loading_spinner/logic/loading_spinner_logic.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class PondFeedLogic with ChangeNotifier {
   final className = "[PondFeedLogic]";
-  // ================= State =================
-  final Map<String, dynamic> currPondData;
 
-  bool _isLoading = false;
+  // ================= State =================
+  bool _isDisposed = false;
   bool _isInitialized = false;
+
+  BuildContext? _currentContext;
+
   double? _currentFeedWeight;
   double? _feedCapacity;
   double? _dispenseWeight;
+  bool _isLoading = false;
 
   // ================= Callbacks =================
-  final Future<bool> Function(String title, String message) onShowConfirmPopup;
-  final void Function(String status, String title, String message) onShowPopupInfo;
-  final VoidCallback onNavigateToFeedDispense;
+  final Function() onNavigateToFeedDispense;
 
-  PondFeedLogic({
-    required this.currPondData,
-    required this.onShowPopupInfo,
-    required this.onShowConfirmPopup,
-    required this.onNavigateToFeedDispense,
-  });
+  PondFeedLogic(PopupInfoLogic read, {required this.onNavigateToFeedDispense});
 
   // ================= Getters =================
-  bool get isLoading => _isLoading;
+  bool get isDisposed => _isDisposed;
   bool get isInitialized => _isInitialized;
+  bool get isLoading => _isLoading;
+
   double? get currentFeedWeight => _currentFeedWeight;
   double? get feedCapacity => _feedCapacity;
   double? get dispenseWeight => _dispenseWeight;
 
   // ================ Helper =================
-  void _setLoading(bool loading) {
-    _isLoading = loading;
-    Logger.debug("$className - _setLoading", "STATE CHANGE - isLoading=$_isLoading");
-    notifyListeners();
+  void setContext(BuildContext context) {
+    _currentContext = context;
+  }
+
+  void safeNotifyListeners() {
+    if (_isDisposed) return;
+    try {
+      notifyListeners();
+    } catch (e, stackTrace) {
+      Logger.error(
+        "$className - safeNotifyListeners",
+        "Error notifying listeners: $e\n$stackTrace",
+      );
+    }
+  }
+
+  // === POPUP INFO ===
+  void showPopup({
+    required String status,
+    required String title,
+    required String message,
+    String caller = "unknown",
+  }) {
+    if (_currentContext == null) return;
+
+    _currentContext!.read<PopupInfoLogic>().show(
+      status: status,
+      title: title,
+      message: message,
+    );
+  }
+
+  // === POPUP CONFIRM ===
+  void showConfirm({
+    required String title,
+    required String message,
+    required VoidCallback onConfirm,
+    required String confirmText,
+    VoidCallback? onCancel,
+  }) {
+    if (_currentContext == null) return;
+
+    _currentContext!.read<PopupConfirmLogic>().show(
+      title: title,
+      message: message,
+      onConfirm: onConfirm,
+      confirmText: confirmText,
+      onCancel: onCancel,
+    );
+  }
+
+  // === LOADING SPINNER ===
+  void showLoading() => LoadingSpinnerLogic.show();
+  void hideLoading() => LoadingSpinnerLogic.hide();
+
+  void _setLoading(bool value) {
+    _isLoading = value;
+    safeNotifyListeners();
   }
 
   // ================= Business Logic =================
-  Future<void> init() async {
-    if (_isInitialized) return;
+  Future<void> init(Map<String, dynamic> currPondData) async {
+    if (_isInitialized) {
+      Logger.info("$className - init", "Sudah diinisialisasi, skip");
+      return;
+    }
 
-    Logger.debug("$className - init", "START - Initializing PondFeedLogic");
-    _setLoading(true);
+    _isInitialized = true;
 
+    showLoading();
     try {
-      _currentFeedWeight = (currPondData['current_feed_weight'] ?? 0).toDouble();
+      _currentFeedWeight = (currPondData['current_feed_weight'] ?? 0)
+          .toDouble();
       _feedCapacity = (currPondData['feed_capacity_weight'] ?? 0).toDouble();
       _dispenseWeight = (currPondData['dispense_weight'] ?? 0).toDouble();
 
       _isInitialized = true;
-
-      Logger.debug(
-        "$className - init",
-        "Feed initialized: currentFeedWeight=$_currentFeedWeight, "
-        "feedCapacity=$_feedCapacity, dispenseWeight=$_dispenseWeight",
-      );
-
-      notifyListeners();
+      safeNotifyListeners();
     } catch (e, stackTrace) {
-      Logger.error(
-        "$className - init",
-        "Error initializing feed data: $e\n$stackTrace",
+      Logger.error("$className - init", "Error initializing: $e\n$stackTrace");
+      showPopup(
+        status: "error",
+        title: "Gagal",
+        message: "Gagal mendapatkan data pakan",
+        caller: "init",
       );
-      onShowPopupInfo("error", "Gagal Memuat Data", "Terjadi kesalahan saat memuat data pakan");
     } finally {
-      _setLoading(false);
-      Logger.debug("$className - init", "END");
+      hideLoading();
     }
   }
 
   Future<void> dispenseFeed() async {
-    Logger.debug("$className - dispenseFeed", "START");
     _setLoading(true);
 
     try {
@@ -81,52 +134,42 @@ class PondFeedLogic with ChangeNotifier {
 
       if (_currentFeedWeight != null && _dispenseWeight != null) {
         _currentFeedWeight = _currentFeedWeight! - _dispenseWeight!;
-        Logger.debug(
-          "$className - dispenseFeed",
-          "Feed dispensed: $_dispenseWeight kg, remaining: $_currentFeedWeight kg",
+        showPopup(
+          status: "success",
+          title: "Berhasil",
+          message: "Pakan berhasil diberikan",
         );
-
-        onShowPopupInfo("success", "Berhasil", "Pakan berhasil diberikan");
-        notifyListeners();
+        safeNotifyListeners();
       }
     } catch (e, stackTrace) {
-      Logger.error(
-        "$className - dispenseFeed",
-        "Error dispensing feed: $e\n$stackTrace",
+      Logger.error("$className - dispenseFeed", "Error: $e\n$stackTrace");
+      showPopup(
+        status: "error",
+        title: "Gagal",
+        message: "Gagal memberikan pakan",
       );
-      onShowPopupInfo("error", "Gagal", "Gagal memberikan pakan");
     } finally {
       _setLoading(false);
-      Logger.debug("$className - dispenseFeed", "END");
     }
   }
 
-  Future<void> refreshFeedData() async {
-    Logger.debug("$className - refreshFeedData", "START");
+  Future<void> refreshFeedData(Map<String, dynamic> currPondData) async {
     try {
-      _currentFeedWeight = (currPondData['current_feed_weight'] ?? 0).toDouble();
+      _currentFeedWeight = (currPondData['current_feed_weight'] ?? 0)
+          .toDouble();
       _feedCapacity = (currPondData['feed_capacity_weight'] ?? 0).toDouble();
       _dispenseWeight = (currPondData['dispense_weight'] ?? 0).toDouble();
 
-      Logger.debug(
-        "$className - refreshFeedData",
-        "Feed data refreshed: currentFeedWeight=$_currentFeedWeight",
-      );
-      notifyListeners();
+      safeNotifyListeners();
     } catch (e, stackTrace) {
-      Logger.error(
-        "$className - refreshFeedData",
-        "Error refreshing feed data: $e\n$stackTrace",
-      );
+      Logger.error("$className - refreshFeedData", "Error: $e\n$stackTrace");
     }
-    Logger.debug("$className - refreshFeedData", "END");
   }
 
-  // 🔹 Optional helper untuk memanggil confirm popup
-  Future<bool> confirmDispense() async {
-    return await onShowConfirmPopup(
-      "Konfirmasi",
-      "Apakah Anda yakin ingin memberikan pakan sekarang?",
-    );
+  // ================= Lifecycle =================
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
   }
 }

@@ -1,24 +1,34 @@
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
-import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_cycle.dart/logic/pond_feed_cycle_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class PondFeedCycleUi extends StatelessWidget {
-  const PondFeedCycleUi({super.key});
+  final Map<String, dynamic> currPondData;
+
+  const PondFeedCycleUi({
+    super.key,
+    required this.currPondData,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final logic = Provider.of<PondFeedCycleLogic>(context, listen: true);
+    return ChangeNotifierProvider(
+      create: (_) => PondFeedCycleLogic(),
+      child: Consumer<PondFeedCycleLogic>(
+        builder: (context, logic, _) {
+          // Jalankan init setelah build
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!logic.isInitialized) {
+              final pondId = currPondData["id"] as int;
+              logic.init(context, pondId);
+            }
+          });
 
-    // Initialize after build
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!logic.isInitialized) {
-        logic.init();
-      }
-    });
-
-    return const FeedCycleUiContent();
+          return const FeedCycleUiContent();
+        },
+      ),
+    );
   }
 }
 
@@ -43,7 +53,7 @@ class FeedCycleUiContent extends StatelessWidget {
             const Text(
               'Siklus Budidaya',
               style: TextStyle(
-                fontSize: 22, 
+                fontSize: 22,
                 fontWeight: FontWeight.w600,
                 color: Colors.black87,
               ),
@@ -51,7 +61,6 @@ class FeedCycleUiContent extends StatelessWidget {
             const SizedBox(height: 16),
 
             if (logic.isLoading) ...[
-              // Loading state
               const Center(
                 child: Padding(
                   padding: EdgeInsets.all(20),
@@ -61,10 +70,8 @@ class FeedCycleUiContent extends StatelessWidget {
                 ),
               ),
             ] else if (!logic.isCycleStarted) ...[
-              // Cycle not started
               _buildNotStartedState(logic),
             ] else ...[
-              // Cycle active
               _buildActiveCycleState(logic),
             ],
           ],
@@ -96,15 +103,15 @@ class FeedCycleUiContent extends StatelessWidget {
             disabledBackgroundColor: Colors.grey[300],
           ),
           child: logic.isLoading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation(Colors.white),
-                ),
-              )
-            : const Text('Mulai Siklus'),
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation(Colors.white),
+                  ),
+                )
+              : const Text('Mulai Siklus'),
         ),
       ],
     );
@@ -113,7 +120,6 @@ class FeedCycleUiContent extends StatelessWidget {
   Widget _buildActiveCycleState(PondFeedCycleLogic logic) {
     return Column(
       children: [
-        // Progress bar
         LinearProgressIndicator(
           value: logic.progressPercentage / 100,
           backgroundColor: Colors.grey[300],
@@ -146,12 +152,9 @@ class FeedCycleUiContent extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-
-        // Date information
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Start date
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -171,14 +174,11 @@ class FeedCycleUiContent extends StatelessWidget {
                 ),
               ],
             ),
-
             const Icon(
               Icons.arrow_forward_rounded,
               color: AppTheme.primaryColor,
               size: 36,
             ),
-
-            // End date
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -200,10 +200,7 @@ class FeedCycleUiContent extends StatelessWidget {
             ),
           ],
         ),
-
         const SizedBox(height: 16),
-
-        // Action buttons
         ElevatedButton(
           onPressed: logic.isLoading ? null : logic.stopCycle,
           style: ElevatedButton.styleFrom(
@@ -216,21 +213,24 @@ class FeedCycleUiContent extends StatelessWidget {
             disabledBackgroundColor: Colors.grey[300],
           ),
           child: logic.isLoading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation(Colors.white),
-                ),
-              )
-            : const Text('Hentikan Siklus'),
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation(Colors.white),
+                  ),
+                )
+              : const Text('Hentikan Siklus'),
         ),
-
         const SizedBox(height: 8),
-
         TextButton(
-          onPressed: logic.isLoading ? null : logic.refresh,
+          onPressed: logic.isLoading
+              ? null
+              : () {
+                 
+                //  logic.refresh(pondId);
+                },
           child: const Text(
             'Refresh Data',
             style: TextStyle(

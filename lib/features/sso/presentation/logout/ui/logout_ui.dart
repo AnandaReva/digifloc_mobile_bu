@@ -7,49 +7,16 @@ class LogoutUi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const LogoutUiContent();
-  }
-}
+    final logic = LogoutLogic();
 
-class LogoutUiContent extends StatelessWidget {
-  const LogoutUiContent({super.key});
-
-  @override
-  Widget build(BuildContext context) {
     return IconButton(
       icon: const CircleAvatar(
         backgroundColor: AppTheme.secondaryColor,
         child: Icon(Icons.logout, color: Colors.white),
       ),
       tooltip: "Logout",
-      onPressed: () async {
-        final confirm = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text("Keluar"),
-            content: const Text("Apakah Anda yakin ingin keluar?"),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text(
-                  "Batal",
-                  style: TextStyle(color: AppTheme.primaryColor),
-                ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text(
-                  "Keluar",
-                  style: TextStyle(color: AppTheme.primaryColor),
-                ),
-              ),
-            ],
-          ),
-        );
-
-        if (confirm == true) {
-          await LogoutLogic.logout();
-        }
+      onPressed: () {
+        logic.showConfirmLogout(context);
       },
     );
   }

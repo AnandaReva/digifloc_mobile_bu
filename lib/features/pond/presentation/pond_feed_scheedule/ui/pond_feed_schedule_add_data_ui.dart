@@ -1,18 +1,17 @@
 import 'dart:async';
-
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
-import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
-import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_scheedule/logic/pond_feed_schedule_add_data_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class PondFeedScheduleAddDataUi extends StatelessWidget {
-  final Function() onNavigateBack;
-  final Function() onRefreshSchedules;
+  final Map<String, dynamic> currPondData;
+  final VoidCallback onNavigateBack;
+  final VoidCallback onRefreshSchedules;
 
   const PondFeedScheduleAddDataUi({
     super.key,
+    required this.currPondData,
     required this.onNavigateBack,
     required this.onRefreshSchedules,
   });
@@ -20,52 +19,18 @@ class PondFeedScheduleAddDataUi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (ctx) => PondFeedScheduleAddDataLogic(
-        onNavigateBack: onNavigateBack,
-        onRefreshSchedules: onRefreshSchedules,
-
-        // ✅ gunakan provider dari root MyApp
-        onShowPopupInfo: (String status, String title, String message) {
-          context.read<PopupInfoLogic>().show(
-                status: status,
-                title: title,
-                message: message,
-              );
-        },
-        onShowConfirmPopup: (String title, String message,
-            {String confirmText = "Ya", String cancelText = "Tidak"}) {
-          final completer = Completer<bool>();
-          context.read<PopupConfirmLogic>().show(
-                title: title,
-                message: message,
-                confirmText: confirmText,
-                onConfirm: () => completer.complete(true),
-                onCancel: () => completer.complete(false),
-              );
-          return completer.future;
-        },
-      ),
+      create: (ctx) => PondFeedScheduleAddDataLogic(),
       child: const FeedScheduleAddDataUiContent(),
     );
   }
 }
 
-
 class FeedScheduleAddDataUiContent extends StatelessWidget {
-
-
   const FeedScheduleAddDataUiContent({super.key});
 
   @override
   Widget build(BuildContext context) {
     final logic = context.watch<PondFeedScheduleAddDataLogic>();
-
-    // Initialize logic dengan pondModel
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (logic.pondModel == null) {
-        logic.init();
-      }
-    });
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -165,10 +130,13 @@ class FeedScheduleAddDataUiContent extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              ElevatedButton.icon(
+             /*  ElevatedButton.icon(
                 onPressed: logic.isAddingSchedule
                     ? null
-                    : () => logic.handleSave(),
+                    : () => logic.handleSave(
+                        // panggil langsung callback dari logic/constructor
+                        logic.onRefreshSchedules,
+                      ),
                 icon: logic.isAddingSchedule
                     ? const SizedBox(
                         width: 20,
@@ -198,7 +166,7 @@ class FeedScheduleAddDataUiContent extends StatelessWidget {
                   minimumSize: const Size(140, 45),
                   disabledBackgroundColor: Colors.grey[300],
                 ),
-              ),
+              ), */
             ],
           ),
           const SizedBox(height: 12),
