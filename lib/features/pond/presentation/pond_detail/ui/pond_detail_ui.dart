@@ -1,95 +1,115 @@
+import 'dart:async';
+
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
-import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/loading_spinner/logic/loading_spinner_logic.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/loading_spinner/ui/loading_spinner_ui.dart';
-
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
-import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/ui/popup_confirm_ui.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
-import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/ui/popup_info_ui.dart';
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed/logic/pond_feed_logic.dart';
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_cycle.dart/logic/pond_feed_cycle_logic.dart';
-
+import 'package:digifloc_mobile_service/features/pond/model/pond_model.dart';
+import 'package:digifloc_mobile_service/features/pond/presentation/pond_detail/logic/pond_detail_logic.dart';
+import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed/ui/pond_feed_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_cycle.dart/ui/pond_feed_cycle_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_scheedule/ui/pond_feed_schedule_add_data_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_scheedule/ui/pond_feed_schedule_list_ui.dart';
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_detail/logic/pond_detail_logic.dart';
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_monitoring/logic/pond_monitoring_logic.dart';
+
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_monitoring/ui/pond_monitoring_ui.dart';
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed/ui/pond_feed_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 class PondDetailUi extends StatelessWidget {
   final Map<String, dynamic> currPondData;
+
   const PondDetailUi({super.key, required this.currPondData});
+
+  // 🔹 Fungsi untuk menampilkan popup confirm
+  Future<bool> showConfirmPopup({
+    required BuildContext context,
+    required String title,
+    required String message,
+    String confirmText = "Ya",
+    String cancelText = "Tidak",
+  }) {
+    final completer = Completer<bool>();
+    final popupLogic = context.read<PopupConfirmLogic>();
+
+    popupLogic.show(
+      title: title,
+      message: message,
+      confirmText: confirmText,
+      onConfirm: () => completer.complete(true),
+      onCancel: () => completer.complete(false),
+    );
+
+    return completer.future;
+  }
+
+  // 🔹 Fungsi untuk menampilkan popup info
+  void showPopupInfo({
+    required BuildContext context,
+    required String status,
+    required String title,
+    required String message,
+  }) {
+    context.read<PopupInfoLogic>().show(
+      status: status,
+      title: title,
+      message: message,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
-        ChangeNotifierProvider(create: (_) => PopupConfirmLogic()),
-        ChangeNotifierProvider(
-          create: (_) => PondDetailLogic(),
-          builder: (context, child) {
-            context.read<PondDetailLogic>().setContext(context);
-            return child!;
-          },
-        ),
-        ChangeNotifierProvider(
-          create: (context) {
-            final logic = PondFeedLogic(context, currPondData: currPondData);
-            logic.init();
-            return logic;
-          },
-        ),
-        ChangeNotifierProvider(create: (_) => PondFeedCycleLogic()),
-        ChangeNotifierProvider(
-          create: (context) {
-            final logic = PondMonitoringLogic(
-              context,
-              currPondData: currPondData,
-            );
-            logic.init();
-            return logic;
-          },
-        ),
-      ],
+    final pond = PondModel.fromJson(currPondData);
 
+    return ChangeNotifierProvider(
+      // hanya provider lokal yang spesifik untuk pond, popup TIDAK perlu lagi
+      create: (_) => PondDetailLogic(
+        onNavigateToPondList: () => context.go('/pond-list'),
+        onShowPopupInfo: (status, title, message) => showPopupInfo(
+          context: context,
+          status: status,
+          title: title,
+          message: message,
+        ),
+        onShowConfirmPopup:
+            (title, message, {confirmText = "Ya", cancelText = "Tidak"}) =>
+                showConfirmPopup(
+                  context: context,
+                  title: title,
+                  message: message,
+                  confirmText: confirmText,
+                  cancelText: cancelText,
+                ),
+      ),
       child: Consumer<PondDetailLogic>(
         builder: (context, logic, _) {
-          final pondName = logic.pondDetailData?.name ?? "-";
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            logic.initPondDetail(pond.id);
+          });
+
+          final pondName = logic.pondDetailData?.name ?? pond.name;
 
           return LoadingSpinnerUi(
-            child: Stack(
-              children: [
-                Consumer<PopupInfoLogic>(
-                  builder: (context, popup, _) => PopupInfoUi(),
+            child: Scaffold(
+              appBar: AppBar(
+                backgroundColor: AppTheme.primaryColor,
+                foregroundColor: Colors.white,
+                title: Text(
+                  pondName,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                Consumer<PopupConfirmLogic>(
-                  builder: (context, popup, _) => PopupConfirmUi(),
+                centerTitle: true,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: logic.toPondList,
                 ),
-                Scaffold(
-                  appBar: AppBar(
-                    backgroundColor: AppTheme.primaryColor,
-                    foregroundColor: Colors.white,
-                    title: Text(
-                      pondName,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    centerTitle: true,
-                    leading: IconButton(
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: () => logic.toPondList(context),
-                    ),
-                  ),
-                  backgroundColor: AppTheme.backgroundColor,
-                  body: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: PondDetailUiContent(currPondData: currPondData),
-                  ),
-                ),
-              ],
+              ),
+              backgroundColor: AppTheme.backgroundColor,
+              body: Padding(
+                padding: const EdgeInsets.all(16),
+                child: PondDetailUiContent(currPondData: currPondData),
+              ),
             ),
           );
         },
@@ -98,23 +118,24 @@ class PondDetailUi extends StatelessWidget {
   }
 }
 
+/// PondDetailUiContent
 class PondDetailUiContent extends StatelessWidget {
   final Map<String, dynamic> currPondData;
+
   const PondDetailUiContent({super.key, required this.currPondData});
 
   @override
   Widget build(BuildContext context) {
-    final logic = Provider.of<PondDetailLogic>(context);
+
 
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          /// Feed Section
           PondFeedUi(currPondData: currPondData),
           const SizedBox(height: 10),
 
-          /// Header Jadwal Pakan
+          /// Schedule Section
           Card(
             color: AppTheme.backgroundColor,
             elevation: 2,
@@ -126,60 +147,25 @@ class PondDetailUiContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        logic.isAddingSchedule
-                            ? 'Tambah Jadwal'
-                            : 'Jadwal Pakan',
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black,
-                        ),
-                      ),
-                      CircleAvatar(
-                        backgroundColor: AppTheme.primaryColor,
-                        child: IconButton(
-                          icon: logic.isFetchingFeedDetail
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                  ),
-                                )
-                              : Icon(
-                                  logic.isAddingSchedule
-                                      ? Icons.arrow_back
-                                      : Icons.add,
-                                  color: AppTheme.backgroundColor,
-                                ),
-                          onPressed: logic.isFetchingFeedDetail
-                              ? null
-                              : logic.toggleScheduleForm,
-                          tooltip: logic.isAddingSchedule
-                              ? 'Back to Schedule List'
-                              : 'Add Schedule',
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    child: logic.isAddingSchedule
-                        ? const PondFeedScheduleAddDataUi(
-                            key: ValueKey('addForm'),
-                          )
-                        : PondFeedScheduleListUi(
-                            key: const ValueKey('listView'),
-                            currPondData: currPondData,
-                          ),
-                  ),
+                  // ... sama seperti sebelumnya
+                  // AnimatedSwitcher(
+                  //   duration: const Duration(milliseconds: 300),
+                  //   child: logic.isAddingSchedule
+                  //       ? PondFeedScheduleAddDataUi(
+                  //           key: const ValueKey('addForm'),
+                  //           pondModel: null,
+                  //           onNavigateBack: () {},
+                  //           onRefreshSchedules: () {},
+                  //           popupInfoLogic: popupInfoLogic, // ✅ dari root
+                  //           popupConfirmLogic: popupConfirmLogic, // ✅ dari root
+                  //         )
+                  //       : PondFeedScheduleListUi(
+                  //           key: const ValueKey('listView'),
+                  //           currPondData: currPondData,
+                  //           popupInfoLogic: popupInfoLogic,
+                  //           popupConfirmLogic: popupConfirmLogic,
+                  //         ),
+                  // ),
                 ],
               ),
             ),
@@ -187,81 +173,20 @@ class PondDetailUiContent extends StatelessWidget {
           const SizedBox(height: 10),
 
           /// Real-time Monitoring
-          PondMonitoringUi(currPondData: currPondData),
+          // PondMonitoringUi(
+          //   currPondData: currPondData,
+          //   popupInfoLogic: popupInfoLogic,
+          //   loadingSpinnerLogic: loadingSpinnerLogic,
+          //   onReconnectRequired: () => context.go('/login'),
+          //   popupConfirmLogic: popupConfirmLogic,
+          // ),
           const SizedBox(height: 10),
 
           /// Cultivation Cycle Information
-          const PondFeedCycleUi(),
-          const SizedBox(height: 10),
-
-          /// Feed Settings Section
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 5,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'Pengaturan Pakan',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => Logger.info(
-                    "FeedSettings",
-                    "Kalibrasi Berat Pakan clicked",
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryColor,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(double.infinity, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  child: const Text('Kalibrasi Berat Pakan'),
-                ),
-                const SizedBox(height: 8),
-                ElevatedButton(
-                  onPressed: () =>
-                      Logger.info("FeedSettings", "Tambah Berat Pakan clicked"),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryColor,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(double.infinity, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  child: const Text('Tambah Berat Pakan'),
-                ),
-                const SizedBox(height: 8),
-                ElevatedButton(
-                  onPressed: () =>
-                      Logger.info("FeedSettings", "Reset Berat Pakan clicked"),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryColor,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(double.infinity, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  child: const Text('Reset Berat Pakan'),
-                ),
-              ],
-            ),
-          ),
+          // PondFeedCycleUi(
+          //   popupInfoLogic: popupInfoLogic,
+          //   popupConfirmLogic: popupConfirmLogic,
+          // ),
         ],
       ),
     );

@@ -1,10 +1,10 @@
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 import 'package:digifloc_mobile_service/core/repository/main/feed_schedule_repository.dart';
 
-class PondFeedScheduleDeleteData {
+class PondFeedScheduleDeleteDataLogic {
   final FeedScheduleRepository repository;
 
-  PondFeedScheduleDeleteData({FeedScheduleRepository? repository})
+  PondFeedScheduleDeleteDataLogic({FeedScheduleRepository? repository})
     : repository = repository ?? FeedScheduleRepository(ApiMainService());
 
   Future<Map<String, dynamic>> call({

@@ -2,7 +2,6 @@
 import "package:digifloc_mobile_service/core/utils/logger.dart";
 import "package:digifloc_mobile_service/features/common/presentation/loading_spinner/ui/loading_spinner_ui.dart";
 import "package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart";
-import "package:digifloc_mobile_service/features/common/presentation/pop_up_info/ui/popup_info_ui.dart";
 import "package:digifloc_mobile_service/features/sso/presentation/login/logic/login_logic.dart";
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import "package:flutter/material.dart";
@@ -19,18 +18,13 @@ class LoginUi extends StatelessWidget {
 
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
 
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
-        ChangeNotifierProvider(
-          create: (context) => LoginLogic(
-            popupInfoLogic: context.read<PopupInfoLogic>(), // Lewatkan langsung
-            onNavigateToPondList: () => context.go('/pond-list'),
-            onNavigateToOnBoarding: () => context.go('/on-boarding'),
-            onNavigateToResetPassword: () => context.go('/reset-password'),
-          ),
-        ),
-      ],
+    return ChangeNotifierProvider(
+      create: (context) => LoginLogic(
+        popupInfoLogic: context.read<PopupInfoLogic>(), // ambil dari root
+        onNavigateToPondList: () => context.go('/pond-list'),
+        onNavigateToOnBoarding: () => context.go('/on-boarding'),
+        onNavigateToResetPassword: () => context.go('/reset-password'),
+      ),
       child: const _LoginContentWrapper(),
     );
   }
@@ -343,10 +337,7 @@ class _LoginContentState extends State<_LoginContent> {
               ),
             ),
           ),
-        ),
-        Consumer<PopupInfoLogic>(
-          builder: (context, popup, _) => PopupInfoUi(),
-        ),
+        )
       ],
     );
   }

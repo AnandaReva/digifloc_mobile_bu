@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class ResetPasswordLogic extends ChangeNotifier {
+  final className = "[ResetPasswordLogic]";
   // ================= State =================
   ResetPasswordModel _state = ResetPasswordModel();
 
@@ -28,23 +29,17 @@ class ResetPasswordLogic extends ChangeNotifier {
 
   // ================= UI Logic =================
   void setResetToken(String token) {
-    Logger.debug(
-      "[ResetPasswordLogic] - setResetToken",
-      "called with token: $token",
-    );
+    Logger.debug("$className - setResetToken", "called with token: $token");
     _state = _state.copyWith(resetToken: token);
     Logger.debug(
-      "[ResetPasswordLogic] - setResetToken",
+      "$className - setResetToken",
       "state updated: resetToken=${_state.resetToken}",
     );
     notifyListeners();
   }
 
   void emailRules(String value) {
-    Logger.debug(
-      "[ResetPasswordLogic] - emailRules",
-      "called with value: $value",
-    );
+    Logger.debug("$className - emailRules", "called with value: $value");
 
     String error = "";
     if (value.isEmpty) {
@@ -53,14 +48,11 @@ class ResetPasswordLogic extends ChangeNotifier {
       error = "Format email tidak valid";
     }
 
-    Logger.debug(
-      "[ResetPasswordLogic] - emailRules",
-      "validation result: $error",
-    );
+    Logger.debug("$className - emailRules", "validation result: $error");
 
     _state = _state.copyWith(emailError: error);
     Logger.debug(
-      "[ResetPasswordLogic] - emailRules",
+      "$className - emailRules",
       "state updated: emailError=${_state.emailError}",
     );
     notifyListeners();
@@ -73,8 +65,9 @@ class ResetPasswordLogic extends ChangeNotifier {
   }
 
   void _showPopup(String status, String title, String message) {
+    Logger.info("$className- _showPopup", "Popup [$status] - $title: $message");
     popupInfoLogic.show(
-      status: status,
+      status: status, // "success" | "error" | "info"
       title: title,
       message: message,
     );
@@ -82,24 +75,18 @@ class ResetPasswordLogic extends ChangeNotifier {
 
   // ================= Business Logic =================
   Future<void> submitResetRequest(String email) async {
-    Logger.info(
-      "[ResetPasswordLogic] - submitResetRequest",
-      "called with email: $email",
-    );
+    Logger.info("$className - submitResetRequest", "called with email: $email");
 
     emailRules(email);
     if (_state.emailError.isNotEmpty) {
       Logger.debug(
-        "[ResetPasswordLogic] - submitResetRequest",
+        "$className - submitResetRequest",
         "email validation failed: ${_state.emailError}",
       );
       return;
     }
 
-    Logger.debug(
-      "[ResetPasswordLogic] - submitResetRequest",
-      "start loading...",
-    );
+    Logger.debug("$className - submitResetRequest", "start loading...");
     _setLoading(true);
 
     try {
@@ -110,16 +97,12 @@ class ResetPasswordLogic extends ChangeNotifier {
 
       if (errorCode != "000") {
         Logger.error(
-          "[ResetPasswordLogic] - submitResetRequest",
+          "$className - submitResetRequest",
           "Reset password failed with error code: $errorCode",
         );
 
         if (errorCode == "401") {
-          _showPopup(
-            "error",
-            "Gagal Reset Password",
-            "Email tidak terdaftar",
-          );
+          _showPopup("error", "Gagal Reset Password", "Email tidak terdaftar");
         } else if (errorCode == "429") {
           final remainingTime = payload['remaining_time'] ?? 60;
           _showPopup(
@@ -148,18 +131,15 @@ class ResetPasswordLogic extends ChangeNotifier {
 
       _state = _state.copyWith(expireTime: expireTime);
       Logger.debug(
-        "[ResetPasswordLogic] - submitResetRequest",
+        "$className - submitResetRequest",
         "state updated: expireTime=${_state.expireTime}",
       );
     } catch (e) {
-      Logger.error(
-        "[ResetPasswordLogic] - submitResetRequest",
-        "exception caught: $e",
-      );
+      Logger.error("$className - submitResetRequest", "exception caught: $e");
     } finally {
       _setLoading(false);
       Logger.debug(
-        "[ResetPasswordLogic] - submitResetRequest",
+        "$className - submitResetRequest",
         "loading finished, isLoading=${_state.isLoading}",
       );
     }
@@ -170,7 +150,7 @@ class ResetPasswordLogic extends ChangeNotifier {
     final repo = ResetPasswordRepository(api);
 
     Logger.debug(
-      "[ResetPasswordLogic] - doResetPassword",
+      "$className - doResetPassword",
       "calling repo.resetPassword with email=$email",
     );
 
@@ -182,7 +162,7 @@ class ResetPasswordLogic extends ChangeNotifier {
         : {};
 
     Logger.debug(
-      "[ResetPasswordLogic] - doResetPassword",
+      "$className - doResetPassword",
       "response received: errorCode=$errorCode, payload=$payload",
     );
 
@@ -195,48 +175,38 @@ class ResetPasswordLogic extends ChangeNotifier {
 
   // ================= Navigation =================
   void toLoginPage() {
-    Logger.debug("[ResetPasswordLogic] - toLoginPage");
+    Logger.debug("$className - toLoginPage");
     onNavigateToLogin();
-    Logger.info(
-      "[ResetPasswordLogic] - toLoginPage",
-      "Navigating login screen",
-    );
+    Logger.info("$className - toLoginPage", "Navigating login screen");
   }
 
-  static void HandleIncomingUri(
-    Uri? uri,
-    GoRouter router,
-    ResetPasswordLogic logic,
-  ) {
-    Logger.debug(
-      "[ResetPasswordLogic] - HandleIncomingUri",
-      "called with uri=$uri",
-    );
+  void HandleIncomingUri(Uri? uri, GoRouter router, ResetPasswordLogic logic) {
+    Logger.debug("$className - HandleIncomingUri", "called with uri=$uri");
 
     if (uri == null) return;
 
     Logger.info(
-      "[ResetPasswordLogic] - HandleIncomingUri",
+      "$className - HandleIncomingUri",
       "📨 Received deep link: $uri",
     );
 
     if (uri.scheme == 'digifloc' && uri.host == 'reset-password-verify') {
       final token = uri.queryParameters['token'];
       Logger.info(
-        "[ResetPasswordLogic] - HandleIncomingUri",
+        "$className - HandleIncomingUri",
         "📨 Token extracted: $token",
       );
 
       if (token != null && token.isNotEmpty) {
         Logger.debug(
-          "[ResetPasswordLogic] - HandleIncomingUri",
+          "$className - HandleIncomingUri",
           "saving token via setResetToken",
         );
         logic.setResetToken(token);
 
         WidgetsBinding.instance.addPostFrameCallback((_) {
           Logger.debug(
-            "[ResetPasswordLogic] - HandleIncomingUri",
+            "$className - HandleIncomingUri",
             "navigating to /reset-password-verify",
           );
           router.go('/reset-password-verify');

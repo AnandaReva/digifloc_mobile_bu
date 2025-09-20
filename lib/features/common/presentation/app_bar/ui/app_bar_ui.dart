@@ -1,4 +1,3 @@
-// app_bar_ui.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -30,7 +29,7 @@ class _AppBarUiContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logic = Provider.of<AppBarLogic>(context, listen: true);
+    final logic = context.watch<AppBarLogic>();
     final model = logic.model;
 
     return AppBar(
@@ -96,7 +95,7 @@ class _AppBarUiContent extends StatelessWidget {
                   top: 2,
                   child: Container(
                     padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: AppTheme.dangerColor,
                       shape: BoxShape.circle,
                     ),

@@ -1,26 +1,53 @@
-
-import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
-import 'package:digifloc_mobile_service/features/pond/model/pond_model.dart';
-
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_list/logic/pond_list_logic.dart';
-import 'package:flutter/material.dart';
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 import 'package:digifloc_mobile_service/core/repository/main/pond_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
+import 'package:digifloc_mobile_service/features/pond/model/pond_model.dart';
+import 'package:digifloc_mobile_service/features/pond/presentation/pond_list/logic/pond_list_logic.dart';
+import 'package:flutter/material.dart';
 
-class PondDetailLogic extends ChangeNotifier {
-  PondModel? pondDetailData;
+class PondDetailLogic with ChangeNotifier {
+  // ================= State =================
+  PondModel? _pondDetailData;
   bool _isDisposed = false;
+  bool _isLoading = false;
+  bool _isAddingSchedule = false;
+  bool _isFetchingFeedDetail = false;
 
-  late BuildContext _context;
+  // ================= Callbacks =================
+  final Function() onNavigateToPondList;
+  final Function(String status, String title, String message) onShowPopupInfo;
+  final Future<bool> Function(String title, String message, {String confirmText, String cancelText}) onShowConfirmPopup;
 
-  @override
-  void dispose() {
-    _isDisposed = true;
-    Logger.debug("[PondDetailLogic] - dispose", "Logic disposed");
-    super.dispose();
+  PondDetailLogic({
+    required this.onNavigateToPondList,
+    required this.onShowPopupInfo,
+    required this.onShowConfirmPopup,
+  });
+
+  // ================= Getters =================
+  bool get isDisposed => _isDisposed;
+  bool get isLoading => _isLoading;
+  bool get isAddingSchedule => _isAddingSchedule;
+  bool get isFetchingFeedDetail => _isFetchingFeedDetail;
+  PondModel? get pondDetailData => _pondDetailData;
+
+  // ================ Helper =================
+  void _setLoading(bool loading) {
+    _isLoading = loading;
+    Logger.debug("[PondDetailLogic] - _setLoading", "STATE CHANGE - isLoading=$_isLoading");
+    notifyListeners();
+  }
+
+  void _setAddingSchedule(bool adding) {
+    _isAddingSchedule = adding;
+    Logger.debug("[PondDetailLogic] - _setAddingSchedule", "STATE CHANGE - isAddingSchedule=$_isAddingSchedule");
+    notifyListeners();
+  }
+
+  void _setFetchingFeedDetail(bool fetching) {
+    _isFetchingFeedDetail = fetching;
+    Logger.debug("[PondDetailLogic] - _setFetchingFeedDetail", "STATE CHANGE - isFetchingFeedDetail=$_isFetchingFeedDetail");
+    notifyListeners();
   }
 
   void safeNotifyListeners() {
@@ -45,97 +72,32 @@ class PondDetailLogic extends ChangeNotifier {
     }
   }
 
-  // ======================= Context Management =======================
-  void setContext(BuildContext context) {
+  // ================= Business Logic =================
+  Future<void> initPondDetail(int pondId) async {
     Logger.debug(
-      "[PondDetailLogic] - setContext",
-      "Setting context: ${context.widget.runtimeType}",
-    );
-    _context = context;
-  }
-
-  // ======================= Popup Management =======================
-  void ShowPopupInfo({
-    required String status,
-    required String title,
-    required String message,
-    String caller = "unknown",
-  }) {
-    Logger.debug(
-      "[PondDetailLogic] - ShowPopupInfo - $caller",
-      "Params - status: $status, title: $title, message: $message",
+      "[PondDetailLogic] - initPondDetail",
+      "START - pondId: $pondId",
     );
 
-    if (_isDisposed) {
-      Logger.warning(
-        "[PondDetailLogic] - ShowPopupInfo",
-        "Logic disposed, cannot show popup",
-      );
-      return;
-    }
-
-    if (!_context.mounted) {
-      Logger.warning(
-        "[PondDetailLogic] - ShowPopupInfo",
-        "Context not mounted, cannot show popup",
-      );
-      return;
-    }
-
-    try {
-      _context.read<PopupInfoLogic>().show(
-        status: status,
-        title: title,
-        message: message,
-      );
-      Logger.info(
-        "[PondDetailLogic] - ShowPopupInfo",
-        "Popup shown successfully: $title",
-      );
-    } catch (e, stackTrace) {
+    if (pondId <= 0) {
       Logger.error(
-        "[PondDetailLogic] - ShowPopupInfo",
-        "Error showing popup: $e\nStack: $stackTrace",
+        "[PondDetailLogic] - initPondDetail",
+        "Invalid pondId: $pondId",
       );
+      return;
     }
+
+    await getPondDetail(pondId);
+    Logger.debug("[PondDetailLogic] - initPondDetail", "END");
   }
 
-  Future<bool> ShowPopupConfirm({
-    required String title,
-    required String message,
-    String confirmText = "Ya",
-    String cancelText = "Tidak",
-  }) async {
-    final result = await showDialog<bool>(
-      context: _context,
-      barrierDismissible: false, // wajib pilih salah satu
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(title),
-          content: Text(message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(cancelText),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(confirmText),
-            ),
-          ],
-        );
-      },
-    );
-
-    return result ?? false;
-  }
-
-  // ======================= Main Functions =======================
   Future<void> getPondDetail(int pondId) async {
     Logger.debug(
       "[PondDetailLogic] - getPondDetail",
-      "START - pondId: $pondId, current pondDetailData: ${pondDetailData?.id ?? 'null'}",
+      "START - pondId: $pondId, current pondDetailData: ${_pondDetailData?.id ?? 'null'}",
     );
+
+    _setLoading(true);
 
     try {
       final api = ApiMainService();
@@ -166,11 +128,10 @@ class PondDetailLogic extends ChangeNotifier {
           "Invalid response - status: ${payload?["status"]}, error_code: $errorCode",
         );
 
-        ShowPopupInfo(
-          status: "error",
-          title: "Gagal",
-          message: "Gagal mendapatkan detail kolam",
-          caller: "getPondDetail",
+        onShowPopupInfo(
+          "error",
+          "Gagal",
+          "Gagal mendapatkan detail kolam",
         );
         return;
       }
@@ -182,11 +143,11 @@ class PondDetailLogic extends ChangeNotifier {
       );
 
       // Parse data
-      pondDetailData = PondModel.fromJson(pondDetailJson);
+      _pondDetailData = PondModel.fromJson(pondDetailJson);
 
       Logger.info(
         "[PondDetailLogic] - getPondDetail",
-        "SUCCESS - Pond detail loaded: ${pondDetailData?.id}, name: ${pondDetailData?.name}",
+        "SUCCESS - Pond detail loaded: ${_pondDetailData?.id}, name: ${_pondDetailData?.name}",
       );
 
       safeNotifyListeners();
@@ -196,13 +157,13 @@ class PondDetailLogic extends ChangeNotifier {
         "EXCEPTION - Error: $e\nStack: $stackTrace",
       );
 
-      ShowPopupInfo(
-        status: "error",
-        title: "Kesalahan",
-        message: "Gagal mendapatkan detail kolam",
-        caller: "getPondDetail",
+      onShowPopupInfo(
+        "error",
+        "Kesalahan",
+        "Gagal mendapatkan detail kolam",
       );
     } finally {
+      _setLoading(false);
       Logger.debug(
         "[PondDetailLogic] - getPondDetail",
         "END - pondId: $pondId",
@@ -222,7 +183,7 @@ class PondDetailLogic extends ChangeNotifier {
 
     await getPondDetail(pondId);
 
-    if (pondDetailData != null) {
+    if (_pondDetailData != null) {
       Logger.debug(
         "[PondDetailLogic] - refreshPondDetailAndUpdateList",
         "Updating pond list with new data for pondId: $pondId",
@@ -232,9 +193,9 @@ class PondDetailLogic extends ChangeNotifier {
         if (pond.id == pondId) {
           Logger.debug(
             "[PondDetailLogic] - refreshPondDetailAndUpdateList",
-            "Replacing pond data: ${pond.id} -> ${pondDetailData!.id}",
+            "Replacing pond data: ${pond.id} -> ${_pondDetailData!.id}",
           );
-          return pondDetailData!;
+          return _pondDetailData!;
         }
         return pond;
       }).toList();
@@ -261,208 +222,44 @@ class PondDetailLogic extends ChangeNotifier {
     Logger.debug("[PondDetailLogic] - refreshPondDetailAndUpdateList", "END");
   }
 
-  // ======================= Utility Functions =======================
-  Future<void> initPondDetail(BuildContext context, int pondId) async {
-    Logger.debug(
-      "[PondDetailLogic] - initPondDetail",
-      "START - context: ${context.widget.runtimeType}, pondId: $pondId",
-    );
-
-    setContext(context);
-
-    if (pondId <= 0) {
-      Logger.error(
-        "[PondDetailLogic] - initPondDetail",
-        "Invalid pondId: $pondId",
-      );
-      return;
-    }
-
-    await getPondDetail(pondId);
-    Logger.debug("[PondDetailLogic] - initPondDetail", "END");
-  }
-
-  void logCurrentState() {
-    Logger.debug("[PondDetailLogic] - logCurrentState", """
-      Current State:
-      - pondDetailData: ${pondDetailData != null ? 'ID: ${pondDetailData!.id}, Name: ${pondDetailData!.name}' : 'null'}
-      - isDisposed: $_isDisposed
-      - context mounted: ${_context.mounted}
-      """);
-  }
-
   // ==================== SCHEDULE FORM ======================
-  bool isAddingSchedule = false;
-  bool isFetchingFeedDetail = false;
-
   /// Toggle tampilan form jadwal (tambah <-> list)
   void toggleScheduleForm() {
-    isAddingSchedule = !isAddingSchedule;
-    notifyListeners();
+    _setAddingSchedule(!_isAddingSchedule);
   }
 
-  // Optional: jika ingin reset form saat toggle kembali ke list
+  /// Reset form schedule
   void resetScheduleForm() {
-    isAddingSchedule = false;
-    notifyListeners();
+    _setAddingSchedule(false);
   }
 
-  void toPondList(BuildContext context) {
+  // ================= Navigation =================
+  void toPondList() {
     Logger.debug("[PondDetailLogic] - toPondList", "START");
-    context.go('/pond-list');
+    onNavigateToPondList();
     Logger.info(
       "[PondDetailLogic] - toPondList",
       "Navigating to pond-list screen",
     );
     Logger.debug("[PondDetailLogic] - toPondList", "END");
   }
+
+  // ================= Utility Functions =================
+  void logCurrentState() {
+    Logger.debug("[PondDetailLogic] - logCurrentState", """
+      Current State:
+      - pondDetailData: ${_pondDetailData != null ? 'ID: ${_pondDetailData!.id}, Name: ${_pondDetailData!.name}' : 'null'}
+      - isDisposed: $_isDisposed
+      - isLoading: $_isLoading
+      - isAddingSchedule: $_isAddingSchedule
+      - isFetchingFeedDetail: $_isFetchingFeedDetail
+      """);
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    Logger.debug("[PondDetailLogic] - dispose", "Logic disposed");
+    super.dispose();
+  }
 }
-// class PondDetailLogic extends ChangeNotifier {
-//   PondDetailModel? pondDetailData;
-//   PondSensorsTresholdModel? sensorsThreshold;
-
-//   bool isAddingSchedule = false;
-//   bool isFetchingFeedDetail = false;
-
-//   late BuildContext _context;
-
-//   // ======================= Helpers =======================
-
-//   void setContext(BuildContext context) {
-//     _context = context;
-//   }
-
-//   void ShowPopupInfo({
-//     required String status,
-//     required String title,
-//     required String message,
-//   }) {
-//     _context.read<PopupInfoLogic>().show(
-//       status: status,
-//       title: title,
-//       message: message,
-//     );
-//   }
-
-//   Future<bool> ShowPopupInfoConfirm({
-//     required String title,
-//     required String message,
-//     String confirmText = "Ya",
-//     String cancelText = "Tidak",
-//   }) async {
-//     final result = await showDialog<bool>(
-//       context: _context,
-//       barrierDismissible: false, // wajib pilih salah satu
-//       builder: (BuildContext context) {
-//         return AlertDialog(
-//           title: Text(title),
-//           content: Text(message),
-//           actions: [
-//             TextButton(
-//               onPressed: () => Navigator.of(context).pop(false),
-//               child: Text(cancelText),
-//             ),
-//             ElevatedButton(
-//               onPressed: () => Navigator.of(context).pop(true),
-//               child: Text(confirmText),
-//             ),
-//           ],
-//         );
-//       },
-//     );
-
-//     return result ?? false; // jika ditutup tanpa pilih, default false
-//   }
-
-//   // ========================
-
-//   void setRefreshCallback(VoidCallback callback) {}
-
-//   void giveFeedNow() {
-//     Logger.debug("[PondDetailLogic] - PondDetailLogic: giveFeedNow() called.");
-//     // TODO: Implement feed dispensing logic
-//   }
-
-//   void toPondListPage() {
-//     Logger.debug("[PondDetailLogic] - [PondDetailLogic] - toPondListPage ");
-//     final appRouter = AppRouter(isAuthenticated: true);
-//     appRouter.router.go("/pond-list-page");
-//   }
-
-//   // ===================== API =======================
-//   Future<void> init(BuildContext context, int pondId) async {
-//     if (pondId <= 0) return;
-
-//     setContext(context);
-//     await getPondDetail(pondId);
-//   }
-
-//   Future<void> getPondDetail(int pondId) async {
-//     try {
-//       final api = ApiMainService();
-//       final repo = PondRepository(api);
-
-//       final response = await repo.getPondDetail(pondId);
-//       Logger.debug("[PondDetailLogic] - getPondDetail", "response: $response");
-
-//       final payload = response['payload'];
-//       final errorCode = response['error_code'] ?? "500";
-
-//       if (payload["status"] != "success" || payload == null) {
-//         Logger.error(
-//           "[PondDetailLogic] - getPondDetail",
-//           "ErrorCode: $errorCode",
-//         );
-//         ShowPopupInfo(
-//           status: "error",
-//           title: "Gagal",
-//           message: "Gagal mendapatkan detail kolam",
-//         );
-//         return;
-//       }
-
-//       // Parse pond detail dan sensors threshold secara terpisah
-//       final pondDetailJson = payload['pond_detail'] ?? {};
-
-//       pondDetailData = PondDetailModel.fromJson(pondDetailJson);
-//       sensorsThreshold = PondSensorsTresholdModel.fromJson(pondDetailJson);
-//     } catch (e, stackTrace) {
-//       Logger.error(
-//         "[PondDetailLogic] getPondDetail",
-//         "Exception: $e\nStackTrace: $stackTrace",
-//       );
-//       ShowPopupInfo(
-//         status: "error",
-//         title: "Kesalahan",
-//         message: "Gagal mendapatkan detail kolam",
-//       );
-//     }
-//   }
-
-//   // ==================== SCHEDULE FORM ======================
-//   /// Toggle tampilan form jadwal (tambah <-> list)
-//   void toggleScheduleForm() {
-//     isAddingSchedule = !isAddingSchedule;
-//     notifyListeners();
-//   }
-
-//   // Optional: jika ingin reset form saat toggle kembali ke list
-//   void resetScheduleForm() {
-//     isAddingSchedule = false;
-//     notifyListeners();
-//   }
-// }
-
-
-/* final pondDetailLogic = Provider.of<PondDetailLogic>(context, listen: false);
-
-bool confirmed = await pondDetailLogic.ShowPopupInfoConfirm(
-  title: "Konfirmasi Hapus",
-  message: "Apakah kamu yakin ingin menghapus jadwal ini?",
-);
-
-if (confirmed) {
-  // Lanjut ke hapus data
-} else {
-  // Batalkan
-} */

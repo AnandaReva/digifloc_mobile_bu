@@ -14,7 +14,7 @@ class PopupConfirmLogic extends ChangeNotifier {
     required String message,
     String status = "info",
     VoidCallback? onConfirm,
-    VoidCallback? onCancel,
+    VoidCallback? onCancel, required String confirmText,
   }) {
     _popup = _popup.copyWith(
       visible: true,

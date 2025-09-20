@@ -1,10 +1,8 @@
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/loading_spinner/ui/loading_spinner_ui.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/notification/logic/notification_list_logic.dart';
-import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
-import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/ui/popup_confirm_ui.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
-import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/ui/popup_info_ui.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -14,61 +12,39 @@ class NotificationListUi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
-        ChangeNotifierProvider(create: (_) => PopupConfirmLogic()),
-      ],
-      child: Builder(
-        builder: (context) {
-          final popupInfoLogic = Provider.of<PopupInfoLogic>(context);
-          
-          return ChangeNotifierProvider(
-            create: (_) => NotificationListLogic(
-              onNavigateToPondList: () {
-                // Navigate using GoRouter or Navigator
-                Navigator.of(context).pop();
-                // Or: GoRouter.of(context).pop('/pond-list');
-              },
-              onShowPopup: (status, title, message) {
-                popupInfoLogic.show(status: status, title: title, message: message);
-              },
-            )..init(),
-            child: Consumer<NotificationListLogic>(
-              builder: (context, logic, child) {
-                return LoadingSpinnerUi(
-                  child: Stack(
-                    children: [
-                      Scaffold(
-                        appBar: AppBar(
-                          backgroundColor: AppTheme.primaryColor,
-                          foregroundColor: Colors.white,
-                          title: const Text(
-                            "Notifikasi",
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          centerTitle: true,
-                          leading: IconButton(
-                            icon: const Icon(Icons.arrow_back),
-                            onPressed: () => logic.toPondList(),
-                          ),
-                        ),
-                        backgroundColor: AppTheme.backgroundColor,
-                        body: const Padding(
-                          padding: EdgeInsets.all(16),
-                          child: NotificationListUIContent(),
-                        ),
-                      ),
-                      Consumer<PopupInfoLogic>(
-                        builder: (context, popup, _) => PopupInfoUi(),
-                      ),
-                      Consumer<PopupConfirmLogic>(
-                        builder: (context, popup, _) => PopupConfirmUi(),
-                      ),
-                    ],
-                  ),
-                );
-              },
+    return ChangeNotifierProvider(
+      create: (_) => NotificationListLogic(
+        onNavigateToPondList: () {
+          Navigator.of(context).pop();
+        },
+        onShowPopup: (status, title, message) {
+          // Ambil popup global dari root
+          final popupInfo = context.read<PopupInfoLogic>();
+          popupInfo.show(status: status, title: title, message: message);
+        },
+      )..init(),
+      child: Consumer<NotificationListLogic>(
+        builder: (context, logic, child) {
+          return LoadingSpinnerUi(
+            child: Scaffold(
+              appBar: AppBar(
+                backgroundColor: AppTheme.primaryColor,
+                foregroundColor: Colors.white,
+                title: const Text(
+                  "Notifikasi",
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                centerTitle: true,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: () => logic.toPondList(),
+                ),
+              ),
+              backgroundColor: AppTheme.backgroundColor,
+              body: const Padding(
+                padding: EdgeInsets.all(16),
+                child: NotificationListUIContent(),
+              ),
             ),
           );
         },

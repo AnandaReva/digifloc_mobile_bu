@@ -5,9 +5,10 @@ import 'package:digifloc_mobile_service/features/sso/model/reset_password_model.
 import 'package:flutter/material.dart';
 
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:provider/provider.dart';
+
 
 class ResetPasswordVerifyLogic extends ChangeNotifier {
+  final className = "[ResetPasswordVerifyLogic]";
   // ================= State =================
   final ResetPasswordModel _model = ResetPasswordModel();
   bool _isLoading = false;
@@ -37,7 +38,7 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
   // ================= UI Logic =================
   void newPasswordRules(String passwordInput) {
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - newPasswordRules",
+      "$className  - newPasswordRules",
       "START - passwordInput: [REDACTED]",
     );
 
@@ -54,7 +55,7 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
 
   void confirmPasswordRules(String passwordInput, String newPassword) {
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - confirmPasswordRules",
+      "$className  - confirmPasswordRules",
       "START - passwordInput: [REDACTED]",
     );
 
@@ -96,7 +97,7 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
 
   void _showPopup(String status, String title, String message) {
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - _showPopup",
+      "$className  - _showPopup",
       "status=$status, title=$title, message=$message",
     );
     popupInfoLogic.show(status: status, title: title, message: message);
@@ -106,33 +107,33 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
   // Setter token di model
   void setToken(String newToken) {
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - setToken",
+      "$className  - setToken",
       "START - newToken: $newToken",
     );
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - setToken",
+      "$className  - setToken",
       "Current token before: ${_model.resetToken}",
     );
 
     _model.resetToken = newToken;
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - setToken",
+      "$className  - setToken",
       "Token updated to: ${_model.resetToken}",
     );
 
     notifyListeners();
-    Logger.debug("[ResetPasswordVerifyLogic] - setToken", "Listeners notified");
+    Logger.debug("$className  - setToken", "Listeners notified");
   }
 
   bool isTokenValid(String? token) {
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - isTokenValid",
+      "$className  - isTokenValid",
       "START - token: $token",
     );
 
     final bool isValid = token != null && token.isNotEmpty;
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - isTokenValid",
+      "$className  - isTokenValid",
       "Token validation result: $isValid",
     );
 
@@ -145,12 +146,12 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
     required String newPassword,
     required String confirmPassword,
   }) async {
-    Logger.info("[ResetPasswordVerifyLogic] - submitNewPassword", "START");
+    Logger.info("$className  - submitNewPassword", "START");
 
     // Validasi input
     if (token == null || token.isEmpty) {
       Logger.warning(
-        "[ResetPasswordVerifyLogic] - submitNewPassword",
+        "$className  - submitNewPassword",
         "Token is null or empty",
       );
       _showPopup(
@@ -163,7 +164,7 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
 
     if (newPassword.isEmpty || confirmPassword.isEmpty) {
       Logger.warning(
-        "[ResetPasswordVerifyLogic] - submitNewPassword",
+        "$className  - submitNewPassword",
         "Password fields are empty",
       );
       _showPopup(
@@ -176,7 +177,7 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
 
     if (newPassword != confirmPassword) {
       Logger.warning(
-        "[ResetPasswordVerifyLogic] - submitNewPassword",
+        "$className  - submitNewPassword",
         "Passwords do not match",
       );
       _showPopup(
@@ -188,7 +189,7 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
     }
 
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - submitNewPassword",
+      "$className  - submitNewPassword",
       "Validation passed, starting API call",
     );
 
@@ -202,7 +203,7 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
 
       if (errorCode != "000") {
         Logger.error(
-          "[ResetPasswordVerifyLogic] - submitNewPassword",
+          "$className  - submitNewPassword",
           "API failed with error code: $errorCode",
         );
 
@@ -231,7 +232,7 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
 
       // ✅ Success
       Logger.info(
-        "[ResetPasswordVerifyLogic] - submitNewPassword",
+        "$className  - submitNewPassword",
         "Password reset successful, token=$token",
       );
       
@@ -248,13 +249,13 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
 
     } catch (e) {
       Logger.error(
-        "[ResetPasswordVerifyLogic] - submitNewPassword",
+        "$className  - submitNewPassword",
         "Exception caught: $e",
       );
     } finally {
       _setLoading(false);
       Logger.debug(
-        "[ResetPasswordVerifyLogic] - submitNewPassword",
+        "$className  - submitNewPassword",
         "Loading finished",
       );
     }
@@ -265,7 +266,7 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
     String password,
   ) async {
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - doSubmitNewPassword",
+      "$className  - doSubmitNewPassword",
       "START - token: $token",
     );
 
@@ -273,7 +274,7 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
     final repo = ResetPasswordRepository(api);
 
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - doSubmitNewPassword",
+      "$className  - doSubmitNewPassword",
       "Calling repo.verifyResetPassword",
     );
 
@@ -285,7 +286,7 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
         : {};
 
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - doSubmitNewPassword",
+      "$className  - doSubmitNewPassword",
       "Response received: errorCode=$errorCode, payload=$payload",
     );
 
@@ -297,15 +298,15 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
   }
 
   void backToLoginScreen(BuildContext context) {
-    Logger.debug("[ResetPasswordVerifyLogic] - backToLoginScreen", "START");
+    Logger.debug("$className  - backToLoginScreen", "START");
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - backToLoginScreen",
+      "$className  - backToLoginScreen",
       "Context: ${context.widget.runtimeType}",
     );
 
     onNavigateToLogin();
     Logger.info(
-      "[ResetPasswordVerifyLogic] - backToLoginScreen",
+      "$className  - backToLoginScreen",
       "Navigating back to login screen",
     );
   }
@@ -320,27 +321,27 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
   void dispose() {
     disposed = true;
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - dispose",
+      "$className  - dispose",
       "disposed set to: $disposed",
     );
 
     newPasswordController.dispose();
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - dispose",
+      "$className  - dispose",
       "newPasswordController disposed",
     );
 
     confirmPasswordController.dispose();
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - dispose",
+      "$className  - dispose",
       "confirmPasswordController disposed",
     );
 
     super.dispose();
     Logger.debug(
-      "[ResetPasswordVerifyLogic] - dispose",
+      "$className  - dispose",
       "Super dispose called",
     );
-    Logger.debug("[ResetPasswordVerifyLogic] - dispose", "END");
+    Logger.debug("$className  - dispose", "END");
   }
 }

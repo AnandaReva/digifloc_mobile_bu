@@ -25,20 +25,16 @@ class PondActivityListUIContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logic = Provider.of<PondActivityListLogic>(context);
+    final logic = context.watch<PondActivityListLogic>();
     final theme = Theme.of(context);
 
-    return Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _PondActivityListView(
-              key: const ValueKey('listView'),
-              logic: logic,
-              theme: theme,
-            ),
-          ],
+        _PondActivityListView(
+          key: const ValueKey('listView'),
+          logic: logic,
+          theme: theme,
         ),
       ],
     );
@@ -59,8 +55,7 @@ class _PondActivityListView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // Header Info
-        // Header Info
+        // ---------- Header Info ----------
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -81,7 +76,7 @@ class _PondActivityListView extends StatelessWidget {
 
         const SizedBox(height: 12),
 
-        // List
+        // ---------- List ----------
         ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height,
@@ -95,8 +90,7 @@ class _PondActivityListView extends StatelessWidget {
               }
               return false;
             },
-            child:
-                logic.state.pondActivities.isEmpty &&
+            child: logic.state.pondActivities.isEmpty &&
                     !logic.state.isFetchingPondActivities
                 ? Center(
                     child: Column(
@@ -120,8 +114,7 @@ class _PondActivityListView extends StatelessWidget {
                 : ListView.builder(
                     shrinkWrap: true,
                     physics: const AlwaysScrollableScrollPhysics(),
-                    itemCount:
-                        logic.state.pondActivities.length +
+                    itemCount: logic.state.pondActivities.length +
                         (logic.state.isFetchingPondActivities ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (index >= logic.state.pondActivities.length) {
@@ -132,7 +125,6 @@ class _PondActivityListView extends StatelessWidget {
                       }
 
                       final pondActivity = logic.state.pondActivities[index];
-
                       final timestamp = pondActivity.timestamp ?? 0;
                       final activity = pondActivity.activity ?? "-";
                       final description =
@@ -142,12 +134,11 @@ class _PondActivityListView extends StatelessWidget {
                       final displayActivity =
                           logic.activityToLocalConversion[activity] ?? activity;
 
-                      final formattedTime = DateFormat('dd/MM/yyyy HH:mm')
-                          .format(
-                            DateTime.fromMillisecondsSinceEpoch(
-                              (timestamp is int ? timestamp : 0) * 1000,
-                            ),
-                          );
+                      final formattedTime = DateFormat('dd/MM/yyyy HH:mm').format(
+                        DateTime.fromMillisecondsSinceEpoch(
+                          (timestamp is int ? timestamp : 0) * 1000,
+                        ),
+                      );
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 12),
@@ -158,48 +149,51 @@ class _PondActivityListView extends StatelessWidget {
                           child: InkWell(
                             borderRadius: BorderRadius.circular(14),
                             onTap: () {
-                              // TODO: bisa munculin modal detail kalau perlu
+                              // 👉 kalau mau popup detail:
+                              // context.read<PopupInfoLogic>().show(
+                              //   status: "info",
+                              //   title: "Detail Aktivitas",
+                              //   message: description,
+                              // );
                             },
                             child: Padding(
                               padding: const EdgeInsets.all(16),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // === Row Atas: Activity di Kiri, Timestamp di Kanan ===
-                                  // === Row Atas: Activity di Kiri, Timestamp di Kanan ===
+                                  // ---------- Row Atas ----------
                                   Row(
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
                                       Material(
-                                        color: Colors
-                                            .transparent, // ✅ Tambahkan Material
+                                        color: Colors.transparent,
                                         child: Chip(
                                           label: Text(
                                             displayActivity,
                                             style: theme.textTheme.bodySmall
                                                 ?.copyWith(
-                                                  color: Colors.white,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                           ),
                                           backgroundColor: activity == "update"
                                               ? Colors.orange
                                               : activity == "connect"
-                                              ? Colors.green
-                                              : activity == "disconnect"
-                                              ? Colors.red
-                                              : Colors.blueGrey,
+                                                  ? Colors.green
+                                                  : activity == "disconnect"
+                                                      ? Colors.red
+                                                      : Colors.blueGrey,
                                         ),
                                       ),
                                       Text(
                                         formattedTime,
                                         style: theme.textTheme.bodySmall
                                             ?.copyWith(
-                                              color: Colors.grey.shade600,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w400,
-                                            ),
+                                          color: Colors.grey.shade600,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w400,
+                                        ),
                                       ),
                                     ],
                                   ),

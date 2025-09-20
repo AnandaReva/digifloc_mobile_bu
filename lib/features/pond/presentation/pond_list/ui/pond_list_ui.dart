@@ -3,10 +3,6 @@ import "package:digifloc_mobile_service/core/config/app_theme.dart";
 
 import "package:digifloc_mobile_service/features/common/presentation/app_bar/ui/app_bar_ui.dart";
 import "package:digifloc_mobile_service/features/common/presentation/loading_spinner/ui/loading_spinner_ui.dart";
-import "package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart";
-import "package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/ui/popup_confirm_ui.dart";
-import "package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart";
-import "package:digifloc_mobile_service/features/common/presentation/pop_up_info/ui/popup_info_ui.dart";
 import "package:digifloc_mobile_service/features/pond/presentation/pond_list/logic/pond_list_logic.dart";
 import "package:flutter/material.dart";
 import "package:provider/provider.dart";
@@ -16,12 +12,8 @@ class PondListUi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => PondListLogic()),
-        ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
-        ChangeNotifierProvider(create: (_) => PopupConfirmLogic()),
-      ],
+    return ChangeNotifierProvider(
+      create: (_) => PondListLogic(),
       child: Consumer<PondListLogic>(
         builder: (context, logic, child) {
           // Set context untuk logic
@@ -31,25 +23,16 @@ class PondListUi extends StatelessWidget {
               logic.init();
             }
           });
-          
+
+
           return LoadingSpinnerUi(
-            child: Stack(
-              children: [
-                Consumer<PopupInfoLogic>(
-                  builder: (context, popup, _) => PopupInfoUi(),
-                ),
-                Consumer<PopupConfirmLogic>(
-                  builder: (context, popup, _) => PopupConfirmUi(),
-                ),
-                Scaffold(
-                  appBar: AppBarUi(),
-                  backgroundColor: AppTheme.backgroundColor,
-                  body: const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: PondListUiContent(),
-                  ),
-                ),
-              ],
+            child: Scaffold(
+              appBar: AppBarUi(),
+              backgroundColor: AppTheme.backgroundColor,
+              body: const Padding(
+                padding: EdgeInsets.all(16),
+                child: PondListUiContent(),
+              ),
             ),
           );
         },
@@ -57,6 +40,8 @@ class PondListUi extends StatelessWidget {
     );
   }
 }
+
+
 
 class PondListUiContent extends StatelessWidget {
   const PondListUiContent({super.key});

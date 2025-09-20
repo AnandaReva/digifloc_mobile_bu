@@ -11,6 +11,8 @@ import 'package:digifloc_mobile_service/features/sso/model/verify_challenge_resp
 import 'package:flutter/material.dart';
 
 class LoginLogic with ChangeNotifier {
+  final className = "[LoginLogic]";
+
   // ================= State =================
   final LoginModel _model = LoginModel();
   bool _isLoading = false;
@@ -41,10 +43,13 @@ class LoginLogic with ChangeNotifier {
 
   // ================= UI Logic =================
   void usernameRules(String usernameInput) {
-    Logger.debug("[LoginLogic] - usernameRules", "START - input='$usernameInput'");
+    Logger.debug("$className- usernameRules", "START - input='$usernameInput'");
 
     _model.usernameLogin = usernameInput.trim();
-    Logger.debug("[LoginLogic] - usernameRules", "STATE CHANGE - usernameLogin='${_model.usernameLogin}'");
+    Logger.debug(
+      "$className- usernameRules",
+      "STATE CHANGE - usernameLogin='${_model.usernameLogin}'",
+    );
 
     if (_model.usernameLogin.isEmpty) {
       _usernameError = "Username tidak boleh kosong";
@@ -53,14 +58,20 @@ class LoginLogic with ChangeNotifier {
     } else {
       _usernameError = '';
     }
-    Logger.debug("[LoginLogic] - usernameRules", "STATE CHANGE - usernameError='$_usernameError'");
+    Logger.debug(
+      "$className- usernameRules",
+      "STATE CHANGE - usernameError='$_usernameError'",
+    );
 
     notifyListeners();
-    Logger.debug("[LoginLogic] - usernameRules", "END");
+    Logger.debug("$className- usernameRules", "END");
   }
 
   void passwordRules(String passwordInput) {
-    Logger.debug("[LoginLogic] - passwordRules", "START - input length=${passwordInput.length}");
+    Logger.debug(
+      "$className- passwordRules",
+      "START - input length=${passwordInput.length}",
+    );
 
     if (passwordInput.isEmpty) {
       _passwordError = "Password tidak boleh kosong";
@@ -69,84 +80,125 @@ class LoginLogic with ChangeNotifier {
     } else {
       _passwordError = '';
     }
-    Logger.debug("[LoginLogic] - passwordRules", "STATE CHANGE - passwordError='$_passwordError'");
+    Logger.debug(
+      "$className- passwordRules",
+      "STATE CHANGE - passwordError='$_passwordError'",
+    );
 
     notifyListeners();
-    Logger.debug("[LoginLogic] - passwordRules", "END");
+    Logger.debug("$className- passwordRules", "END");
   }
 
   bool get isLoginButtonEnabled {
-    final enabled = _model.usernameLogin.trim().isNotEmpty &&
+    final enabled =
+        _model.usernameLogin.trim().isNotEmpty &&
         _usernameError.isEmpty &&
         _passwordError.isEmpty;
 
-    Logger.debug("[LoginLogic] - isLoginButtonEnabled", "CALCULATED - enabled=$enabled");
+    Logger.debug(
+      "$className- isLoginButtonEnabled",
+      "CALCULATED - enabled=$enabled",
+    );
     return enabled;
   }
 
   void togglePasswordVisibility() {
     _isPasswordVisible = !_isPasswordVisible;
-    Logger.debug("[LoginLogic] - togglePasswordVisibility", "STATE CHANGE - isPasswordVisible=$_isPasswordVisible");
+    Logger.debug(
+      "$className- togglePasswordVisibility",
+      "STATE CHANGE - isPasswordVisible=$_isPasswordVisible",
+    );
     notifyListeners();
   }
 
   // ================ Helper =================
   void _setLoading(bool loading) {
     _isLoading = loading;
-    Logger.debug("[LoginLogic] - _setLoading", "STATE CHANGE - isLoading=$_isLoading");
+    Logger.debug(
+      "$className- _setLoading",
+      "STATE CHANGE - isLoading=$_isLoading",
+    );
     notifyListeners();
   }
 
   void _showPopup(String status, String title, String message) {
-    Logger.info("[LoginLogic] - _showPopup", "Popup [$status] - $title: $message");
-    popupInfoLogic.show(status: status, title: title, message: message);
+    Logger.info("$className- _showPopup", "Popup [$status] - $title: $message");
+    popupInfoLogic.show(
+      status: status, // "success" | "error" | "info"
+      title: title,
+      message: message,
+    );
   }
 
   // ================= Business Logic =================
   Future<void> submitLogin(String username, String password) async {
-    Logger.debug("[LoginLogic] - submitLogin", "START - username='$username', password length=${password.length}");
+    Logger.debug(
+      "$className- submitLogin",
+      "START - username='$username', password length=${password.length}",
+    );
 
     _model.usernameLogin = username.trim();
-    Logger.debug("[LoginLogic] - submitLogin", "STATE CHANGE - usernameLogin='${_model.usernameLogin}'");
+    Logger.debug(
+      "$className- submitLogin",
+      "STATE CHANGE - usernameLogin='${_model.usernameLogin}'",
+    );
     _setLoading(true);
 
     if (_model.usernameLogin.isEmpty || password.isEmpty) {
-      Logger.warning("[LoginLogic] - submitLogin", "VALIDATION FAILED - username or password empty");
+      Logger.warning(
+        "$className- submitLogin",
+        "VALIDATION FAILED - username or password empty",
+      );
       _setLoading(false);
-      _showPopup("error", "Login Gagal", "Username dan password tidak boleh kosong");
+      _showPopup(
+        "error",
+        "Login Gagal",
+        "Username dan password tidak boleh kosong",
+      );
       return;
     }
 
     _model.halfNonce = Utils.randomString(8);
-    Logger.debug("[LoginLogic] - submitLogin", "STATE CHANGE - halfNonce='${_model.halfNonce}'");
+    Logger.debug(
+      "$className- submitLogin",
+      "STATE CHANGE - halfNonce='${_model.halfNonce}'",
+    );
 
     try {
       await doLogin();
       await doVerify(password);
-      Logger.info("[LoginLogic] - submitLogin", "SUCCESS - Navigate to Pond List");
+      Logger.info("$className- submitLogin", "SUCCESS - Navigate to Pond List");
       onNavigateToPondList();
     } catch (e) {
-      Logger.error("[LoginLogic] - submitLogin", "EXCEPTION - $e");
+      Logger.error("$className- submitLogin", "EXCEPTION - $e");
     } finally {
       _setLoading(false);
-      Logger.debug("[LoginLogic] - submitLogin", "END");
+      Logger.debug("$className- submitLogin", "END");
     }
   }
 
   /// Step 1: Login (ambil salt + fullNonce)
   Future<void> doLogin() async {
-    Logger.debug("[LoginLogic] - doLogin", "START - username='${_model.usernameLogin}', halfNonce='${_model.halfNonce}'");
+    Logger.debug(
+      "$className- doLogin",
+      "START - username='${_model.usernameLogin}', halfNonce='${_model.halfNonce}'",
+    );
 
     final api = ApiSsoService();
     final repo = LoginRepository(api);
 
     final response = await repo.login(_model.usernameLogin, _model.halfNonce);
-    Logger.debug("[LoginLogic] - doLogin", "RESPONSE - $response");
+    Logger.debug("$className- doLogin", "RESPONSE - $response");
 
     final errorCode = response['error_code'];
-    final payload = response['payload'] is Map ? Map<String, dynamic>.from(response['payload']) : {};
+    final payload = response['payload'] is Map
+        ? Map<String, dynamic>.from(response['payload'])
+        : {};
 
-    Logger.debug("[LoginLogic] - doLogin", "PARSED - errorCode=$errorCode, payload=$payload");
+    Logger.debug(
+      "$className- doLogin",
+      "PARSED - errorCode=$errorCode, payload=$payload",
+    );
 
     if (errorCode != "000") {
       String message;
@@ -161,37 +213,51 @@ class LoginLogic with ChangeNotifier {
         message = "Terjadi kesalahan (kode: $errorCode)";
       }
 
-      Logger.error("[LoginLogic] - doLogin", "FAILED - $message");
+      Logger.error("$className- doLogin", "FAILED - $message");
       _showPopup("error", "Login Gagal", message);
       throw Exception("Login gagal dengan kode: $errorCode");
     }
 
     _model.fullNonce = payload['full_nonce']?.toString() ?? "";
     _model.salt = payload['salt']?.toString() ?? "";
-    Logger.debug("[LoginLogic] - doLogin", "STATE CHANGE - fullNonce='${_model.fullNonce}', salt='${_model.salt}'");
+    Logger.debug(
+      "$className- doLogin",
+      "STATE CHANGE - fullNonce='${_model.fullNonce}', salt='${_model.salt}'",
+    );
 
-    Logger.debug("[LoginLogic] - doLogin", "END");
+    Logger.debug("$className- doLogin", "END");
   }
 
   Future<void> doVerify(String password) async {
-    Logger.debug("[LoginLogic] - doVerify", "START - password length=${password.length}");
+    Logger.debug(
+      "$className- doVerify",
+      "START - password length=${password.length}",
+    );
 
     try {
       final api = ApiSsoService();
       final repo = LoginRepository(api);
 
       final challengeResponse = _calculateChallengeResponse(password);
-      Logger.debug("[LoginLogic] - doVerify", "CALCULATED - challengeResponse='$challengeResponse'");
+      Logger.debug(
+        "$className- doVerify",
+        "CALCULATED - challengeResponse='$challengeResponse'",
+      );
 
       final verifyResp = await repo.verifyChallengeResponse(
         challengeResponse ?? "",
         _model.fullNonce,
       );
-      Logger.debug("[LoginLogic] - doVerify", "RESPONSE - $verifyResp");
+      Logger.debug("$className- doVerify", "RESPONSE - $verifyResp");
 
       final errorCode = verifyResp['error_code'];
-      final payload = verifyResp['payload'] is Map ? Map<String, dynamic>.from(verifyResp['payload']) : {};
-      Logger.debug("[LoginLogic] - doVerify", "PARSED - errorCode=$errorCode, payload=$payload");
+      final payload = verifyResp['payload'] is Map
+          ? Map<String, dynamic>.from(verifyResp['payload'])
+          : {};
+      Logger.debug(
+        "$className- doVerify",
+        "PARSED - errorCode=$errorCode, payload=$payload",
+      );
 
       if (errorCode != "000") {
         String message;
@@ -203,7 +269,7 @@ class LoginLogic with ChangeNotifier {
           message = "Verifikasi gagal (kode: $errorCode)";
         }
 
-        Logger.error("[LoginLogic] - doVerify", "FAILED - $message");
+        Logger.error("$className- doVerify", "FAILED - $message");
         _showPopup("error", "Login Gagal", message);
         throw Exception("Verifikasi gagal dengan kode: $errorCode");
       }
@@ -211,52 +277,72 @@ class LoginLogic with ChangeNotifier {
       final verifyModel = VerifyChallengeResponseModel(
         sessionId: payload['session_id']?.toString() ?? "",
         sessionSecret: payload['session_secret']?.toString() ?? "",
-        userData: (payload['user_data'] is Map) ? Map<String, dynamic>.from(payload['user_data'] as Map) : {},
+        userData: (payload['user_data'] is Map)
+            ? Map<String, dynamic>.from(payload['user_data'] as Map)
+            : {},
       );
-      Logger.debug("[LoginLogic] - doVerify", "STATE CHANGE - verifyModel=$verifyModel");
+      Logger.debug(
+        "$className- doVerify",
+        "STATE CHANGE - verifyModel=$verifyModel",
+      );
 
       SharedPreference.setLocalStorage("user_data", verifyModel.userData);
       SharedPreference.setLocalStorage("session_id", verifyModel.sessionId);
-      SharedPreference.setLocalStorage("session_secret", verifyModel.sessionSecret);
-      Logger.info("[LoginLogic] - doVerify", "SESSION STORED - sessionId=${verifyModel.sessionId}");
+      SharedPreference.setLocalStorage(
+        "session_secret",
+        verifyModel.sessionSecret,
+      );
+      Logger.info(
+        "$className- doVerify",
+        "SESSION STORED - sessionId=${verifyModel.sessionId}",
+      );
     } catch (e) {
-      Logger.error("[LoginLogic] - doVerify", "EXCEPTION - $e");
+      Logger.error("$className- doVerify", "EXCEPTION - $e");
       throw Exception("Terjadi kesalahan saat verifikasi: $e");
     }
 
-    Logger.debug("[LoginLogic] - doVerify", "END");
+    Logger.debug("$className- doVerify", "END");
   }
 
   String? _calculateChallengeResponse(String password) {
-    Logger.debug("[LoginLogic] - _calculateChallengeResponse", "START - salt='${_model.salt}', fullNonce='${_model.fullNonce}'");
+    Logger.debug(
+      "$className- _calculateChallengeResponse",
+      "START - salt='${_model.salt}', fullNonce='${_model.fullNonce}'",
+    );
 
     if (_model.salt.isEmpty || _model.fullNonce.isEmpty) {
-      Logger.warning("[LoginLogic] - _calculateChallengeResponse", "MISSING DATA - salt or fullNonce kosong");
+      Logger.warning(
+        "$className- _calculateChallengeResponse",
+        "MISSING DATA - salt or fullNonce kosong",
+      );
       return null;
     }
 
     final saltedPassword = Crypto.generateHMAC(password, _model.salt);
     final response = Crypto.generateHMAC(_model.fullNonce, saltedPassword);
 
-    Logger.debug("[LoginLogic] - _calculateChallengeResponse", "CALCULATED - saltedPassword='$saltedPassword', response='$response'");
-    Logger.debug("[LoginLogic] - _calculateChallengeResponse", "END");
+    Logger.debug(
+      "$className- _calculateChallengeResponse",
+      "CALCULATED - saltedPassword='$saltedPassword', response='$response'",
+    );
+    Logger.debug("$className- _calculateChallengeResponse", "END");
 
     return response;
   }
 
   // ================= Navigation =================
   void toOnBoarding() {
-    Logger.info("[LoginLogic] - Navigation", "toOnBoarding()");
+    Logger.info("$className- Navigation", "toOnBoarding()");
     onNavigateToOnBoarding();
   }
 
   void toResetPassword() {
-    Logger.info("[LoginLogic] - Navigation", "toResetPassword()");
+    Logger.info("$className- Navigation", "toResetPassword()");
     onNavigateToResetPassword();
   }
 
   void toPondList() {
-    Logger.info("[LoginLogic] - Navigation", "toPondList()");
+    Logger.info("$className- Navigation", "toPondList()");
     onNavigateToPondList();
   }
 }

@@ -20,20 +20,17 @@ class ResetPasswordUi extends StatelessWidget {
     // Hide status bar
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
 
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
-        ChangeNotifierProvider(
-          create: (context) => ResetPasswordLogic(
-            popupInfoLogic: context.read<PopupInfoLogic>(),
-            onNavigateToLogin: () => context.go('/login'),
-          ),
-        ),
-      ],
+    return ChangeNotifierProvider(
+      create: (context) => ResetPasswordLogic(
+        popupInfoLogic: context.read<PopupInfoLogic>(), 
+        onNavigateToLogin: () => context.go('/login'),
+      ),
       child: const _ResetPasswordContentWrapper(),
     );
   }
 }
+
+
 
 class _ResetPasswordContentWrapper extends StatefulWidget {
   const _ResetPasswordContentWrapper();

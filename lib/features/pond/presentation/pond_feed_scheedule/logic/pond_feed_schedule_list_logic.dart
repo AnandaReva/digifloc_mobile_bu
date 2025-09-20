@@ -1,5 +1,5 @@
 import 'package:digifloc_mobile_service/core/repository/main/feed_schedule_repository.dart';
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_scheedule/logic/pond_feed_schedule_delete_data.dart';
+import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_scheedule/logic/pond_feed_schedule_delete_data_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_detail/logic/pond_detail_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/model/pond_feed_schedule_model.dart';
 import 'package:flutter/material.dart';
@@ -15,10 +15,10 @@ import 'package:provider/provider.dart';
 class PondFeedScheduleListLogic extends ChangeNotifier {
   PondFeedScheduleListModel state = PondFeedScheduleListModel();
 
-  late final PondFeedScheduleDeleteData _deleteUseCase;
+  late final PondFeedScheduleDeleteDataLogic _deleteUseCase;
 
   FeedScheduleListLogic() {
-    _deleteUseCase = PondFeedScheduleDeleteData();
+    _deleteUseCase = PondFeedScheduleDeleteDataLogic();
   }
 
   late BuildContext _context;
@@ -88,11 +88,11 @@ class PondFeedScheduleListLogic extends ChangeNotifier {
         "[FeedScheduleListLogic] - _getScheduleList",
         "Invalid pond detail.id",
       );
-      pondDetailLogic.ShowPopupInfo(
+     /*  pondDetailLogic.ShowPopupInfo(
         status: "error",
         title: "Data Tidak Valid",
         message: "Kolam tidak ditemukan atau ID tidak valid",
-      );
+      ); */
       return false;
     }
 
@@ -106,11 +106,11 @@ class PondFeedScheduleListLogic extends ChangeNotifier {
       final response = await repo.getScheduleList(pondDetail.id);
 
       if (response["status"] != "success") {
-        pondDetailLogic.ShowPopupInfo(
+       /*  pondDetailLogic.ShowPopupInfo(
           status: "error",
           title: "Gagal Memuat",
           message: "Gagal mendapatkan daftar jadwal pakan",
-        );
+        ); */
         return false;
       }
 
@@ -138,11 +138,11 @@ class PondFeedScheduleListLogic extends ChangeNotifier {
       return true;
     } catch (e) {
       Logger.debug("FeedScheduleListLogic", "Exception: $e");
-      pondDetailLogic.ShowPopupInfo(
+   /*    pondDetailLogic.ShowPopupInfo(
         status: "error",
         title: "Terjadi Kesalahan",
         message: "Gagal mengambil data jadwal pakan",
-      );
+      ); */
       return false;
     } finally {
       state = state.copyWith(isFetchingSchedules: false);
@@ -157,13 +157,12 @@ class PondFeedScheduleListLogic extends ChangeNotifier {
     );
 
     // Tampilkan popup konfirmasi
-    bool confirmed = await pondDetailLogic.ShowPopupConfirm(
+   /*  bool confirmed = await pondDetailLogic.ShowPopupConfirm(
       title: "Konfirmasi Hapus",
       message: "Apakah kamu yakin ingin menghapus jadwal ini?",
     );
 
-    if (!confirmed) return; // Batalkan jika user pilih "Tidak"
-
+    if (!confirmed) return;  */
     await onDeleteConfirm(context, scheduleId);
   }
 
@@ -178,11 +177,11 @@ class PondFeedScheduleListLogic extends ChangeNotifier {
         "[FeedScheduleListLogic] - onDeleteConfirm",
         "Invalid pond detail.id",
       );
-      Provider.of<PondDetailLogic>(context, listen: false).ShowPopupInfo(
+    /*   Provider.of<PondDetailLogic>(context, listen: false).ShowPopupInfo(
         status: "error",
         title: "Data Tidak Valid",
         message: "Kolam tidak ditemukan atau ID tidak valid",
-      );
+      ); */
       return;
     }
 
@@ -196,29 +195,29 @@ class PondFeedScheduleListLogic extends ChangeNotifier {
       );
 
       if (response['payload']?["status"] != "success") {
-        Provider.of<PondDetailLogic>(context, listen: false).ShowPopupInfo(
+        /* Provider.of<PondDetailLogic>(context, listen: false).ShowPopupInfo(
           status: "error",
           title: "Gagal Hapus",
           message: "Gagal menghapus jadwal pakan",
-        );
+        ); */
         return;
       }
 
       // Jika berhasil, panggil searchSchedules untuk refresh data
       await SearchSchedules();
 
-      Provider.of<PondDetailLogic>(context, listen: false).ShowPopupInfo(
+      /* Provider.of<PondDetailLogic>(context, listen: false).ShowPopupInfo(
         status: "success",
         title: "Berhasil",
         message: "Jadwal pakan berhasil dihapus",
-      );
+      ); */
     } catch (e) {
       Logger.debug("onDeleteConfirm", "Exception: $e");
-      Provider.of<PondDetailLogic>(context, listen: false).ShowPopupInfo(
+      /* Provider.of<PondDetailLogic>(context, listen: false).ShowPopupInfo(
         status: "error",
         title: "Terjadi Kesalahan",
         message: "Gagal menghapus jadwal pakan",
-      );
+      ); */
     } finally {
       state = state.copyWith(isDeletingSchedule: false);
       safeNotifyListeners();
