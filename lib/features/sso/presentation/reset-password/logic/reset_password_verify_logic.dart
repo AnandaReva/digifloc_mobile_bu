@@ -1,74 +1,49 @@
 import 'package:digifloc_mobile_service/core/api/sso/api_sso_service.dart';
+import 'package:digifloc_mobile_service/core/crypto/crypto.dart';
 import 'package:digifloc_mobile_service/core/repository/sso/reset_password_repository.dart';
+import 'package:digifloc_mobile_service/core/utils/utils.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/loading_spinner/logic/loading_spinner_logic.dart';
 import 'package:digifloc_mobile_service/features/sso/model/reset_password_model.dart';
 import 'package:flutter/material.dart';
 
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-
+import 'package:provider/provider.dart';
 
 class ResetPasswordVerifyLogic extends ChangeNotifier {
   final className = "[ResetPasswordVerifyLogic]";
-  // ================= State =================
+
   final ResetPasswordModel _model = ResetPasswordModel();
-  bool _isLoading = false;
+
+  final String token;
+
   bool _isNewPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
   String _newPasswordError = '';
   String _confirmPasswordError = '';
 
-  // ================= Dependencies =================
+  BuildContext? _currentContext;
   final PopupInfoLogic popupInfoLogic;
+  final PopupConfirmLogic popupConfirmLogic;
+
+  // ================= Dependencies =================
+
   final Function() onNavigateToLogin;
 
   // ================= Constructor =================
-  ResetPasswordVerifyLogic({
-    required this.popupInfoLogic,
+  ResetPasswordVerifyLogic(
+    this.popupInfoLogic,
+    this.popupConfirmLogic, {
+    required this.token,
     required this.onNavigateToLogin,
   });
 
   // ================= Getters =================
-  bool get isLoading => _isLoading;
   bool get isNewPasswordVisible => _isNewPasswordVisible;
   bool get isConfirmPasswordVisible => _isConfirmPasswordVisible;
   String get newPasswordError => _newPasswordError;
   String get confirmPasswordError => _confirmPasswordError;
-  String? get token => _model.resetToken;
-
-  // ================= UI Logic =================
-  void newPasswordRules(String passwordInput) {
-    Logger.debug(
-      "$className  - newPasswordRules",
-      "START - passwordInput: [REDACTED]",
-    );
-
-    if (passwordInput.isEmpty) {
-      _newPasswordError = "Password tidak boleh kosong";
-    } else if (passwordInput.length < 8) {
-      _newPasswordError = "Password minimal 8 karakter";
-    } else {
-      _newPasswordError = '';
-    }
-
-    notifyListeners();
-  }
-
-  void confirmPasswordRules(String passwordInput, String newPassword) {
-    Logger.debug(
-      "$className  - confirmPasswordRules",
-      "START - passwordInput: [REDACTED]",
-    );
-
-    if (passwordInput.isEmpty) {
-      _confirmPasswordError = "Konfirmasi password tidak boleh kosong";
-    } else if (passwordInput != newPassword) {
-      _confirmPasswordError = "Password tidak cocok";
-    } else {
-      _confirmPasswordError = '';
-    }
-
-    notifyListeners();
-  }
 
   bool get isResetButtonEnabled {
     return _model.resetToken != null &&
@@ -77,6 +52,64 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
         _confirmPasswordError.isEmpty &&
         newPasswordController.text.isNotEmpty &&
         confirmPasswordController.text.isNotEmpty;
+  }
+
+  // ================= UI Logic =================
+
+  bool _isInitialized = false;
+
+  void init(BuildContext context) async {
+    _currentContext = context;
+    if (_isInitialized) {
+      Logger.info("$className - init", "Sudah diinisialisasi, skip");
+      return;
+    }
+
+    _isInitialized = true;
+
+    _model.resetToken = token;
+    notifyListeners();
+
+    // ================= Cek validitas token =================
+    bool valid = await isTokenValid(token);
+    if (!valid) {
+      Logger.warning("$className - init", "Token expired atau tidak valid");
+
+      // Tampilkan popup
+      showPopup(
+        status: "error",
+        title: "Token Tidak Valid",
+        message: "Token reset password tidak valid atau sudah kedaluwarsa",
+        caller: "init",
+      );
+
+      // Delay sejenak supaya popup tampil sebelum redirect
+      Future.delayed(const Duration(seconds: 2), () {
+        onNavigateToLogin(); // redirect ke login
+      });
+    }
+  }
+
+  void newPasswordRules(String passwordInput) {
+    if (passwordInput.isEmpty) {
+      _newPasswordError = "Password tidak boleh kosong";
+    } else if (passwordInput.length < 8) {
+      _newPasswordError = "Password minimal 8 karakter";
+    } else {
+      _newPasswordError = '';
+    }
+    notifyListeners();
+  }
+
+  void confirmPasswordRules(String passwordInput, String newPassword) {
+    if (passwordInput.isEmpty) {
+      _confirmPasswordError = "Konfirmasi password tidak boleh kosong";
+    } else if (passwordInput != newPassword) {
+      _confirmPasswordError = "Password tidak cocok";
+    } else {
+      _confirmPasswordError = '';
+    }
+    notifyListeners();
   }
 
   void toggleNewPasswordVisibility() {
@@ -90,174 +123,235 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
   }
 
   // ================= Helper Methods =================
-  void _setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
+  void showPopup({
+    required String status,
+    required String title,
+    required String message,
+    String caller = "unknown",
+  }) {
+    Logger.info(
+      "$className - showPopup",
+      "Memanggil showPopup dari caller: $caller",
+    );
+    Logger.debug(
+      "$className - showPopup",
+      "Status: $status, Title: $title, Message: $message",
+    );
+
+    if (_currentContext != null) {
+      Logger.info(
+        "$className - showPopup",
+        "Context tersedia, menampilkan popup",
+      );
+      _currentContext!.read<PopupInfoLogic>().show(
+        status: status,
+        title: title,
+        message: message,
+      );
+      Logger.info("$className - showPopup", "Popup berhasil ditampilkan");
+    } else {
+      Logger.warning(
+        "$className - showPopup",
+        "Context tidak tersedia, popup tidak dapat ditampilkan",
+      );
+    }
   }
 
-  void _showPopup(String status, String title, String message) {
+  void showConfirm({
+    required String title,
+    required String message,
+    required VoidCallback onConfirm,
+    required String confirmText,
+    VoidCallback? onCancel,
+  }) {
+    Logger.info("$className - showConfirm", "Memanggil showConfirm");
     Logger.debug(
-      "$className  - _showPopup",
-      "status=$status, title=$title, message=$message",
+      "$className - showConfirm",
+      "Title: $title, Message: $message, ConfirmText: $confirmText",
     );
-    popupInfoLogic.show(status: status, title: title, message: message);
+
+    if (_currentContext != null) {
+      Logger.info(
+        "$className - showConfirm",
+        "Context tersedia, menampilkan popup konfirmasi",
+      );
+      _currentContext!.read<PopupConfirmLogic>().show(
+        title: title,
+        message: message,
+        onConfirm: onConfirm,
+        confirmText: confirmText,
+        onCancel: onCancel,
+      );
+      Logger.info(
+        "$className - showConfirm",
+        "Popup konfirmasi berhasil ditampilkan",
+      );
+    } else {
+      Logger.warning(
+        "$className - showConfirm",
+        "Context tidak tersedia, popup konfirmasi tidak dapat ditampilkan",
+      );
+    }
+  }
+
+  // === LOADING SPINNER ===
+  void showLoading() {
+    Logger.info("$className - showLoading", "Menampilkan loading spinner");
+    LoadingSpinnerLogic.show();
+    Logger.info("$className - showLoading", "Loading spinner ditampilkan");
+  }
+
+  void hideLoading() {
+    Logger.info("$className - hideLoading", "Menyembunyikan loading spinner");
+    LoadingSpinnerLogic.hide();
+    Logger.info("$className - hideLoading", "Loading spinner disembunyikan");
   }
 
   // ================= Business Logic =================
-  // Setter token di model
-  void setToken(String newToken) {
-    Logger.debug(
-      "$className  - setToken",
-      "START - newToken: $newToken",
-    );
-    Logger.debug(
-      "$className  - setToken",
-      "Current token before: ${_model.resetToken}",
-    );
 
-    _model.resetToken = newToken;
-    Logger.debug(
-      "$className  - setToken",
-      "Token updated to: ${_model.resetToken}",
-    );
+  //validate token
 
-    notifyListeners();
-    Logger.debug("$className  - setToken", "Listeners notified");
+  Future<bool> isTokenValid(String encryptedToken) async {
+    try {
+      final String? appKey = Utils.getEnv("APP_KEY");
+      if (appKey == null || appKey.isEmpty) {
+        Logger.debug("$className - isTokenValid", "APP_KEY is null or empty");
+        return false;
+      }
+
+      // appKey dijamin non-nullable sekarang
+      final decryptedToken = Crypto.decryptAES256(encryptedToken, appKey);
+      Logger.debug(
+        "$className - isTokenValid",
+        "Decrypted token: $decryptedToken",
+      );
+
+      final parts = decryptedToken?.split('|');
+      Logger.debug("$className - isTokenValid", "Token parts: $parts");
+      if (parts == null || parts.length < 2) {
+        Logger.debug("$className - isTokenValid", "Invalid token format");
+        return false;
+      }
+
+      final expireTimestamp = int.tryParse(parts.last) ?? 0;
+      Logger.debug(
+        "$className - isTokenValid",
+        "Token expire timestamp: $expireTimestamp (${Utils.epochToDate(expireTimestamp)})",
+      );
+
+      final now = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
+      final nowDateTime = Utils.epochToDate(now);
+      Logger.debug(
+        "$className - isTokenValid",
+        "Current timestamp: $now ($nowDateTime)",
+      );
+
+      // Hitung selisih waktu
+      final timeDifference = expireTimestamp - now;
+      final timeDifferenceAbs = timeDifference.abs();
+      final timeDirection = timeDifference >= 0
+          ? "belum kedaluwarsa"
+          : "sudah kedaluwarsa";
+
+      Logger.debug(
+        "$className - isTokenValid",
+        "Selisih waktu: $timeDifferenceAbs detik ($timeDirection)",
+      );
+
+      final isValid = now <= expireTimestamp;
+      Logger.debug("$className - isTokenValid", "Token validity: $isValid");
+
+      return isValid;
+    } catch (e, stackTrace) {
+      Logger.error(
+        "$className - isTokenValid",
+        "Token decrypt error: $e\nStack: $stackTrace",
+      );
+      return false;
+    }
   }
 
-  bool isTokenValid(String? token) {
-    Logger.debug(
-      "$className  - isTokenValid",
-      "START - token: $token",
-    );
-
-    final bool isValid = token != null && token.isNotEmpty;
-    Logger.debug(
-      "$className  - isTokenValid",
-      "Token validation result: $isValid",
-    );
-
-    return isValid;
-  }
-
-  Future<void> submitNewPassword(
-    BuildContext context, {
-    required String? token,
+  Future<void> submitNewPassword({
     required String newPassword,
     required String confirmPassword,
+    VoidCallback? onSuccess,
   }) async {
-    Logger.info("$className  - submitNewPassword", "START");
+    if (token.isEmpty) {
+      showPopup(
+        status: "error",
+        title: "Gagal Reset Password",
+        message: "Token tidak valid",
+        caller: "submitNewPassword",
+      );
 
-    // Validasi input
-    if (token == null || token.isEmpty) {
-      Logger.warning(
-        "$className  - submitNewPassword",
-        "Token is null or empty",
-      );
-      _showPopup(
-        "error",
-        "Gagal Reset Password",
-        "Token tidak valid",
-      );
       return;
     }
 
     if (newPassword.isEmpty || confirmPassword.isEmpty) {
-      Logger.warning(
-        "$className  - submitNewPassword",
-        "Password fields are empty",
+      showPopup(
+        status: "error",
+        title: "Gagal Reset Password",
+        message: "Password harus diisi",
+        caller: "submitNewPassword",
       );
-      _showPopup(
-        "error",
-        "Gagal Reset Password",
-        "Password harus diisi",
-      );
+
       return;
     }
 
     if (newPassword != confirmPassword) {
-      Logger.warning(
-        "$className  - submitNewPassword",
-        "Passwords do not match",
+      showPopup(
+        status: "error",
+        title: "Gagal Reset Password",
+        message: "Password tidak cocok",
+        caller: "submitNewPassword",
       );
-      _showPopup(
-        "error",
-        "Gagal Reset Password",
-        "Password tidak cocok",
-      );
+
       return;
     }
 
-    Logger.debug(
-      "$className  - submitNewPassword",
-      "Validation passed, starting API call",
-    );
-
-    _setLoading(true);
+    showLoading();
 
     try {
       final response = await doSubmitNewPassword(token, newPassword);
-
       final errorCode = response['error_code'];
       final payload = response['payload'] ?? {};
 
       if (errorCode != "000") {
-        Logger.error(
-          "$className  - submitNewPassword",
-          "API failed with error code: $errorCode",
-        );
-
+        String message = "Terjadi kesalahan (kode: $errorCode)";
         if (errorCode == "401") {
-          _showPopup(
-            "error",
-            "Gagal Reset Password",
-            "Token tidak valid atau sudah kedaluwarsa",
-          );
+          message = "Token tidak valid atau sudah kedaluwarsa";
         } else if (errorCode == "403") {
-          _showPopup(
-            "error",
-            "Gagal Reset Password",
-            "Password tidak memenuhi aturan",
-          );
-        } else {
-          _showPopup(
-            "error",
-            "Gagal Reset Password",
-            "Terjadi kesalahan (kode: $errorCode)",
-          );
+          message = "Password tidak memenuhi aturan";
         }
-
-        throw Exception("Reset password gagal dengan kode: $errorCode");
+        showPopup(
+          status: "error",
+          title: "Gagal Reset Password",
+          message: message,
+          caller: "submitNewPassword",
+        );
+        return;
       }
 
       // ✅ Success
-      Logger.info(
-        "$className  - submitNewPassword",
-        "Password reset successful, token=$token",
-      );
-      
-      _showPopup(
-        "success",
-        "Berhasil",
-        "Password Anda berhasil diubah, silakan login kembali.",
+
+      showPopup(
+        status: "success",
+        title: "Sukses Reset Password",
+        message: "Password berhasil diubah, silahkan login kembali",
+        caller: "submitNewPassword",
       );
 
-      // Navigate to login after success
-      Future.delayed(const Duration(seconds: 2), () {
+      // Navigasi ke login & hapus deep link
+      Future.delayed(const Duration(seconds: 3), () {
+    
         onNavigateToLogin();
       });
 
+
     } catch (e) {
-      Logger.error(
-        "$className  - submitNewPassword",
-        "Exception caught: $e",
-      );
+      Logger.error("$className - submitNewPassword", "Exception: $e");
     } finally {
-      _setLoading(false);
-      Logger.debug(
-        "$className  - submitNewPassword",
-        "Loading finished",
-      );
+      hideLoading();
     }
   }
 
@@ -265,83 +359,32 @@ class ResetPasswordVerifyLogic extends ChangeNotifier {
     String token,
     String password,
   ) async {
-    Logger.debug(
-      "$className  - doSubmitNewPassword",
-      "START - token: $token",
-    );
-
     final api = ApiSsoService();
     final repo = ResetPasswordRepository(api);
 
-    Logger.debug(
-      "$className  - doSubmitNewPassword",
-      "Calling repo.verifyResetPassword",
-    );
-
     final response = await repo.verifyResetPassword(token, password);
 
-    final errorCode = response['error_code']?.toString();
-    final payload = response['payload'] is Map
-        ? Map<String, dynamic>.from(response['payload'])
-        : {};
-
-    Logger.debug(
-      "$className  - doSubmitNewPassword",
-      "Response received: errorCode=$errorCode, payload=$payload",
-    );
-
     return {
-      "error_code": errorCode,
-      "payload": payload,
+      "error_code": response['error_code']?.toString(),
+      "payload": response['payload'] is Map
+          ? Map<String, dynamic>.from(response['payload'])
+          : {},
       "raw_response": response,
     };
   }
 
-  void backToLoginScreen(BuildContext context) {
-    Logger.debug("$className  - backToLoginScreen", "START");
-    Logger.debug(
-      "$className  - backToLoginScreen",
-      "Context: ${context.widget.runtimeType}",
-    );
-
-    onNavigateToLogin();
-    Logger.info(
-      "$className  - backToLoginScreen",
-      "Navigating back to login screen",
-    );
-  }
-
   // ================= Controllers =================
   final TextEditingController newPasswordController = TextEditingController();
-  final TextEditingController confirmPasswordController = TextEditingController();
+  final TextEditingController confirmPasswordController =
+      TextEditingController();
 
   bool disposed = false;
 
   @override
   void dispose() {
     disposed = true;
-    Logger.debug(
-      "$className  - dispose",
-      "disposed set to: $disposed",
-    );
-
     newPasswordController.dispose();
-    Logger.debug(
-      "$className  - dispose",
-      "newPasswordController disposed",
-    );
-
     confirmPasswordController.dispose();
-    Logger.debug(
-      "$className  - dispose",
-      "confirmPasswordController disposed",
-    );
-
     super.dispose();
-    Logger.debug(
-      "$className  - dispose",
-      "Super dispose called",
-    );
-    Logger.debug("$className  - dispose", "END");
   }
 }

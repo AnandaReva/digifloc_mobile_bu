@@ -12,29 +12,41 @@ import 'package:digifloc_mobile_service/main.dart';
 
 import 'package:go_router/go_router.dart';
 
-
 class AppRouter {
   final bool isAuthenticated;
 
   AppRouter({required this.isAuthenticated});
 
   late final GoRouter router = GoRouter(
-      navigatorKey: navigatorKey,
-    initialLocation: isAuthenticated ? '/pond-list' : '/on-boarding',
+    navigatorKey: navigatorKey,
+    initialLocation: isAuthenticated ? '/pond-list' : '/',
     routes: [
-      GoRoute(
-        path: '/on-boarding',
-        builder: (context, state) => const OnboardingUi(),
-      ),
+      GoRoute(path: '/', builder: (context, state) => const OnboardingUi()),
       GoRoute(path: '/login', builder: (context, state) => LoginUi()),
       GoRoute(
         path: '/reset-password',
         builder: (context, state) => ResetPasswordUi(),
       ),
-      GoRoute(
+     GoRoute(
         path: '/reset-password-verify',
-        builder: (context, state) => ResetPasswordVerifyUi(),
+        name: 'reset-password-verify',
+        builder: (context, state) {
+          final token = state.uri.queryParameters['token'] ?? '';
+          return ResetPasswordVerifyUi(token: token);
+        },
+        redirect: (context, state) {
+          // Ambil parameter dari deep link
+          final fromDeepLink = state.extra as bool? ?? false;
+
+          // Jika dari deep link, biarkan walau belum login
+          if (fromDeepLink) return null;
+
+          // Jika tidak dari deep link dan user belum login, arahkan ke onboarding
+          if (!isAuthenticated) return '/';
+          return null;
+        },
       ),
+
       GoRoute(
         path: '/pond-list',
         builder: (context, state) {

@@ -3,14 +3,13 @@ import 'dart:io';
 
 import 'package:digifloc_mobile_service/core/router/app_router.dart';
 import 'package:digifloc_mobile_service/core/startup/startup.dart';
+import 'package:digifloc_mobile_service/core/utils/deep_link.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
-import 'package:digifloc_mobile_service/core/utils/shared_preference.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/loading_spinner/ui/loading_spinner_ui.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/ui/popup_confirm_ui.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/ui/popup_info_ui.dart';
-import 'package:digifloc_mobile_service/features/sso/presentation/reset-password/logic/reset_password_logic.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -21,7 +20,7 @@ import 'package:app_links/app_links.dart';
 import 'package:provider/provider.dart';
 
 Future<void> main() async {
-  final functionName = "main";
+  const functionName = "main";
   Logger.info(functionName, "🚀 Starting application initialization");
 
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +29,7 @@ Future<void> main() async {
     "✅ WidgetsFlutterBinding.ensureInitialized() completed",
   );
 
-  // ============= FIREBASE ============= //
+  // ================== Firebase ================== //
   try {
     Logger.info(functionName, "🔥 Initializing Firebase...");
     await Firebase.initializeApp();
@@ -43,10 +42,8 @@ Future<void> main() async {
     exit(1);
   }
 
-  // ============= SYSTEM UI ============= //
+  // ================== System UI ================== //
   Logger.info(functionName, "🎨 Configuring system UI...");
-
-  // Configure system UI for normal app usage (dashboard, etc.)
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -54,156 +51,102 @@ Future<void> main() async {
       statusBarBrightness: Brightness.light,
     ),
   );
-  Logger.info(functionName, "✅ System UI overlay style configured");
-
-  // Enable status bar by default
   SystemChrome.setEnabledSystemUIMode(
     SystemUiMode.manual,
     overlays: [SystemUiOverlay.top, SystemUiOverlay.bottom],
   );
-  Logger.info(functionName, "✅ System UI mode configured");
+  Logger.info(functionName, "✅ System UI configured");
 
-  // Load .env
+  // ================== Load .env ================== //
   try {
     Logger.info(functionName, "📁 Loading .env file...");
     await dotenv.load(fileName: ".env");
-    Logger.info(functionName, "✅ .env file loaded successfully.");
+    Logger.info(functionName, "✅ .env loaded successfully.");
   } catch (e) {
-    Logger.critical(functionName, "❌ Failed to load .env file: $e");
+    Logger.critical(functionName, "❌ Failed to load .env: $e");
   }
 
-  // ============= ENV CHECK ============= //
+  // ================== Env check ================== //
   Logger.info(functionName, "🔍 Performing environment check...");
   bool isEnvOk = Startup.envCheck();
   Logger.debug(functionName, "Environment check result: $isEnvOk");
-
   if (!isEnvOk) {
-    Logger.error(
-      functionName,
-      "❌ Environment check failed. Exiting application.",
-    );
+    Logger.error(functionName, "❌ Environment check failed. Exiting.");
     exit(1);
   }
-
   Logger.info(functionName, "✅ Environment check passed");
 
-  // ============== SESSION CHECK =============== //
+  // ================== Session check ================== //
   Logger.info(functionName, "🔐 Checking user session...");
   bool isAuthenticated = await Startup.sessionCheck();
-  Logger.debug(
-    functionName,
-    "Session check result: isAuthenticated = $isAuthenticated",
-  );
+  Logger.debug(functionName, "Session check result: $isAuthenticated");
 
-  if (isAuthenticated) {
-    Logger.info(functionName, "👤 User is authenticated");
+  await Startup.getTimezone();
 
-    // ============ LOCAL NOTIFICATION ========//
-    Logger.info(functionName, "📱 Checking FCM token...");
-    bool isFcmTokenOk = await Startup.checkFCMToken();
-    Logger.debug(functionName, "FCM token check result: $isFcmTokenOk");
-
-    if (!isFcmTokenOk) {
-      Logger.error(functionName, "❌ FCM token invalid. Forcing re-login...");
-
-      isAuthenticated = false;
-      Logger.debug(functionName, "Mutating isAuthenticated: true → false");
-
-      await SharedPreference.clearLocalStorageAll();
-      Logger.info(
-        functionName,
-        "🧹 Cleared all local storage due to invalid FCM token",
-      );
-    }
-
-    Logger.debug(
-      functionName,
-      "🕐 Getting user timezone for authenticated user",
-    );
-    // ============ TIMEZONE INIT ============//
-    Startup.getTimezone();
-    Logger.info(functionName, "✅ Timezone initialized for authenticated user");
-  } else {
+  if (!isAuthenticated) {
     Logger.warning(
       functionName,
-      "⚠️ User not authenticated. Skipping FCM check until login.",
+      "⚠️ User not authenticated. Skipping FCM check.",
+    );
+  } else {
+    Logger.info(
+      functionName,
+      "👤 User is authenticated. Initializing timezone...",
     );
   }
 
-  Logger.info(
-    functionName,
-    "🛣️ Initializing app router with isAuthenticated: $isAuthenticated",
-  );
+  // ================== Router ================== //
+  Logger.info(functionName, "🛣️ Initializing AppRouter...");
   final appRouter = AppRouter(isAuthenticated: isAuthenticated);
-  Logger.info(functionName, "✅ App router initialized");
+  Logger.info(functionName, "✅ AppRouter initialized");
 
-  // ===== Buat instance ResetPasswordLogic =====
-  Logger.info(functionName, "🔧 Creating ResetPasswordLogic instance...");
-  final resetPasswordLogic = ResetPasswordLogic(
-    popupInfoLogic: PopupInfoLogic(),
-    onNavigateToLogin: () {
-      Logger.debug(
-        "ResetPasswordLogic",
-        "🔄 Navigating to login page via callback",
-      );
-      appRouter.router.go('/login');
-    },
-  );
-  Logger.info(functionName, "✅ ResetPasswordLogic instance created");
-
-  // Deep link handler
-  Logger.info(functionName, "🔗 Initializing deep link handling...");
+  // ================== Deep link ================== //
+  Logger.info(functionName, "🔗 Setting up deep link handling...");
   final AppLinks appLinks = AppLinks();
   Logger.info(functionName, "✅ AppLinks instance created");
 
-  Logger.info(functionName, "🔍 Getting initial deep link...");
   final Uri? initialUri = await appLinks.getInitialLink();
+
   Logger.debug(functionName, "Initial deep link URI: $initialUri");
 
-  Logger.info(functionName, "🔄 Handling initial URI with ResetPasswordLogic");
-  resetPasswordLogic.HandleIncomingUri(
-    initialUri,
-    appRouter.router,
-    resetPasswordLogic,
-  );
+  final deepLink = DeepLink();
+  deepLink.setupHandlers();
+  deepLink.handleIncomingUri(initialUri, appRouter.router);
 
-  Logger.info(functionName, "👂 Setting up deep link stream listener...");
-  appLinks.uriLinkStream.listen((Uri? uri) {
-    Logger.debug(functionName, "📨 Received deep link URI: $uri");
-    Logger.info(
-      functionName,
-      "🔄 Handling incoming URI with ResetPasswordLogic",
-    );
-    resetPasswordLogic.HandleIncomingUri(
-      uri,
-      appRouter.router,
-      resetPasswordLogic,
-    );
-  });
-  Logger.info(functionName, "✅ Deep link listener configured");
+  Logger.info(functionName, "👂 Deep link listener configured");
 
-  Logger.info(functionName, "🎬 Starting application with MultiProvider...");
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider<ResetPasswordLogic>.value(
-          value: resetPasswordLogic,
-        ),
-      ],
-      child: MyApp(router: appRouter.router),
-    ),
-  );
-  Logger.info(functionName, "✅ Application started successfully");
+  // ================== Run App ================== //
+  Logger.info(functionName, "🎬 Starting Flutter app with MultiProvider...");
+  runApp(MyApp(router: appRouter.router, initialUri: initialUri));
+
+  Logger.info(functionName, "✅ Flutter app started successfully");
 }
 
 // main.dart``
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
-class MyApp extends StatelessWidget {
-  final className = "[MyApp]";
+class MyApp extends StatefulWidget {
   final GoRouter router;
+  final Uri? initialUri;
 
-  const MyApp({required this.router, super.key});
+  const MyApp({required this.router, this.initialUri, super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  @override
+  void initState() {
+    super.initState();
+
+    // Jalankan deep link setelah widget tree siap
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final deepLink = DeepLink();
+      deepLink.setupHandlers();
+      deepLink.handleIncomingUri(widget.initialUri, widget.router);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -212,23 +155,19 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => PopupInfoLogic()),
         ChangeNotifierProvider(create: (_) => PopupConfirmLogic()),
       ],
-      child: Builder(
-        builder: (context) {
-          return MaterialApp.router(
-            debugShowCheckedModeBanner: false,
-            routerConfig: router,
-            theme: ThemeData(fontFamily: 'Poppins'),
-            builder: (context, child) {
-              return LoadingSpinnerUi(
-                child: Stack(
-                  children: [
-                    child ?? const SizedBox.shrink(),
-                    const PopupInfoUi(),
-                    const PopupConfirmUi(),
-                  ],
-                ),
-              );
-            },
+      child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        routerConfig: widget.router,
+        theme: ThemeData(fontFamily: 'Poppins'),
+        builder: (context, child) {
+          return LoadingSpinnerUi(
+            child: Stack(
+              children: [
+                child ?? const SizedBox.shrink(),
+                const PopupInfoUi(),
+                const PopupConfirmUi(),
+              ],
+            ),
           );
         },
       ),

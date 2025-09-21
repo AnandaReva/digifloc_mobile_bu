@@ -5,7 +5,7 @@ import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/sso/model/reset_password_model.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+
 
 class ResetPasswordLogic extends ChangeNotifier {
   final className = "[ResetPasswordLogic]";
@@ -180,38 +180,4 @@ class ResetPasswordLogic extends ChangeNotifier {
     Logger.info("$className - toLoginPage", "Navigating login screen");
   }
 
-  void HandleIncomingUri(Uri? uri, GoRouter router, ResetPasswordLogic logic) {
-    Logger.debug("$className - HandleIncomingUri", "called with uri=$uri");
-
-    if (uri == null) return;
-
-    Logger.info(
-      "$className - HandleIncomingUri",
-      "📨 Received deep link: $uri",
-    );
-
-    if (uri.scheme == 'digifloc' && uri.host == 'reset-password-verify') {
-      final token = uri.queryParameters['token'];
-      Logger.info(
-        "$className - HandleIncomingUri",
-        "📨 Token extracted: $token",
-      );
-
-      if (token != null && token.isNotEmpty) {
-        Logger.debug(
-          "$className - HandleIncomingUri",
-          "saving token via setResetToken",
-        );
-        logic.setResetToken(token);
-
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          Logger.debug(
-            "$className - HandleIncomingUri",
-            "navigating to /reset-password-verify",
-          );
-          router.go('/reset-password-verify');
-        });
-      }
-    }
-  }
 }

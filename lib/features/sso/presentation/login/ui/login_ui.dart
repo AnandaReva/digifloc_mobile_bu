@@ -22,7 +22,7 @@ class LoginUi extends StatelessWidget {
       create: (context) => LoginLogic(
         popupInfoLogic: context.read<PopupInfoLogic>(), // ambil dari root
         onNavigateToPondList: () => context.go('/pond-list'),
-        onNavigateToOnBoarding: () => context.go('/on-boarding'),
+        onNavigateToOnBoarding: () => context.go('/'),
         onNavigateToResetPassword: () => context.go('/reset-password'),
       ),
       child: const _LoginContentWrapper(),
