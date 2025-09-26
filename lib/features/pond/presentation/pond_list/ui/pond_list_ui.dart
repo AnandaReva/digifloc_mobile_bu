@@ -1,5 +1,6 @@
 import "dart:core";
 import "package:digifloc_mobile_service/core/config/app_theme.dart";
+import "package:digifloc_mobile_service/core/utils/utils.dart";
 
 import "package:digifloc_mobile_service/features/common/presentation/app_bar/ui/app_bar_ui.dart";
 import "package:digifloc_mobile_service/features/pond/presentation/pond_list/logic/pond_list_logic.dart";
@@ -36,7 +37,6 @@ class PondListUi extends StatelessWidget {
     );
   }
 }
-
 
 class PondListUiContent extends StatelessWidget {
   const PondListUiContent({super.key});
@@ -275,7 +275,9 @@ class PondListUiContent extends StatelessWidget {
               return false;
             },
             child: ListView.builder(
-              itemCount: logic.state.ponds.length + (logic.state.isFetchingPonds ? 1 : 0),
+              itemCount:
+                  logic.state.ponds.length +
+                  (logic.state.isFetchingPonds ? 1 : 0),
               itemBuilder: (context, index) {
                 if (index >= logic.state.ponds.length) {
                   return const Center(
@@ -285,7 +287,7 @@ class PondListUiContent extends StatelessWidget {
                     ),
                   );
                 }
-                
+
                 final pond = logic.state.ponds[index];
                 final isActive = pond.status == 1;
                 final feedWeight = pond.currentFeedWeight ?? 0;
@@ -294,10 +296,10 @@ class PondListUiContent extends StatelessWidget {
                 /* sensor treshold */
                 final phMinTH = pond.phMinTh;
                 final phMaxTH = pond.phMaxTh;
-                final currentMinTH = pond.currentMinTh ;
-                final currentMaxTH = pond.currentMaxTh ;
-                final temperatureMinTH = pond.temperatureMinTh ;
-                final temperatureMaxTH = pond.temperatureMaxTh ;
+                final currentMinTH = pond.currentMinTh;
+                final currentMaxTH = pond.currentMaxTh;
+                final temperatureMinTH = pond.temperatureMinTh;
+                final temperatureMaxTH = pond.temperatureMaxTh;
 
                 final ph = pond.ph ?? 0;
 
@@ -395,16 +397,14 @@ class PondListUiContent extends StatelessWidget {
                                     Icons.flash_on,
                                     color: !isActive
                                         ? AppTheme.nonActiveColor
-                                        : (pond.current ?? 0) <
-                                                  currentMinTH ||
-                                              (pond.current ?? 0) >
-                                                  currentMaxTH
+                                        : (pond.current ?? 0) < currentMinTH ||
+                                              (pond.current ?? 0) > currentMaxTH
                                         ? AppTheme.dangerColor
                                         : AppTheme.primaryColor,
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    "${isActive ? ((pond.current?? 0).toDouble()).toStringAsFixed(2) : "0.00"} A",
+                                    "${isActive ? ((pond.current ?? 0).toDouble()).toStringAsFixed(2) : "0.00"} A",
                                     style: TextStyle(
                                       color: isActive
                                           ? AppTheme.textPrimary
@@ -466,16 +466,30 @@ class PondListUiContent extends StatelessWidget {
                             ],
                           ),
 
-                          SizedBox(height: 10),
-                          Text(
-                            isActive
-                                ? "Waktu Terakhir: ${pond.lastSensorTimestamp}"
-                                : "Aktivitas Terakhir: ${pond.lastActivityTimestamp}",
-                            style: TextStyle(
-                              color: AppTheme.textPrimary,
-                              fontWeight: FontWeight.w200,
-                              fontSize: AppTheme.fontSizeSmall,
-                            ),
+                          const SizedBox(height: 10),
+
+                          // Row untuk timestamp - dipindahkan ke kanan
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment
+                                .end, // Diubah dari start ke end
+                            children: [
+                              Icon(
+                                Icons.access_time,
+                                size: 14,
+                                color: AppTheme.textPrimary.withOpacity(0.7),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                isActive
+                                    ? "Waktu Terakhir: ${   pond.lastSensorTimestamp}"
+                                    : "Aktivitas Terakhir: ${  Utils.epochToDate(pond.lastActivityTimestamp )}",
+                                style: TextStyle(
+                                  color: AppTheme.textPrimary,
+                                  fontWeight: FontWeight.w200,
+                                  fontSize: AppTheme.fontSizeSmall,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

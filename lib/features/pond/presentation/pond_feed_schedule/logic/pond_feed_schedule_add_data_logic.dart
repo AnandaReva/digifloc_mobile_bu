@@ -42,7 +42,7 @@ class PondFeedScheduleAddDataLogic with ChangeNotifier {
     this.currPondData,
     this.popupInfoLogic,
     this.popupConfirmLogic,
-   // this.onRefreshSchedules,
+    // this.onRefreshSchedules,
   );
 
   // ================= Initialization =================
@@ -355,22 +355,20 @@ class PondFeedScheduleAddDataLogic with ChangeNotifier {
               message: "Jadwal pakan berhasil ditambahkan",
             );
 
+            // 🔹 reset semua value
+            selectedTime = null;
+            currentWeight = 0;
+            descriptionController.clear();
 
-
-
+            // kalau ada state pakai provider / ChangeNotifier
             safeNotifyListeners();
-
-
-          
-        
           },
         );
       },
     );
   }
 
-
-/*   resetScheDuleData ()(
+  /*   resetScheDuleData ()(
     currentWeight = 0;
   
   ) */

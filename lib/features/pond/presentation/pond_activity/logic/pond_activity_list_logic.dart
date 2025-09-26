@@ -1,14 +1,17 @@
 import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 import 'package:digifloc_mobile_service/core/repository/main/pond_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
+
 import 'package:digifloc_mobile_service/features/pond/model/pond_activity_list_model.dart';
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_detail/logic/pond_detail_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class PondActivityListLogic extends ChangeNotifier {
   PondActivityListModel state = PondActivityListModel();
+
+  String className = "PondActivityListLogic";
 
   final activityToLocalConversion = const {
     "register": "Pendaftaran",
@@ -19,32 +22,158 @@ class PondActivityListLogic extends ChangeNotifier {
     "add_feed_schedule": "Menambahkan jadwal",
   };
 
+  final Map<String, dynamic> currPondData;
+
   bool isInitialized = false;
-  late BuildContext _context;
+  bool isDispossed = false;
 
-  Future<void> init(BuildContext context) async {
-    if (isInitialized) return;
-    isInitialized = true;
-    _context = context;
-    Logger.debug("[PondActivityListLogic] - init", "Initializing...");
-    await _searchPondActivities();
-  }
+  BuildContext? _currentContext;
 
-  void ShowPopup(
-    BuildContext context, {
-    required String status,
-    required String title,
-    required String message,
+  final repo = PondRepository(ApiMainService());
+
+  final PopupInfoLogic popupInfoLogic;
+  final PopupConfirmLogic popupConfirmLogic;
+
+  final VoidCallback onNavigateToPondDetail;
+
+  PondActivityListLogic(
+    this.currPondData,
+    this.popupInfoLogic,
+    this.popupConfirmLogic, {
+    required this.onNavigateToPondDetail,
   }) {
-    context.read<PopupInfoLogic>().show(
-      status: status,
-      title: title,
-      message: message,
+    Logger.debug("$className - constructor", "Creating new instance");
+    Logger.debug(
+      "$className - constructor",
+      "Delete use case initialized with currPondData: $currPondData",
     );
   }
 
+  Future<void> init() async {
+    Logger.debug(className, " - init", "START");
+    if (isInitialized) {
+      Logger.debug(className, " - init", "Already initialized, skipping");
+      return;
+    }
+
+    isInitialized = true;
+
+    Logger.debug(className, " - init", "Initializing notification logic");
+    await _searchPondActivities();
+
+    Logger.debug(className, " - init", "END - Initialization completed");
+  }
+
+  void toPondDetail() {
+    Logger.debug(className, " - toPondDetail", "START");
+    Logger.info(className, " - toPondDetail", "Navigating to pond-list screen");
+    onNavigateToPondDetail();
+    Logger.debug(className, " - toPondDetail", "END - Navigation completed");
+  }
+
   void safeNotifyListeners() {
-    if (hasListeners) notifyListeners();
+    if (isDispossed) {
+      Logger.debug(
+        "$className - safeNotifyListeners",
+        "Instance disposed, skipping notifyListeners",
+      );
+      return;
+    }
+    try {
+      notifyListeners();
+      Logger.debug(
+        "$className - safeNotifyListeners",
+        "Listeners notified successfully",
+      );
+    } catch (e, stackTrace) {
+      Logger.error(
+        "$className - safeNotifyListeners",
+        "Error notifying listeners: $e\nStackTrace: $stackTrace",
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    Logger.debug(className, " - dispose", "START");
+
+    Logger.debug(className, " - dispose", "Notification timer cancelled");
+    super.dispose();
+    Logger.debug(className, " - dispose", "END - Disposed successfully");
+  }
+
+  void showPopup({
+    required String status,
+    required String title,
+    required String message,
+    String caller = "unknown",
+  }) {
+    Logger.info(
+      "$className - showPopup",
+      "Memanggil showPopup dari caller: $caller",
+    );
+    Logger.debug(
+      "$className - showPopup",
+      "Status: $status, Title: $title, Message: $message",
+    );
+
+    if (_currentContext != null) {
+      Logger.info(
+        "$className - showPopup",
+        "Context tersedia, menampilkan popup",
+      );
+      _currentContext!.read<PopupInfoLogic>().show(
+        status: status,
+        title: title,
+        message: message,
+      );
+      Logger.info("$className - showPopup", "Popup berhasil ditampilkan");
+    } else {
+      Logger.warning(
+        "$className - showPopup",
+        "Context tidak tersedia, popup tidak dapat ditampilkan",
+      );
+    }
+  }
+
+  void showConfirm({
+    required String title,
+    required String message,
+    required VoidCallback onConfirm,
+    String confirmText = "Ya",
+    VoidCallback? onCancel,
+  }) {
+    Logger.debug(
+      "$className - showConfirm",
+      "Called with title: $title, confirmText: $confirmText",
+    );
+
+    if (_currentContext == null) {
+      Logger.warning(
+        "$className - showConfirm",
+        "Context is null, cannot show confirm dialog",
+      );
+      return;
+    }
+
+    try {
+      _currentContext!.read<PopupConfirmLogic>().show(
+        title: title,
+        message: message,
+        onConfirm: onConfirm,
+        confirmText: confirmText,
+        onCancel: onCancel,
+      );
+      Logger.info(
+        "$className - showConfirm",
+        "Confirm dialog shown successfully",
+      );
+    } catch (e, stackTrace) {
+      Logger.error(
+        "$className - showConfirm",
+        "Error showing confirm dialog: $e\nStackTrace: $stackTrace",
+      );
+    }
   }
 
   void updateSortType(String newSortType) {
@@ -91,15 +220,24 @@ class PondActivityListLogic extends ChangeNotifier {
   }
 
   Future<bool> _getPondActivityList(int pageNumber) async {
-    final pondDetail = Provider.of<PondDetailLogic>(
-      _context,
-      listen: false,
-    ).pondDetailData;
+    Logger.debug(
+      "[PondActivityListLogic] - _getPondActivityList",
+      "Fetching pond activities for page $pageNumber",
+    );
 
-    if (pondDetail == null || pondDetail.id <= 0) {
-      Logger.debug(
-        "[PondActivityListLogic] - _getPondActivityList",
-        "Invalid pond detail.id",
+    final pondDetailId = currPondData['id'];
+    Logger.debug(
+      "$className - _getPondActivityList",
+      "Pond detail: $pondDetailId",
+    );
+
+    if (pondDetailId == null || pondDetailId <= 0) {
+      Logger.error("$className - _getPondActivityList", "Invalid pondDetailId");
+      showPopup(
+        status: "error",
+        title: "Gagal Mendapatkan Daftar Aktivitas Kolam",
+        message: "Kolam tidak valid, gagal mengambil daftar aktivitas kolam",
+        caller: "_getPondActivityList",
       );
       return false;
     }
@@ -112,7 +250,7 @@ class PondActivityListLogic extends ChangeNotifier {
       final repo = PondRepository(api);
 
       final response = await repo.getPondActivityList(
-        pondId: pondDetail.id,
+        pondId: pondDetailId,
         orderBy: state.orderBy,
         sortType: state.sortType,
         pageNumber: pageNumber,
@@ -125,17 +263,25 @@ class PondActivityListLogic extends ChangeNotifier {
         response,
       );
 
-      if (response["status"] != "success") {
-        ShowPopup(
-          _context,
+      final errorCode = response['error_code'];
+      final payload = response['payload'] ?? {};
+
+      if (errorCode != "000") {
+        final message = payload['message'] ?? 'Unknown error';
+        Logger.error(
+          "$className - getScheduleList",
+          "API error - Code: $errorCode, Message: $message",
+        );
+
+        showPopup(
           status: "error",
-          title: "Gagal Memuat Aktivitas",
-          message: "Gagal mendapatkan daftar aktivitas perangkat",
+          title: "Gagal Memuat Jadwal Pakan",
+          message: message,
+          caller: "getScheduleList",
         );
         return false;
       }
 
-      final payload = response['payload'];
       final totalData = payload["total_data"] ?? state.totalData;
 
       // Convert list JSON ke List<PondActivityModel>
@@ -162,8 +308,7 @@ class PondActivityListLogic extends ChangeNotifier {
         "[PondActivityListLogic] - _getPondActivityList",
         "Exception: $e\nStackTrace: $stackTrace",
       );
-      ShowPopup(
-        _context,
+      showPopup(
         status: "error",
         title: "Terjadi Kesalahan",
         message: "Gagal mendapatkan daftar aktivitas perangkat",

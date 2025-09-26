@@ -3,7 +3,7 @@
 class AppConstants {
   // =================== APP INFO =================== //
   static const String appName = "DigiFloc";
-  static const String appVersion = "0.6.28"; // release.feature.commit
+  static const String appVersion = "0.6.29"; // release.feature.commit
 
   // =================== OTHERS ====================//
   static const String defaultTimezone = "Asia/Jakarta";
@@ -12,7 +12,17 @@ class AppConstants {
   static const Duration notificationCountInterval = Duration(seconds: 10);
   static const Duration notificationListInterval = Duration(seconds: 10);
   static const Duration pondListInterval = Duration(seconds: 10);
-  // =================== FEATURE LIST (DOC ONLY) =================== //
+  // ===================  =================== //
+
+  static const int intAsNull = -9999;
+  static const double doubleAsNull = -9999.99;
+
+
+
+
+
+
+
   /*
     1. Auth
        - Login (Done @hunterkiller) 

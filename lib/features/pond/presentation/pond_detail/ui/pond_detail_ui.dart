@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
@@ -5,7 +7,6 @@ import 'package:digifloc_mobile_service/features/pond/model/pond_model.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_detail/logic/pond_detail_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed/ui/pond_feed_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_cycle.dart/ui/pond_feed_cycle_ui.dart';
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_schedule/logic/pond_feed_schedule_list_logic.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_schedule/ui/pond_feed_schedule_add_data_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_schedule/ui/pond_feed_schedule_list_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_monitoring/ui/pond_monitoring_ui.dart';
@@ -93,7 +94,10 @@ class PondDetailUi extends StatelessWidget {
                                   title: const Text("Aktivitas"),
                                   onTap: () {
                                     Navigator.pop(ctx);
-                                    // logic.toPondActivityList(context);
+
+                                    context.push(
+                                      '/pond-activity?currPondData=${Uri.encodeComponent(jsonEncode(currPondData))}',
+                                    );
                                   },
                                 ),
                                 ListTile(
@@ -195,7 +199,7 @@ class PondDetailUiContent extends StatelessWidget {
                             key: const ValueKey('addForm'),
                             onNavigateBack: logic
                                 .resetScheduleForm, // ✅ gunakan fungsi logic
-                           /*  onRefreshSchedules: () {
+                            /*  onRefreshSchedules: () {
                               final listLogic = context
                                   .read<PondFeedScheduleListLogic>();
                               listLogic

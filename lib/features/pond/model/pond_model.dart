@@ -1,3 +1,5 @@
+import 'package:digifloc_mobile_service/core/config/app_constants.dart';
+
 class PondModel {
   final int id;
   final String name;
@@ -54,6 +56,11 @@ class PondModel {
     required this.currentFeedWeight,
     required this.dispenseWeight,
   });
+
+
+
+
+
 
   factory PondModel.fromJson(Map<String, dynamic> json) {
     return PondModel(

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:digifloc_mobile_service/features/common/presentation/notification/ui/notification_list_ui.dart';
 import 'package:digifloc_mobile_service/features/onboarding/onboarding_ui.dart';
+import 'package:digifloc_mobile_service/features/pond/presentation/pond_activity/ui/pond_activity_list_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_detail/ui/pond_detail_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_list/ui/pond_list_ui.dart';
 import 'package:digifloc_mobile_service/features/sso/presentation/login/ui/login_ui.dart';
@@ -27,7 +28,7 @@ class AppRouter {
         path: '/reset-password',
         builder: (context, state) => ResetPasswordUi(),
       ),
-     GoRoute(
+      GoRoute(
         path: '/reset-password-verify',
         name: 'reset-password-verify',
         builder: (context, state) {
@@ -67,6 +68,24 @@ class AppRouter {
 
           return PondDetailUi(currPondData: currPondData);
         },
+      ),
+
+      GoRoute(
+        path: '/pond-activity',
+
+         builder: (context, state) {
+          final currPondDataString = state.uri.queryParameters['currPondData'];
+
+          final currPondData = currPondDataString != null
+              ? Map<String, dynamic>.from(
+                  jsonDecode(Uri.decodeComponent(currPondDataString)),
+                )
+              : <String, dynamic>{};
+
+          return PondActivityListUi(currPondData: currPondData);
+        },
+
+
       ),
 
       GoRoute(
