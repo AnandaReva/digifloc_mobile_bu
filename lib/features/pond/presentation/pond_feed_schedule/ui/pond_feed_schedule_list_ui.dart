@@ -1,5 +1,7 @@
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_scheedule/logic/pond_feed_schedule_list_logic.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
+import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_schedule/logic/pond_feed_schedule_list_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,7 +13,11 @@ class PondFeedScheduleListUi extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (context) {
-        final logic = PondFeedScheduleListLogic();
+        final logic = PondFeedScheduleListLogic(
+          currPondData,
+          context.read<PopupInfoLogic>(),
+          context.read<PopupConfirmLogic>(),
+        );
         Future.microtask(() => logic.init(context));
         return logic;
       },
@@ -37,14 +43,14 @@ class FeedScheduleListUiContent extends StatelessWidget {
 
             // ===================== Schedule List =====================
             NotificationListener<ScrollNotification>(
-              onNotification: (scrollInfo) {
-                if (!state.isFetchingSchedules &&
-                    scrollInfo.metrics.pixels >=
-                        scrollInfo.metrics.maxScrollExtent - 200) {
-                  logic.loadMoreSchedules();
-                }
-                return false;
-              },
+              // onNotification: (scrollInfo) {
+              //   if (!state.isFetchingSchedules &&
+              //       scrollInfo.metrics.pixels >=
+              //           scrollInfo.metrics.maxScrollExtent - 200) {
+              //     logic.loadMoreSchedules();
+              //   }
+              //   return false;
+              // },
               child: state.schedules.isEmpty && !state.isFetchingSchedules
                   ? Center(
                       child: Column(
@@ -69,7 +75,8 @@ class FeedScheduleListUiContent extends StatelessWidget {
                   : ListView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount: state.schedules.length +
+                      itemCount:
+                          state.schedules.length +
                           (state.isFetchingSchedules ? 1 : 0),
                       itemBuilder: (context, index) {
                         if (index >= state.schedules.length) {
@@ -80,15 +87,15 @@ class FeedScheduleListUiContent extends StatelessWidget {
                         }
 
                         final schedule = state.schedules[index];
-                        final scheduleTime = schedule.schedule ?? "";
-                        final scheduleFeedWeight =
-                            schedule.scheduleFeedWeight ?? 0;
-                        final scheduleDescription =
-                            schedule.description ?? "Tidak ada deskripsi";
+                        final scheduleTime = schedule.schedule;
+                        final scheduleFeedWeight = schedule.scheduleFeedWeight;
+                        final scheduleDescription = schedule.description;
 
                         return Card(
                           margin: const EdgeInsets.symmetric(
-                              vertical: 4, horizontal: 8),
+                            vertical: 4,
+                            horizontal: 8,
+                          ),
                           color: AppTheme.backgroundColor,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(15),
@@ -96,11 +103,13 @@ class FeedScheduleListUiContent extends StatelessWidget {
                           child: InkWell(
                             borderRadius: BorderRadius.circular(15),
                             onTap: () {
-                              logic.toggleExpanded(schedule.id ?? 0);
+                              logic.toggleExpanded(schedule.id);
                             },
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                  vertical: 8, horizontal: 12),
+                                vertical: 8,
+                                horizontal: 12,
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -118,8 +127,7 @@ class FeedScheduleListUiContent extends StatelessWidget {
                                             alignment: Alignment.center,
                                             child: Text(
                                               scheduleTime,
-                                              style: theme
-                                                  .textTheme.titleMedium
+                                              style: theme.textTheme.titleMedium
                                                   ?.copyWith(
                                                     fontWeight: FontWeight.bold,
                                                     color:
@@ -127,17 +135,14 @@ class FeedScheduleListUiContent extends StatelessWidget {
                                                   ),
                                             ),
                                           ),
-                                          if (!logic
-                                              .isExpanded(schedule.id ?? 0))
+                                          if (!logic.isExpanded(schedule.id))
                                             Text(
                                               (scheduleDescription.length > 10
                                                   ? "${scheduleDescription.substring(0, 10)}..."
                                                   : scheduleDescription),
-                                              style: theme
-                                                  .textTheme.bodyMedium
+                                              style: theme.textTheme.bodyMedium
                                                   ?.copyWith(
-                                                    color:
-                                                        AppTheme.textPrimary,
+                                                    color: AppTheme.textPrimary,
                                                   ),
                                             ),
                                         ],
@@ -151,11 +156,10 @@ class FeedScheduleListUiContent extends StatelessWidget {
                                             alignment: Alignment.center,
                                             child: Text(
                                               '$scheduleFeedWeight Kg',
-                                              style: theme
-                                                  .textTheme.bodyMedium
+                                              style: theme.textTheme.bodyMedium
                                                   ?.copyWith(
                                                     color:
-                                                        Colors.green.shade800,
+                                                        AppTheme.successColor,
                                                     fontWeight: FontWeight.bold,
                                                   ),
                                             ),
@@ -163,12 +167,14 @@ class FeedScheduleListUiContent extends StatelessWidget {
                                           IconButton(
                                             icon: const Icon(
                                               Icons.delete_outline_rounded,
-                                              color: Colors.red,
+                                              color: AppTheme.dangerColor,
                                             ),
                                             tooltip: 'Hapus jadwal',
                                             onPressed: () {
                                               logic.deleteSchedule(
-                                                  context, schedule.id ?? 0);
+                                                context,
+                                                schedule.id,
+                                              );
                                             },
                                           ),
                                         ],
@@ -177,11 +183,10 @@ class FeedScheduleListUiContent extends StatelessWidget {
                                   ),
 
                                   // === expanded desc ===
-                                  if (logic.isExpanded(schedule.id ?? 0)) ...[
+                                  if (logic.isExpanded(schedule.id)) ...[
                                     const SizedBox(height: 5),
                                     Padding(
-                                      padding:
-                                          const EdgeInsets.only(left: 10),
+                                      padding: const EdgeInsets.only(left: 10),
                                       child: Text(
                                         scheduleDescription,
                                         style: theme.textTheme.bodyMedium

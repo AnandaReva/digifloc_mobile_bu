@@ -44,6 +44,7 @@ class Utils {
   /// Deep sort nested map or list
   static dynamic deepSortObject(dynamic input) {
     Logger.debug("[Utils] - deepSortObject - Sorting object...");
+
     if (input is List) {
       return input.map(deepSortObject).toList();
     } else if (input is Map) {
@@ -53,7 +54,13 @@ class Utils {
         result[key.toString()] = deepSortObject(input[key]);
       }
       Logger.debug("[Utils] - deepSortObject - Sorted Map: $result");
-      return result; // Sekarang pasti Map<String, dynamic>
+      return result; // Map<String, dynamic>
+    } else if (input is double) {
+      // Kalau double tapi nilainya bulat, ubah ke int
+      if (input % 1 == 0) {
+        return input.toInt();
+      }
+      return input;
     }
 
     return input;
@@ -113,8 +120,6 @@ class Utils {
       return null;
     }
   }
-
-
 }
 
 /* 

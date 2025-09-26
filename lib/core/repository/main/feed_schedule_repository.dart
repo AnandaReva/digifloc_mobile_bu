@@ -10,7 +10,7 @@ class FeedScheduleRepository {
 
   Future<Map<String, dynamic>> getScheduleList(int pondId) async {
     return await api.process(
-      processName: "get_schedule_list",
+      processName: "get_pond_feed_schedule_list",
       params: {
         "pond_id": pondId,
       },
@@ -19,7 +19,7 @@ class FeedScheduleRepository {
 
   Future<Map<String, dynamic>> getScheduleDetail(int scheduleId) async {
     return await api.process(
-      processName: "get_schedule_detail",
+      processName: "get_pond_feed_schedule_detail",
       params: {
         "schedule_id": scheduleId,
       },
@@ -29,11 +29,11 @@ class FeedScheduleRepository {
   Future<Map<String, dynamic>> addScheduleData({
     required int unitId,
     required String schedule,
-    required double scheduledFeedWeight,
+    required dynamic scheduledFeedWeight,
     required String description,
   }) async {
     return await api.process(
-      processName: "add_schedule_data",
+      processName: "add_pond_feed_schedule_data",
       params: {
         "unit_id": unitId,
         "schedule": schedule,
@@ -48,7 +48,7 @@ class FeedScheduleRepository {
     required int pondId,
   }) async {
     return await api.process(
-      processName: "delete_schedule_data",
+      processName: "delete_pond_feed_schedule_data",
       params: {
         "schedule_id": scheduleId,
         "pond_id": pondId,

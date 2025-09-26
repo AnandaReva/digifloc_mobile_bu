@@ -1,32 +1,41 @@
-import 'dart:async';
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
-import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_scheedule/logic/pond_feed_schedule_add_data_logic.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
+import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_schedule/logic/pond_feed_schedule_add_data_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class PondFeedScheduleAddDataUi extends StatelessWidget {
   final Map<String, dynamic> currPondData;
   final VoidCallback onNavigateBack;
-  final VoidCallback onRefreshSchedules;
+  //final VoidCallback onRefreshSchedules;
 
   const PondFeedScheduleAddDataUi({
     super.key,
     required this.currPondData,
     required this.onNavigateBack,
-    required this.onRefreshSchedules,
+    //required this.onRefreshSchedules,
   });
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (ctx) => PondFeedScheduleAddDataLogic(),
-      child: const FeedScheduleAddDataUiContent(),
+      create: (ctx) => PondFeedScheduleAddDataLogic(
+        currPondData,
+        context.read<PopupInfoLogic>(), // ✅ ambil dari root
+        context.read<PopupConfirmLogic>(),
+        //onRefreshSchedules,
+      )..init(context),
+
+      child: FeedScheduleAddDataUiContent(currPondData: currPondData),
     );
   }
 }
 
 class FeedScheduleAddDataUiContent extends StatelessWidget {
-  const FeedScheduleAddDataUiContent({super.key});
+  const FeedScheduleAddDataUiContent({super.key, required this.currPondData});
+
+  final Map<String, dynamic> currPondData;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +48,7 @@ class FeedScheduleAddDataUiContent extends StatelessWidget {
           _buildCard(
             title: "Waktu Jadwal",
             child: ElevatedButton.icon(
-              onPressed: () => _showTimePicker(context, logic),
+              onPressed: () => logic.showTimePickerDialog(),
               icon: const Icon(
                 Icons.access_time_filled_rounded,
                 color: AppTheme.backgroundColor,
@@ -47,7 +56,7 @@ class FeedScheduleAddDataUiContent extends StatelessWidget {
               label: Text(
                 logic.selectedTime == null
                     ? "Pilih Waktu"
-                    : _formatTimeOfDay(logic.selectedTime!),
+                    : logic.formatTimeOfDay(logic.selectedTime!),
                 style: const TextStyle(
                   fontSize: 16,
                   color: AppTheme.backgroundColor,
@@ -62,11 +71,13 @@ class FeedScheduleAddDataUiContent extends StatelessWidget {
               ),
             ),
           ),
+
           const SizedBox(height: 12),
 
           _buildCard(
             title: "Berat Pakan",
-            subtitle: "Kelipatan pakan per ${logic.dispensePerWeight} Kg",
+            subtitle:
+                "Kelipatan pakan per ${currPondData["dispense_weight"]} Kg",
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -130,13 +141,13 @@ class FeedScheduleAddDataUiContent extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-             /*  ElevatedButton.icon(
-                onPressed: logic.isAddingSchedule
+              ElevatedButton.icon(
+                onPressed:
+                    (logic.isAddingSchedule ||
+                        (logic.currPondData['current_feed_weight'] ?? 0) <=
+                            (logic.currPondData['dispense_weight'] ?? 0))
                     ? null
-                    : () => logic.handleSave(
-                        // panggil langsung callback dari logic/constructor
-                        logic.onRefreshSchedules,
-                      ),
+                    : () => logic.handleSave(),
                 icon: logic.isAddingSchedule
                     ? const SizedBox(
                         width: 20,
@@ -157,8 +168,13 @@ class FeedScheduleAddDataUiContent extends StatelessWidget {
                   disabledBackgroundColor: Colors.grey,
                 ),
               ),
+
               ElevatedButton.icon(
-                onPressed: logic.isAddingSchedule ? null : logic.onNavigateBack,
+                onPressed: logic.isAddingSchedule
+                    ? null
+                    : () {
+                        ///  Navigator.of(context).pop();
+                      },
                 icon: const Icon(Icons.cancel),
                 label: const Text("Batal"),
                 style: ElevatedButton.styleFrom(
@@ -166,7 +182,7 @@ class FeedScheduleAddDataUiContent extends StatelessWidget {
                   minimumSize: const Size(140, 45),
                   disabledBackgroundColor: Colors.grey[300],
                 ),
-              ), */
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -208,7 +224,7 @@ class FeedScheduleAddDataUiContent extends StatelessWidget {
     );
   }
 
-  Future<void> _showTimePicker(
+  /*   Future<void> _showTimePicker(
     BuildContext context,
     PondFeedScheduleAddDataLogic logic,
   ) async {
@@ -226,5 +242,5 @@ class FeedScheduleAddDataUiContent extends StatelessWidget {
     final hour = time.hour.toString().padLeft(2, '0');
     final minute = time.minute.toString().padLeft(2, '0');
     return '$hour:$minute';
-  }
+  } */
 }

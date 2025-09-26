@@ -1,8 +1,6 @@
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/loading_spinner/ui/loading_spinner_ui.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/notification/logic/notification_list_logic.dart';
-import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -16,11 +14,6 @@ class NotificationListUi extends StatelessWidget {
       create: (_) => NotificationListLogic(
         onNavigateToPondList: () {
           Navigator.of(context).pop();
-        },
-        onShowPopup: (status, title, message) {
-          // Ambil popup global dari root
-          final popupInfo = context.read<PopupInfoLogic>();
-          popupInfo.show(status: status, title: title, message: message);
         },
       )..init(),
       child: Consumer<NotificationListLogic>(
@@ -64,7 +57,7 @@ class NotificationListUIContent extends StatelessWidget {
     final notifications = logic.state.notifications;
     final totalData = logic.state.totalData;
     final isFetching = logic.state.isFetchingNotifications;
-    final lastFetchedPage = logic.state.lastFetchedPage;
+   // final lastFetchedPage = logic.state.lastFetchedPage;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

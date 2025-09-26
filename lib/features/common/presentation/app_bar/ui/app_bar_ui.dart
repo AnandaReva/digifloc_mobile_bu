@@ -1,9 +1,9 @@
+import 'package:digifloc_mobile_service/features/sso/presentation/logout/logic/logout_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:digifloc_mobile_service/core/config/app_theme.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/app_bar/logic/app_bar_logic.dart';
-import 'package:digifloc_mobile_service/features/sso/presentation/logout/ui/logout_ui.dart';
 
 class AppBarUi extends StatelessWidget implements PreferredSizeWidget {
   const AppBarUi({super.key});
@@ -41,8 +41,51 @@ class _AppBarUiContent extends StatelessWidget {
           // ---------- USER INFO ----------
           Row(
             children: [
-              const LogoutUi(),
-              const SizedBox(width: 16),
+              // Ganti bagian IconButton person
+              PopupMenuButton<String>(
+
+              
+                tooltip: "Menu",
+                icon: const CircleAvatar(
+                  backgroundColor: AppTheme.secondaryColor,
+                  child: Icon(Icons.person_2_outlined, color: Colors.white),
+                ),
+                onSelected: (value) {
+                  switch (value) {
+                    case 'settings':
+                     // context.push('/settings');
+                      break;
+                    case 'logout':
+                      final logic = LogoutLogic();
+                      logic.showConfirmLogout(context);
+                      break;
+                  }
+                },
+                itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                  PopupMenuItem<String>(
+                    value: 'settings',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.settings, color: Colors.black54),
+                        const SizedBox(width: 10),
+                        const Text('Pengaturan'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'logout',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.logout, color: Colors.black54),
+                        const SizedBox(width: 10),
+                        const Text('Keluar'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(width: 5),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -64,10 +107,7 @@ class _AppBarUiContent extends StatelessWidget {
                   ),
                   Text(
                     'v${model.appVersion}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.white70,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: Colors.white70),
                   ),
                 ],
               ),
@@ -116,8 +156,28 @@ class _AppBarUiContent extends StatelessWidget {
                 ),
             ],
           ),
+
+          //  IconButton(onPressed: (){}, icon: const Icon(Icons.more_vert,color: Colors.white,),)
         ],
       ),
+    );
+  }
+}
+
+class SettingsUi extends StatelessWidget {
+  const SettingsUi({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      icon: const CircleAvatar(
+        backgroundColor: AppTheme.secondaryColor,
+        child: Icon(Icons.settings, color: Colors.white),
+      ),
+      tooltip: "Pengaturan",
+      onPressed: () {
+      //  context.push('/settings'); // arahkan ke route settings
+      },
     );
   }
 }

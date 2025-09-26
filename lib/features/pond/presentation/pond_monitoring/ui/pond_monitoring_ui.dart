@@ -23,7 +23,7 @@ class PondMonitoringUiContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final logic = Provider.of<PondMonitoringLogic>(context, listen: true);
-    final sensor = logic.sensorData;
+    final sensor = logic.currSensorData;
 
     // Inisialisasi logic jika belum connect
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -125,7 +125,7 @@ class PondMonitoringUiContent extends StatelessWidget {
                 onPressed: () => logic.resetSensorData(),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppTheme.backgroundColor,
                   minimumSize: const Size(double.infinity, 48),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(15)),

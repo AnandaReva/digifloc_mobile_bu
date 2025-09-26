@@ -7,89 +7,92 @@ import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/notification/logic/notification_delete_data_logic.dart';
 import 'package:digifloc_mobile_service/features/common/model/notification_list_model.dart';
 import 'package:digifloc_mobile_service/features/common/model/notification_model.dart';
-import 'package:digifloc_mobile_service/features/common/model/popup_info_model.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
+import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class NotificationListLogic extends ChangeNotifier {
+  final className = "[NotificationListLogic]";
+
   final repo = NotificationRepository(ApiMainService());
   final deleteLogic = NotificationDeleteDataLogic();
 
-  PopupInfoModel popupInfo = PopupInfoModel();
 
   NotificationListModel state = NotificationListModel();
 
   bool isInitialized = false;
+
+  bool isDispossed = false;
+
   Timer? _notificationTimer;
+
+  BuildContext? _currentContext;
 
   // ================= Callbacks =================
   final Function() onNavigateToPondList;
-  final Function(String status, String title, String message) onShowPopup;
 
   NotificationListLogic({
     required this.onNavigateToPondList,
-    required this.onShowPopup,
   });
 
   void safeNotifyListeners() {
-    if (hasListeners) notifyListeners();
+    if (isDispossed) {
+      Logger.debug(
+        "$className - safeNotifyListeners",
+        "Instance disposed, skipping notifyListeners",
+      );
+      return;
+    }
+    try {
+      notifyListeners();
+      Logger.debug(
+        "$className - safeNotifyListeners",
+        "Listeners notified successfully",
+      );
+    } catch (e, stackTrace) {
+      Logger.error(
+        "$className - safeNotifyListeners",
+        "Error notifying listeners: $e\nStackTrace: $stackTrace",
+      );
+    }
   }
 
   Future<void> init() async {
-    Logger.debug("[NotificationListLogic] - init", "START");
+    Logger.debug(className, " - init", "START");
     if (isInitialized) {
-      Logger.debug(
-        "[NotificationListLogic] - init",
-        "Already initialized, skipping",
-      );
+      Logger.debug(className, " - init", "Already initialized, skipping");
       return;
     }
 
     isInitialized = true;
 
-    Logger.debug(
-      "[NotificationListLogic] - init",
-      "Initializing notification logic",
-    );
+    Logger.debug(className, " - init", "Initializing notification logic");
     await _searchNotificationList();
     startPoolingNewNotifications();
-    Logger.debug(
-      "[NotificationListLogic] - init",
-      "END - Initialization completed",
-    );
+    Logger.debug(className, " - init", "END - Initialization completed");
   }
 
   void toPondList() {
-    Logger.debug("[NotificationListLogic] - toPondList", "START");
-    Logger.info(
-      "[NotificationListLogic] - toPondList",
-      "Navigating to pond-list screen",
-    );
+    Logger.debug(className, " - toPondList", "START");
+    Logger.info(className, " - toPondList", "Navigating to pond-list screen");
     onNavigateToPondList();
-    Logger.debug(
-      "[NotificationListLogic] - toPondList",
-      "END - Navigation completed",
-    );
+    Logger.debug(className, " - toPondList", "END - Navigation completed");
   }
 
   @override
   void dispose() {
-    Logger.debug("[NotificationListLogic] - dispose", "START");
+    Logger.debug(className, " - dispose", "START");
     _notificationTimer?.cancel();
-    Logger.debug(
-      "[NotificationListLogic] - dispose",
-      "Notification timer cancelled",
-    );
+    Logger.debug(className, " - dispose", "Notification timer cancelled");
     super.dispose();
-    Logger.debug(
-      "[NotificationListLogic] - dispose",
-      "END - Disposed successfully",
-    );
+    Logger.debug(className, " - dispose", "END - Disposed successfully");
   }
 
   /*===========================================  */
 
   void resetScroll() {
-    Logger.debug("[NotificationListLogic] - resetScroll", "START");
+    Logger.debug(className, " - resetScroll", "START");
     state = state.copyWith(
       notifications: [],
       lastFetchedPage: 0,
@@ -97,32 +100,32 @@ class NotificationListLogic extends ChangeNotifier {
       totalPages: 0,
     );
     Logger.debug(
-      "[NotificationListLogic] - resetScroll",
+      className,
+      " - resetScroll",
       "Reset scroll state: notifications=0, lastFetchedPage=0, currentPage=1, totalPages=0",
     );
     safeNotifyListeners();
-    Logger.debug(
-      "[NotificationListLogic] - resetScroll",
-      "END - Listeners notified",
-    );
+    Logger.debug(className, " - resetScroll", "END - Listeners notified");
   }
 
   Future<void> _searchNotificationList() async {
-    Logger.debug("[NotificationListLogic] - _searchNotificationList", "START");
+    Logger.debug(className, " - _searchNotificationList", "START");
     resetScroll();
     await loadMoreNotifications();
     Logger.debug(
-      "[NotificationListLogic] - _searchNotificationList",
+      className,
+      " - _searchNotificationList",
       "END - Search completed",
     );
   }
 
   Future<void> loadMoreNotifications() async {
-    Logger.debug("[NotificationListLogic] - loadMoreNotifications", "START");
+    Logger.debug(className, " - loadMoreNotifications", "START");
 
     if (state.isFetchingNotifications) {
       Logger.debug(
-        "[NotificationListLogic] - loadMoreNotifications",
+        className,
+        " - loadMoreNotifications",
         "Already fetching notifications, skipping",
       );
       return;
@@ -130,7 +133,8 @@ class NotificationListLogic extends ChangeNotifier {
 
     if (state.totalPages > 0 && state.lastFetchedPage >= state.totalPages) {
       Logger.debug(
-        "[NotificationListLogic] - loadMoreNotifications",
+        className,
+        " - loadMoreNotifications",
         "Reached last page (${state.lastFetchedPage}/$state.totalPages), skipping",
       );
       return;
@@ -138,7 +142,8 @@ class NotificationListLogic extends ChangeNotifier {
 
     final nextPage = state.lastFetchedPage + 1;
     Logger.debug(
-      "[NotificationListLogic] - loadMoreNotifications",
+      className,
+      " - loadMoreNotifications",
       "Loading page: $nextPage",
     );
 
@@ -146,22 +151,25 @@ class NotificationListLogic extends ChangeNotifier {
     if (success) {
       state = state.copyWith(lastFetchedPage: nextPage);
       Logger.debug(
-        "[NotificationListLogic] - loadMoreNotifications",
+        className,
+        " - loadMoreNotifications",
         "Successfully loaded page $nextPage",
       );
     } else {
       Logger.warning(
-        "[NotificationListLogic] - loadMoreNotifications",
+        className,
+        " - loadMoreNotifications",
         "Failed to load page $nextPage",
       );
     }
 
-    Logger.debug("[NotificationListLogic] - loadMoreNotifications", "END");
+    Logger.debug(className, " - loadMoreNotifications", "END");
   }
 
   Future<bool> _getNotificationList(int pageNumber) async {
     Logger.debug(
-      "[NotificationListLogic] - _getNotificationList",
+      className,
+      " - _getNotificationList",
       "START - Page: $pageNumber",
     );
 
@@ -177,10 +185,11 @@ class NotificationListLogic extends ChangeNotifier {
       final errorCode = response["error_code"];
       if (errorCode != "000") {
         Logger.error(
-          "[NotificationListLogic] - _getNotificationList",
+          className,
+          " - _getNotificationList",
           "ErrorCode: $errorCode",
         );
-        showPopup("error", "Gagal", "Gagal mengambil data notifikasi");
+        showPopup(status: "error", title:  "Gagal Mendapatkan daftar Notifikasi", message:  "Terjadi kesalahan saat mengambil data notifikasi", );
         return false;
       }
 
@@ -207,37 +216,34 @@ class NotificationListLogic extends ChangeNotifier {
       );
 
       Logger.debug(
-        "[NotificationListLogic] - _getNotificationList",
+        className,
+        " - _getNotificationList",
         "State updated: ${updatedList.length} items",
       );
       return true;
     } catch (e, stackTrace) {
+      Logger.error(className, " - _getNotificationList", "Exception: $e");
       Logger.error(
-        "[NotificationListLogic] - _getNotificationList",
-        "Exception: $e",
-      );
-      Logger.error(
-        "[NotificationListLogic] - _getNotificationList",
+        className,
+        " - _getNotificationList",
         "Stack trace: $stackTrace",
       );
-      showPopup("error", "Kesalahan", "Gagal mengambil data notifikasi");
+            showPopup(status: "error", title:  "Gagal Mendapatkan daftar Notifikasi", message:  "Terjadi kesalahan saat mengambil data notifikasi", );
       return false;
     } finally {
       state = state.copyWith(isFetchingNotifications: false);
       safeNotifyListeners();
-      Logger.debug("[NotificationListLogic] - _getNotificationList", "END");
+      Logger.debug(className, " - _getNotificationList", "END");
     }
   }
 
   /// ================== POOLING UNTUK UPDATE DATA BARU ================== //
   void startPoolingNewNotifications() {
-    Logger.debug(
-      "[NotificationListLogic] - startPoolingNewNotifications",
-      "START",
-    );
+    Logger.debug(className, " - startPoolingNewNotifications", "START");
     _notificationTimer?.cancel();
     Logger.debug(
-      "[NotificationListLogic] - startPoolingNewNotifications",
+      className,
+      " - startPoolingNewNotifications",
       "Previous timer cancelled",
     );
 
@@ -247,24 +253,24 @@ class NotificationListLogic extends ChangeNotifier {
     );
 
     Logger.debug(
-      "[NotificationListLogic] - startPoolingNewNotifications",
+      className,
+      " - startPoolingNewNotifications",
       "New timer started with interval: ${AppConstants.notificationListInterval} seconds",
     );
-    Logger.debug(
-      "[NotificationListLogic] - startPoolingNewNotifications",
-      "END",
-    );
+    Logger.debug(className, " - startPoolingNewNotifications", "END");
   }
 
   Future<void> updateNotificationListSilently() async {
     Logger.debug(
-      "[NotificationListLogic] - updateNotificationListSilently",
+      className,
+      " - updateNotificationListSilently",
       "START - Silent update triggered",
     );
 
     try {
       Logger.debug(
-        "[NotificationListLogic] - updateNotificationListSilently",
+        className,
+        " - updateNotificationListSilently",
         "Calling repository for page 1",
       );
       final response = await repo.getUserNotificationList(
@@ -273,7 +279,8 @@ class NotificationListLogic extends ChangeNotifier {
       );
 
       Logger.debug(
-        "[NotificationListLogic] - updateNotificationListSilently",
+        className,
+        " - updateNotificationListSilently",
         "Repository response received",
       );
 
@@ -281,22 +288,25 @@ class NotificationListLogic extends ChangeNotifier {
       final errorCode = response["error_code"];
       if (errorCode != "000") {
         Logger.error(
-          "[NotificationListLogic] - updateNotificationListSilently",
+          className,
+          " - updateNotificationListSilently",
           "ErrorCode: $errorCode",
         );
-        showPopup("error", "Gagal", "Gagal mengambil data notifikasi");
+              showPopup(status: "error", title:  "Gagal Mendapatkan daftar Notifikasi", message:  "Terjadi kesalahan saat mengambil data notifikasi", );
         return;
       }
 
       final List list = payload["notification_list"] ?? [];
       Logger.debug(
-        "[NotificationListLogic] - updateNotificationListSilently",
+        className,
+        " - updateNotificationListSilently",
         "Received ${list.length} notifications from API",
       );
 
       final latest = NotificationListModel.fromJsonList(list);
       Logger.debug(
-        "[NotificationListLogic] - updateNotificationListSilently",
+        className,
+        " - updateNotificationListSilently",
         "Parsed ${latest.length} notification models",
       );
 
@@ -310,7 +320,8 @@ class NotificationListLogic extends ChangeNotifier {
           updatedList.insert(0, notif);
           newCount++;
           Logger.debug(
-            "[NotificationListLogic] - updateNotificationListSilently",
+            className,
+            " - updateNotificationListSilently",
             "Added new notification: ID ${notif.id}",
           );
         } else {
@@ -325,14 +336,16 @@ class NotificationListLogic extends ChangeNotifier {
           );
           updatedCount++;
           Logger.debug(
-            "[NotificationListLogic] - updateNotificationListSilently",
+            className,
+            " - updateNotificationListSilently",
             "Updated notification: ID ${notif.id}",
           );
         }
       }
 
       Logger.debug(
-        "[NotificationListLogic] - updateNotificationListSilently",
+        className,
+        " - updateNotificationListSilently",
         "Update summary: $newCount new, $updatedCount updated, total: ${updatedList.length}",
       );
 
@@ -340,33 +353,35 @@ class NotificationListLogic extends ChangeNotifier {
       safeNotifyListeners();
 
       Logger.debug(
-        "[NotificationListLogic] - updateNotificationListSilently",
+        className,
+        " - updateNotificationListSilently",
         "State updated and listeners notified",
       );
     } catch (e, stackTrace) {
       Logger.error(
-        "[NotificationListLogic] - updateNotificationListSilently",
+        className,
+        " - updateNotificationListSilently",
         "Exception during silent update: $e",
       );
       Logger.error(
-        "[NotificationListLogic] - updateNotificationListSilently",
+        className,
+        " - updateNotificationListSilently",
         "Stack trace: $stackTrace",
       );
     } finally {
-      Logger.debug(
-        "[NotificationListLogic] - updateNotificationListSilently",
-        "END",
-      );
+      Logger.debug(className, " - updateNotificationListSilently", "END");
     }
   }
 
   Future<bool> deleteUserNotification(int notificationIdParam) async {
     Logger.debug(
-      "[NotificationListLogic] - deleteUserNotification",
+      className,
+      " - deleteUserNotification",
       "START - Notification ID: $notificationIdParam",
     );
     Logger.debug(
-      "[NotificationListLogic] - deleteUserNotification",
+      className,
+      " - deleteUserNotification",
       "Current notifications count: ${state.notifications.length}, Total data: ${state.totalData}",
     );
 
@@ -376,7 +391,8 @@ class NotificationListLogic extends ChangeNotifier {
       totalData: state.totalData,
       onUpdateList: (updatedList) {
         Logger.debug(
-          "[NotificationListLogic] - deleteUserNotification",
+          className,
+          " - deleteUserNotification",
           "onUpdateList callback - New list count: ${updatedList.length}",
         );
         state = state.copyWith(notifications: updatedList);
@@ -384,14 +400,18 @@ class NotificationListLogic extends ChangeNotifier {
       },
       onError: (code, message) {
         Logger.error(
-          "[NotificationListLogic] - deleteUserNotification",
+          className,
+          " - deleteUserNotification",
           "Delete error - Code: $code, Message: $message",
         );
-        showPopup("error", "Gagal", message);
+        showPopup( status: "error", title: "Gagal menghapus Notifikasi", message: "Terjadi kesalahan sat menghapus notifikasi");
       },
       onUpdateTotalData: (newTotal) {
+        showPopup(status: "success", title: "Berhasil Memghapus Notifikasi", message: "");
+
         Logger.debug(
-          "[NotificationListLogic] - deleteUserNotification",
+          className,
+          " - deleteUserNotification",
           "onUpdateTotalData callback - New total: $newTotal",
         );
         state = state.copyWith(totalData: newTotal);
@@ -400,45 +420,84 @@ class NotificationListLogic extends ChangeNotifier {
     );
 
     Logger.debug(
-      "[NotificationListLogic] - deleteUserNotification",
+      className,
+      " - deleteUserNotification",
       "END - Result: $result",
     );
     return result;
   }
 
-  void showPopup(String status, String title, String message) {
+  void showPopup({
+    required String status,
+    required String title,
+    required String message,
+  }) {
     Logger.debug(
-      "[NotificationListLogic] - showPopup",
-      "START - Status: $status, Title: $title",
-    );
-    Logger.error(
-      "[NotificationListLogic] - showPopup",
-      "Error [$status] $title: $message",
+      "$className - showPopup",
+      "Called with status: $status, title: $title",
     );
 
-    popupInfo = PopupInfoModel(
-      status: status,
-      errorTitle: title,
-      errorMessage: message,
-      visible: true,
-    );
+    if (_currentContext == null) {
+      Logger.warning(
+        "$className - showPopup",
+        "Context is null, cannot show popup",
+      );
+      return;
+    }
 
-    safeNotifyListeners();
-    onShowPopup(status, title, message);
-    
-    Logger.debug(
-      "[NotificationListLogic] - showPopup",
-      "END - Popup shown and listeners notified",
-    );
+    try {
+      _currentContext!.read<PopupInfoLogic>().show(
+        status: status,
+        title: title,
+        message: message,
+      );
+      Logger.info("$className - showPopup", "Popup shown successfully");
+    } catch (e, stackTrace) {
+      Logger.error(
+        "$className - showPopup",
+        "Error showing popup: $e\nStackTrace: $stackTrace",
+      );
+    }
   }
 
-  void hidePopup() {
-    Logger.debug("[NotificationListLogic] - hidePopup", "START");
-    popupInfo = popupInfo.copyWith(visible: false);
-    safeNotifyListeners();
+  void showConfirm({
+    required String title,
+    required String message,
+    required VoidCallback onConfirm,
+    String confirmText = "Ya",
+    VoidCallback? onCancel,
+  }) {
     Logger.debug(
-      "[NotificationListLogic] - hidePopup",
-      "END - Popup hidden and listeners notified",
+      "$className - showConfirm",
+      "Called with title: $title, confirmText: $confirmText",
     );
+
+    if (_currentContext == null) {
+      Logger.warning(
+        "$className - showConfirm",
+        "Context is null, cannot show confirm dialog",
+      );
+      return;
+    }
+
+    try {
+      _currentContext!.read<PopupConfirmLogic>().show(
+        title: title,
+        message: message,
+        onConfirm: onConfirm,
+        confirmText: confirmText,
+        onCancel: onCancel,
+      );
+      Logger.info(
+        "$className - showConfirm",
+        "Confirm dialog shown successfully",
+      );
+    } catch (e, stackTrace) {
+      Logger.error(
+        "$className - showConfirm",
+        "Error showing confirm dialog: $e\nStackTrace: $stackTrace",
+      );
+    }
   }
+
 }

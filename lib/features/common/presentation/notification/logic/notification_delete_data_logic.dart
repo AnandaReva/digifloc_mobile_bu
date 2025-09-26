@@ -33,7 +33,7 @@ class NotificationDeleteDataLogic {
       final response = await repo.deleteUserNotification(notificationId);
 
       final errorCode = response["error_code"];
-      if (errorCode != "000000") {
+      if (errorCode != "000") {
         Logger.error(
           "[NotificationListLogic] - _getNotificationList",
           "ErrorCode: $errorCode",
@@ -47,16 +47,20 @@ class NotificationDeleteDataLogic {
           updatedList.insert(0, removedNotif);
           onUpdateList(updatedList);
         }
-        onError("500", "Gagal menghapus notifikasi");
+        onError("500", "Failed to delete notification");
         return false;
       }
 
       final newTotal = totalData - 1;
+      Logger.debug(
+        "DeleteNotificationLogic",
+        "New total notification list data  $newTotal"
+      );
       onUpdateTotalData(newTotal);
 
       Logger.debug(
         "DeleteNotificationLogic",
-        "Notifikasi dengan ID $notificationId berhasil dihapus",
+        "Notifikasi with ID $notificationId successfully deleted",
       );
       return true;
     } catch (e, stackTrace) {
@@ -65,7 +69,7 @@ class NotificationDeleteDataLogic {
         updatedList.insert(0, removedNotif);
         onUpdateList(updatedList);
       }
-      onError("500", "Gagal menghapus notifikasi");
+      onError("500", "Failed to delete notification");
       return false;
     } finally {
       LoadingSpinnerLogic.hide();
