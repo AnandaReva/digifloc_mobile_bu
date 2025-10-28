@@ -674,8 +674,8 @@ class PondMonitoringLogic with ChangeNotifier {
     switch (key) {
       case "temperature":
         val = currSensorData!.temperature;
-        min = currPondData["temperature_min_th"];
-        max = currPondData["temperature_max_th"];
+        min = currPondData["temperature_min_th"] ?? 0.0;
+        max = currPondData["temperature_max_th"] ?? 0.0;
         Logger.debug(
           "$className - getSensorTextColor",
           "Temperature: $val, min: $min, max: $max",
@@ -683,8 +683,8 @@ class PondMonitoringLogic with ChangeNotifier {
         break;
       case "ph":
         val = currSensorData!.ph;
-        min = currPondData["ph_min_th"];
-        max = currPondData["ph_max_th"];
+        min = currPondData["ph_min_th"] ?? 0.0;
+        max = currPondData["ph_max_th"] ?? 0.0;
         Logger.debug(
           "$className - getSensorTextColor",
           "pH: $val, min: $min, max: $max",
@@ -692,8 +692,8 @@ class PondMonitoringLogic with ChangeNotifier {
         break;
       case "current":
         val = currSensorData!.current;
-        min = currPondData["curr_min_th"];
-        max = currPondData["curr_min_th"];
+        min = currPondData["curr_min_th"] ?? 0.0;
+        max = currPondData["curr_max_th"] ?? 0.0;
         Logger.debug(
           "$className - getSensorTextColor",
           "Current: $val, min: $min, max: $max",

@@ -469,28 +469,28 @@ class PondListUiContent extends StatelessWidget {
                           const SizedBox(height: 10),
 
                           // Row untuk timestamp - dipindahkan ke kanan
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment
-                                .end, // Diubah dari start ke end
-                            children: [
-                              Icon(
-                                Icons.access_time,
-                                size: 14,
-                                color: AppTheme.textPrimary.withOpacity(0.7),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                isActive
-                                    ? "Waktu Terakhir: ${   pond.lastSensorTimestamp}"
-                                    : "Aktivitas Terakhir: ${  Utils.epochToDate(pond.lastActivityTimestamp )}",
-                                style: TextStyle(
-                                  color: AppTheme.textPrimary,
-                                  fontWeight: FontWeight.w200,
-                                  fontSize: AppTheme.fontSizeSmall,
-                                ),
-                              ),
-                            ],
-                          ),
+                          // Row(
+                          //   mainAxisAlignment: MainAxisAlignment
+                          //       .end, // Diubah dari start ke end
+                          //   children: [
+                          //     Icon(
+                          //       Icons.access_time,
+                          //       size: 14,
+                          //       color: AppTheme.textPrimary.withOpacity(0.7),
+                          //     ),
+                          //     // const SizedBox(width: 4),
+                          //     // Text(
+                          //     //   isActive
+                          //     //       ? "Waktu Terakhir: ${   pond.lastSensorTimestamp}"
+                          //     //       : "Aktivitas Terakhir: ${  Utils.epochToDate(pond.lastActivityTimestamp )}",
+                          //     //   style: TextStyle(
+                          //     //     color: AppTheme.textPrimary,
+                          //     //     fontWeight: FontWeight.w200,
+                          //     //     fontSize: AppTheme.fontSizeSmall,
+                          //     //   ),
+                          //     // ),
+                          //   ],
+                          // ),
                         ],
                       ),
                     ),

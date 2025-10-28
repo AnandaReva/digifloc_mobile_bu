@@ -118,7 +118,7 @@ class _OnboardingUiState extends State<OnboardingUi> {
 
                         // Description
                         const Text(
-                          'Atur jadwal pemberian pakan dan monitoring bioflokmu melalui DigiFloc',
+                          'Atur jadwal pemberian pakan dan monitoring kolam kamu melalui DigiFloc',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: AppTheme.fontSizeRegular,

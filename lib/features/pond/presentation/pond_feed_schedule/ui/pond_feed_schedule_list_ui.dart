@@ -159,7 +159,7 @@ class FeedScheduleListUiContent extends StatelessWidget {
                                               style: theme.textTheme.bodyMedium
                                                   ?.copyWith(
                                                     color:
-                                                        AppTheme.successColor,
+                                                        const Color.fromARGB(255, 6, 165, 72),
                                                     fontWeight: FontWeight.bold,
                                                   ),
                                             ),

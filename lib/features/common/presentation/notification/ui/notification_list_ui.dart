@@ -73,10 +73,10 @@ class NotificationListUIContent extends StatelessWidget {
               ),
               backgroundColor: AppTheme.secondaryColor,
             ),
-            ElevatedButton(
-              onPressed: () => {}, // nanti bisa dipakai untuk clear all
-              child: const Icon(Icons.clear_all_sharp),
-            ),
+            // ElevatedButton(
+            //   onPressed: () => {}, // nanti bisa dipakai untuk clear all
+            //   child: const Icon(Icons.clear_all_sharp),
+            // ),
           ],
         ),
         const SizedBox(height: 12),

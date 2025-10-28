@@ -62,16 +62,16 @@ class _AppBarUiContent extends StatelessWidget {
                   }
                 },
                 itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-                  PopupMenuItem<String>(
-                    value: 'settings',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.settings, color: Colors.black54),
-                        const SizedBox(width: 10),
-                        const Text('Pengaturan'),
-                      ],
-                    ),
-                  ),
+                  // PopupMenuItem<String>(
+                  //   value: 'settings',
+                  //   child: Row(
+                  //     children: [
+                  //       const Icon(Icons.settings, color: Colors.black54),
+                  //       const SizedBox(width: 10),
+                  //       const Text('Pengaturan'),
+                  //     ],
+                  //   ),
+                  // ),
                   PopupMenuItem<String>(
                     value: 'logout',
                     child: Row(

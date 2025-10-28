@@ -11,6 +11,8 @@ import 'package:digifloc_mobile_service/features/common/presentation/pop_up_conf
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/ui/popup_info_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:digifloc_mobile_service/core/firebase/firebase_messaging_service.dart';
+import 'package:digifloc_mobile_service/core/utils/notification_service.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +20,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:app_links/app_links.dart';
 import 'package:provider/provider.dart';
+
 
 Future<void> main() async {
   const functionName = "main";
@@ -34,6 +37,13 @@ Future<void> main() async {
     Logger.info(functionName, "🔥 Initializing Firebase...");
     await Firebase.initializeApp();
     Logger.info(functionName, "✅ Firebase initialized successfully.");
+
+    // Initialize Firebase Messaging Service
+    await FirebaseMessagingService().initialize();
+
+    // Initialize Notification Service
+    await NotificationService().initialize();
+    
   } catch (e, stack) {
     Logger.critical(
       functionName,

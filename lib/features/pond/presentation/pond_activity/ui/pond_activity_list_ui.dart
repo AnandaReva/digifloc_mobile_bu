@@ -217,10 +217,7 @@ class _PondActivityListView extends StatelessWidget {
         const SizedBox(height: 12),
 
         // ---------- List ----------
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height,
-          ),
+        Expanded(
           child: NotificationListener<ScrollNotification>(
             onNotification: (scrollInfo) {
               if (!logic.state.isFetchingPondActivities &&
@@ -253,7 +250,6 @@ class _PondActivityListView extends StatelessWidget {
                     ),
                   )
                 : ListView.builder(
-                    shrinkWrap: true,
                     physics: const AlwaysScrollableScrollPhysics(),
                     itemCount:
                         logic.state.pondActivities.length +
