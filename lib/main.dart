@@ -104,6 +104,15 @@ Future<void> main() async {
       "👤 User is authenticated. Initializing timezone...",
     );
   }
+  // ================== FCM Token check ================== //
+  Logger.info(functionName, "📲 Checking FCM token...");
+  bool isFCMTokenOk = await Startup.checkFCMToken();
+  Logger.debug(functionName, "FCM token check result: $isFCMTokenOk");
+  if (!isFCMTokenOk) {
+    Logger.error(functionName, "❌ FCM token check failed. Exiting.");
+    isAuthenticated = false;
+  }
+  Logger.info(functionName, "✅ FCM token check passed");
 
   // ================== Router ================== //
   Logger.info(functionName, "🛣️ Initializing AppRouter...");

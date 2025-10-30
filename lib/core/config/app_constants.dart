@@ -3,7 +3,7 @@
 class AppConstants {
   // =================== APP INFO =================== //
   static const String appName = "DigiFloc";
-  static const String appVersion = "0.30"; // release.feature.commit
+  static const String appVersion = "0.6.31"; // release.feature.commit
 
   // =================== OTHERS ====================//
   static const String defaultTimezone = "Asia/Jakarta";
