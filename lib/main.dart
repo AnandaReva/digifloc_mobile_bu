@@ -105,14 +105,16 @@ Future<void> main() async {
     );
   }
   // ================== FCM Token check ================== //
-  Logger.info(functionName, "📲 Checking FCM token...");
-  bool isFCMTokenOk = await Startup.checkFCMToken();
-  Logger.debug(functionName, "FCM token check result: $isFCMTokenOk");
-  if (!isFCMTokenOk) {
-    Logger.error(functionName, "❌ FCM token check failed. Exiting.");
-    isAuthenticated = false;
+  if (isAuthenticated) {
+    Logger.info(functionName, "📲 Checking FCM token...");
+    bool isFCMTokenOk = await Startup.checkFCMToken();
+    Logger.debug(functionName, "FCM token check result: $isFCMTokenOk");
+    if (!isFCMTokenOk) {
+      Logger.error(functionName, "❌ FCM token check failed. Exiting.");
+      isAuthenticated = false;
+    }
+    Logger.info(functionName, "✅ FCM token check passed");
   }
-  Logger.info(functionName, "✅ FCM token check passed");
 
   // ================== Router ================== //
   Logger.info(functionName, "🛣️ Initializing AppRouter...");

@@ -1,6 +1,8 @@
 // lib/features/sso/presentation/logic/login_logic.dart
 import 'package:digifloc_mobile_service/core/api/sso/api_sso_service.dart';
 import 'package:digifloc_mobile_service/core/crypto/crypto.dart';
+import 'package:digifloc_mobile_service/core/firebase/firebase_message.dart';
+import 'package:digifloc_mobile_service/core/startup/startup.dart';
 import 'package:digifloc_mobile_service/core/repository/sso/login_repository.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/core/utils/shared_preference.dart';
@@ -296,6 +298,13 @@ class LoginLogic with ChangeNotifier {
         "$className- doVerify",
         "SESSION STORED - sessionId=${verifyModel.sessionId}",
       );
+
+      // Setelah login berhasil, simpan FCM token
+      // await _storeFCMToken(verifyModel.sessionId);
+      Logger.info("$className- Checking FCM token after login");
+      await Startup.checkFCMToken();
+
+      // bool
     } catch (e) {
       Logger.error("$className- doVerify", "EXCEPTION - $e");
       throw Exception("Terjadi kesalahan saat verifikasi: $e");
@@ -303,6 +312,54 @@ class LoginLogic with ChangeNotifier {
 
     Logger.debug("$className- doVerify", "END");
   }
+
+  // Future<void> _storeFCMToken(String sessionId) async {
+  //   Logger.debug("$className- _storeFCMToken", "START");
+  //   try {
+  //     final fcm = FirebaseMessage();
+  //     var (newToken, error) = await fcm.initFCM();
+
+  //     if (error != null) {
+  //       Logger.error(
+  //         "$className- _storeFCMToken",
+  //         "❌ Failed to generate FCM Token: $error",
+  //       );
+  //       return;
+  //     }
+
+  //     if (newToken != null) {
+  //       await SharedPreference.setLocalStorage("fcm_token", newToken);
+  //       Logger.info(
+  //         "$className- _storeFCMToken",
+  //         "🔄 New FCM Token stored: $newToken",
+  //       );
+
+  //       final api = ApiSsoService();
+  //       final repo = LoginRepository(api);
+  //       final response = await repo.storeFCMToken(sessionId, newToken);
+  //       final payload = response['payload'];
+  //       final errorCode = response['error_code'];
+
+  //       if (errorCode != "000") {
+  //         Logger.error(
+  //           "$className- _storeFCMToken",
+  //           "❌ Failed to store new FCM token: ${response["error_message"]}",
+  //         );
+  //       } else {
+  //         Logger.info(
+  //           "$className- _storeFCMToken",
+  //           "✅ FCM token successfully stored to DB.",
+  //         );
+  //       }
+  //     }
+  //   } catch (e) {
+  //     Logger.error(
+  //       "$className- _storeFCMToken",
+  //       "🚨 Exception: ${e.toString()}",
+  //     );
+  //   }
+  //   Logger.debug("$className- _storeFCMToken", "END");
+  // }
 
   String? _calculateChallengeResponse(String password) {
     Logger.debug(
