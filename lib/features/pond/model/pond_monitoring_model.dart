@@ -6,6 +6,7 @@ class PondMonitoringModel {
   final double? ph;
   final double? current;
   final DateTime? timestamp;
+  final double? dissolvedOxygen;
 
   // ✅ Tambahan untuk WebSocket
   WebSocket? wsInstance;
@@ -16,6 +17,7 @@ class PondMonitoringModel {
     this.ph,
     this.current,
     this.timestamp,
+    this.dissolvedOxygen,
     this.wsInstance,
     this.isSubscribed = false,
   });
@@ -27,6 +29,7 @@ class PondMonitoringModel {
       ph: _toDouble(json["ph"]),
       current: _toDouble(json["current"]),
       timestamp: _parseTimestamp(json["timestamp"]),
+      dissolvedOxygen: _toDouble(json["dissolved_oxygen"]),
       // wsInstance dan isSubscribed tetap null/default saat init dari payload
     );
   }

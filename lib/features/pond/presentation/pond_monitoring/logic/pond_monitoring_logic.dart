@@ -25,9 +25,11 @@ class PondMonitoringLogic with ChangeNotifier {
 
   bool isConnected = false;
   bool isDispossed = false;
+  bool _isManualReconnect = false;
 
   StreamSubscription? _wsSubscription;
   BuildContext? _currentContext;
+  Timer? _reconnectTimer;
 
   PondMonitoringLogic({required this.currPondData});
 
@@ -175,6 +177,7 @@ class PondMonitoringLogic with ChangeNotifier {
     Logger.debug("$className - init", "Context set successfully");
 
     await connectPond();
+    _startReconnectTimer();
     Logger.debug("$className - init", "END");
   }
 
@@ -183,7 +186,9 @@ class PondMonitoringLogic with ChangeNotifier {
       "$className - connectPond",
       "START - pond ID: ${currPondData["id"]}",
     );
-    showLoading();
+    if (_isManualReconnect || isFirstTimeConnecting) {
+      showLoading();
+    }
 
     try {
       final url = await getWsUrl();
@@ -229,17 +234,15 @@ class PondMonitoringLogic with ChangeNotifier {
         "Creating WebSocket subscription",
       );
 
-      _wsSubscription = currSensorData!.wsInstance!.listen(
+        _wsSubscription = currSensorData!.wsInstance!.listen(
         _handleWsMessage,
         onError: (err) {
           Logger.error("$className - connectPond", "WebSocket onError: $err");
           _setConnected(false);
-          _reconnectWithDelay();
         },
         onDone: () {
           Logger.debug("$className - connectPond", "WebSocket onDone");
           _setConnected(false);
-          _reconnectWithDelay();
         },
       );
 
@@ -272,7 +275,6 @@ class PondMonitoringLogic with ChangeNotifier {
         "CONNECT ERROR: $e\n$stackTrace",
       );
       _setConnected(false);
-      _reconnectWithDelay();
     } finally {
       hideLoading();
       Logger.debug("$className - connectPond", "END");
@@ -309,6 +311,9 @@ class PondMonitoringLogic with ChangeNotifier {
     Logger.debug("$className - dispose", "Closing WebSocket connection");
     currSensorData?.wsInstance?.close();
     currSensorData = null;
+
+    Logger.debug("$className - dispose", "Cancelling reconnect timer");
+    _reconnectTimer?.cancel();
 
     Logger.debug("$className - dispose", "Clearing context");
     _currentContext = null;
@@ -367,37 +372,24 @@ class PondMonitoringLogic with ChangeNotifier {
     return url;
   }
 
-  Future<void> _reconnectWithDelay() async {
-    Logger.debug("$className - _reconnectWithDelay", "START");
-
-    if (isDispossed) {
-      Logger.debug(
-        "$className - _reconnectWithDelay",
-        "Instance disposed, skipping reconnect",
-      );
-      return;
-    }
-
-    Logger.debug(
-      "$className - _reconnectWithDelay",
-      "Waiting 3 seconds before reconnecting",
-    );
-    await Future.delayed(const Duration(seconds: 3));
-
-    if (!isDispossed) {
-      Logger.debug(
-        "$className - _reconnectWithDelay",
-        "Attempting to reconnect",
-      );
-      await connectPond();
-    } else {
-      Logger.debug(
-        "$className - _reconnectWithDelay",
-        "Instance disposed, skipping reconnect",
-      );
-    }
-
-    Logger.debug("$className - _reconnectWithDelay", "END");
+  void _startReconnectTimer() {
+    Logger.debug("$className - _startReconnectTimer", "START");
+    _reconnectTimer?.cancel(); // Cancel any existing timer
+    _reconnectTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
+      if (!isConnected && !isDispossed) {
+        Logger.debug(
+          "$className - Timer Tick",
+          "Not connected, attempting to reconnect...",
+        );
+        connectPond();
+      } else {
+        Logger.debug(
+          "$className - Timer Tick",
+          "Already connected or instance disposed, skipping reconnect.",
+        );
+      }
+    });
+    Logger.debug("$className - _startReconnectTimer", "Timer started");
   }
 
   void _subscribe(int pondId) {
@@ -533,16 +525,17 @@ class PondMonitoringLogic with ChangeNotifier {
               "Subscribe failed: ${decoded["payload"]?["desc"]}",
             );
 
-            // first time dont show popup
-            if (isFirstTimeConnecting) {
-            
-                isFirstTimeConnecting = false;
-            } else {
+            if (isFirstTimeConnecting || _isManualReconnect) {
               showPopup(
                 status: "error",
                 title: "Gagal Terhubung Ke Perangkat Kolam",
                 message: "Periksa koneksi perangkat kolam Anda.",
               );
+              _isManualReconnect = false; 
+            }
+            
+            if(isFirstTimeConnecting) {
+              isFirstTimeConnecting = false;
             }
 
             _setConnected(false);
@@ -611,6 +604,7 @@ class PondMonitoringLogic with ChangeNotifier {
       "$className - reconnect",
       "START - Manual reconnection requested",
     );
+    _isManualReconnect = true;
     await connectPond();
     Logger.debug("$className - reconnect", "END");
   }
@@ -697,6 +691,15 @@ class PondMonitoringLogic with ChangeNotifier {
         Logger.debug(
           "$className - getSensorTextColor",
           "Current: $val, min: $min, max: $max",
+        );
+        break;
+      case "dissolvedOxygen":
+        val = currSensorData!.dissolvedOxygen;
+        min = currPondData["do_min_th"] ?? 0.0;
+        max = currPondData["do_max_th"] ?? 0.0;
+        Logger.debug(
+          "$className - getSensorTextColor",
+          "Dissolved Oxygen: $val, min: $min, max: $max",
         );
         break;
       default:
