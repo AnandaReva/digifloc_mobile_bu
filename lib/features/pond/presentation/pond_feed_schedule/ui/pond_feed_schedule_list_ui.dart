@@ -37,13 +37,6 @@ class FeedScheduleListUiContent extends StatelessWidget {
 
     return Stack(
       children: [
-        const Text(
-          "Jadwal pemberian pakan",
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
         Column(
           children: [
             const SizedBox(height: 10),

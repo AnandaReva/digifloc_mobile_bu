@@ -27,22 +27,29 @@ class PondFeedScheduleAddDataUi extends StatelessWidget {
         //onRefreshSchedules,
       )..init(context),
 
-      child: FeedScheduleAddDataUiContent(currPondData: currPondData),
+      child: FeedScheduleAddDataUiContent(
+        currPondData: currPondData,
+        onNavigateBack: onNavigateBack,
+      ),
     );
   }
 }
 
 class FeedScheduleAddDataUiContent extends StatelessWidget {
-  const FeedScheduleAddDataUiContent({super.key, required this.currPondData});
+  const FeedScheduleAddDataUiContent({
+    super.key,
+    required this.currPondData,
+    required this.onNavigateBack,
+  });
 
   final Map<String, dynamic> currPondData;
+  final VoidCallback onNavigateBack;
 
   @override
   Widget build(BuildContext context) {
     final logic = context.watch<PondFeedScheduleAddDataLogic>();
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
       child: Column(
         children: [
           _buildCard(
@@ -157,10 +164,13 @@ class FeedScheduleAddDataUiContent extends StatelessWidget {
                           color: Colors.white,
                         ),
                       )
-                    : const Icon(Icons.save),
+                    : const Icon(
+                      Icons.save,
+                      color: Colors.white,
+                      ),
                 label: const Text(
                   "Simpan",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 16, color: Colors.white),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryColor,
@@ -170,17 +180,17 @@ class FeedScheduleAddDataUiContent extends StatelessWidget {
               ),
 
               ElevatedButton.icon(
-                onPressed: logic.isAddingSchedule
-                    ? null
-                    : () {
-                        ///  Navigator.of(context).pop();
-                      },
-                icon: const Icon(Icons.cancel),
-                label: const Text("Batal"),
+                onPressed: logic.isAddingSchedule ? null : onNavigateBack,
+                icon: const Icon(Icons.cancel, color: Colors.white),
+                label: const Text(
+                  "Batal",
+                  style: TextStyle(fontSize: 16, color: Colors.white),
+                  ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.grey,
+                  backgroundColor: AppTheme.primaryColor,
                   minimumSize: const Size(140, 45),
-                  disabledBackgroundColor: Colors.grey[300],
+                  disabledBackgroundColor: Colors.red.shade200,
+
                 ),
               ),
             ],
@@ -207,7 +217,7 @@ class FeedScheduleAddDataUiContent extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
             ),
             if (subtitle != null) ...[
               const SizedBox(height: 4),

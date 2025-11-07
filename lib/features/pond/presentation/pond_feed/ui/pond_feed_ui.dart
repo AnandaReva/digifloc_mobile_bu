@@ -187,15 +187,15 @@ class PondFeedUiContent extends StatelessWidget {
             ),
 
             // Refresh Button
-            TextButton(
-              onPressed: logic.isLoading
-                  ? null
-                  : () => logic.refreshFeedData(currPondData),
-              child: const Text(
-                'Refresh Data',
-                style: TextStyle(color: AppTheme.primaryColor),
-              ),
-            ),
+            // TextButton(
+            //   onPressed: logic.isLoading
+            //       ? null
+            //       : () => logic.refreshFeedData(currPondData),
+            //   child: const Text(
+            //     'Refresh Data',
+            //     style: TextStyle(color: AppTheme.primaryColor),
+            //   ),
+            // ),
           ],
         ),
       ),

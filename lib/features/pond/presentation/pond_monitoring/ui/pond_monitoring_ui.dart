@@ -104,7 +104,7 @@ class PondMonitoringUiContent extends StatelessWidget {
                         color: logic.getSensorTextColor("temperature"),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: _SensorCard(
                         icon: Icons.water_drop,
@@ -115,16 +115,27 @@ class PondMonitoringUiContent extends StatelessWidget {
                         color: logic.getSensorTextColor("ph"),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: _SensorCard(
                         icon: Icons.bubble_chart,
                         title: "Oksigen Terlarut",
                         value: sensor?.dissolvedOxygen != null
                             ? "${sensor!
-                                .dissolvedOxygen?.toStringAsFixed(2)}ppm"
+                                .dissolvedOxygen?.toStringAsFixed(2)} ppm"
                             : "NaN",
                         color: logic.getSensorTextColor("dissolvedOxygen"),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SensorCard(
+                        icon: Icons.bolt,
+                        title: "Arus Aerator",
+                        value: sensor?.current != null
+                            ? "${sensor!.current?.toStringAsFixed(2)}A"
+                            : "NaN",
+                        color: logic.getSensorTextColor("current"),
                       ),
                     ),
                     // _SensorCard(

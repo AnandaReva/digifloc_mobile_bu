@@ -133,13 +133,13 @@ class FeedCycleUiContent extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Progress: ${logic.progressPercentage.toStringAsFixed(1)}%',
-              style: const TextStyle(
-                fontSize: 12,
-                color: Colors.grey,
-              ),
-            ),
+            // Text(
+            //   'Progress: ${logic.progressPercentage.toStringAsFixed(1)}%',
+            //   style: const TextStyle(
+            //     fontSize: 12,
+            //     color: Colors.grey,
+            //   ),
+            // ),
             if (logic.isCycleEndingSoon)
               Text(
                 '${logic.daysRemaining} hari lagi',
@@ -223,21 +223,21 @@ class FeedCycleUiContent extends StatelessWidget {
                 )
               : const Text('Hentikan Siklus'),
         ),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: logic.isLoading
-              ? null
-              : () {
+        // const SizedBox(height: 8),
+        // TextButton(
+        //   onPressed: logic.isLoading
+        //       ? null
+        //       : () {
                  
-                //  logic.refresh(pondId);
-                },
-          child: const Text(
-            'Refresh Data',
-            style: TextStyle(
-              color: AppTheme.primaryColor,
-            ),
-          ),
-        ),
+        //         //  logic.refresh(pondId);
+        //         },
+        //   child: const Text(
+        //     'Refresh Data',
+        //     style: TextStyle(
+        //       color: AppTheme.primaryColor,
+        //     ),
+        //   ),
+        // ),
       ],
     );
   }

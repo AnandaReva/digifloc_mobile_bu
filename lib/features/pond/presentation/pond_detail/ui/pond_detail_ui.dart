@@ -100,30 +100,30 @@ class PondDetailUi extends StatelessWidget {
                                     );
                                   },
                                 ),
-                                ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(
-                                    Icons.note_alt_outlined,
-                                    color: AppTheme.primaryColor,
-                                  ),
-                                  title: const Text("Catatan"),
-                                  onTap: () {
-                                    Navigator.pop(ctx);
-                                    // logic.toPondNoteList(context);
-                                  },
-                                ),
-                                ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(
-                                    Icons.dataset_outlined,
-                                    color: AppTheme.primaryColor,
-                                  ),
-                                  title: const Text("Data"),
-                                  onTap: () {
-                                    Navigator.pop(ctx);
-                                    // logic.toPondData(context);
-                                  },
-                                ),
+                                // ListTile(
+                                //   contentPadding: EdgeInsets.zero,
+                                //   leading: const Icon(
+                                //     Icons.note_alt_outlined,
+                                //     color: AppTheme.primaryColor,
+                                //   ),
+                                //   title: const Text("Catatan"),
+                                //   onTap: () {
+                                //     Navigator.pop(ctx);
+                                //     // logic.toPondNoteList(context);
+                                //   },
+                                // ),
+                                // ListTile(
+                                //   contentPadding: EdgeInsets.zero,
+                                //   leading: const Icon(
+                                //     Icons.dataset_outlined,
+                                //     color: AppTheme.primaryColor,
+                                //   ),
+                                //   title: const Text("Data"),
+                                //   onTap: () {
+                                //     Navigator.pop(ctx);
+                                //     // logic.toPondData(context);
+                                //   },
+                                // ),
                               ],
                             ),
                           ),
@@ -177,20 +177,30 @@ class PondDetailUiContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // contoh tombol toggle
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: logic.toggleScheduleForm,
-                      icon: Icon(
-                        logic.isAddingSchedule ? Icons.close : Icons.add,
-                        color: AppTheme.primaryColor,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        "Jadwal pakan",
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      label: Text(
-                        logic.isAddingSchedule ? "Tutup Form" : "Tambah Jadwal",
-                        style: TextStyle(color: AppTheme.primaryColor),
+                      TextButton.icon(
+                        onPressed: logic.toggleScheduleForm,
+                        icon: Icon(
+                          logic.isAddingSchedule ? Icons.close : Icons.add,
+                          color: AppTheme.primaryColor,
+                        ),
+                        label: Text(
+                          logic.isAddingSchedule
+                              ? "Tutup Form"
+                              : "Tambah Jadwal",
+                          style: TextStyle(color: AppTheme.primaryColor),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 300),
