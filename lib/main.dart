@@ -14,6 +14,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:digifloc_mobile_service/core/firebase/firebase_messaging_service.dart';
 import 'package:digifloc_mobile_service/core/utils/notification_service.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -85,6 +86,23 @@ Future<void> main() async {
     exit(1);
   }
   Logger.info(functionName, "✅ Environment check passed");
+
+  // ================== Create Notification Channel ================== //
+  if (Platform.isAndroid) {
+    final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
+        FlutterLocalNotificationsPlugin();
+    const AndroidNotificationChannel channel = AndroidNotificationChannel(
+      'alert_channel', // id
+      'Alerts', // title
+      description: 'Notifications with custom sound', // description
+      importance: Importance.high,
+      sound: RawResourceAndroidNotificationSound('alarm'),
+    );
+    await flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(channel);
+  }
 
   // ================== Session check ================== //
   Logger.info(functionName, "🔐 Checking user session...");

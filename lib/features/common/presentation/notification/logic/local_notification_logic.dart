@@ -23,16 +23,22 @@ class LocalNotificationLogic {
     String body, {
     String? type, // 🔔 tambahkan parameter type
   }) async {
+    // Tentukan detail channel berdasarkan tipe notifikasi
+    final String channelId = type == 'alert' ? 'alert_channel' : 'general_channel';
+    final String channelName = type == 'alert' ? 'Alerts' : 'General Notifications';
+    final String channelDescription = type == 'alert' ? 'Notifications with custom sound' : 'General app notifications';
+
     // kalau type = alert → pakai suara khusus
     final androidDetails = AndroidNotificationDetails(
-      'channel_id',
-      'channel_name',
-      channelDescription: 'channel description',
+      channelId,
+      channelName,
+      channelDescription: channelDescription,
       importance: Importance.high,
       priority: Priority.high,
       sound: type == "alert"
-          ? const RawResourceAndroidNotificationSound('alert') // raw/alert.wav
+          ? const RawResourceAndroidNotificationSound('alarm')
           : null, // default sound
+      audioAttributesUsage: AudioAttributesUsage.alarm,
     );
 
     final notifDetails = NotificationDetails(android: androidDetails);

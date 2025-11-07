@@ -17,6 +17,7 @@ class PondModel {
   final double? temperature;
   final double? ph;
   final double? current;
+  final double? dissolvedOxygen;
 
   // Thresholds langsung di Pond
   final double currentMinTh;
@@ -25,6 +26,8 @@ class PondModel {
   final double phMaxTh;
   final double temperatureMinTh;
   final double temperatureMaxTh;
+  final double dissolvedOxygenMinTh;
+  final double dissolvedOxygenMaxTh;
 
   // Feed langsung di Pond
   final double feedCapacityWeight;
@@ -46,12 +49,15 @@ class PondModel {
     this.temperature,
     this.ph,
     this.current,
+    this.dissolvedOxygen,
     required this.currentMinTh,
     required this.currentMaxTh,
     required this.phMinTh,
     required this.phMaxTh,
     required this.temperatureMinTh,
     required this.temperatureMaxTh,
+    required this.dissolvedOxygenMinTh,
+    required this.dissolvedOxygenMaxTh,
     required this.feedCapacityWeight,
     required this.currentFeedWeight,
     required this.dispenseWeight,
@@ -84,6 +90,9 @@ class PondModel {
       current: json['current'] != null
           ? (json['current'] as num).toDouble()
           : null,
+      dissolvedOxygen: json['dissolved_oxygen'] != null
+          ? (json['dissolved_oxygen'] as num).toDouble()
+          : null,
 
       // thresholds
       currentMinTh: (json['current_min_th'] ?? 0).toDouble(),
@@ -92,6 +101,8 @@ class PondModel {
       phMaxTh: (json['ph_max_th'] ?? 0).toDouble(),
       temperatureMinTh: (json['temperature_min_th'] ?? 0).toDouble(),
       temperatureMaxTh: (json['temperature_max_th'] ?? 0).toDouble(),
+      dissolvedOxygenMinTh: (json['dissolved_oxygen_min_th'] ?? 0).toDouble(),
+      dissolvedOxygenMaxTh: (json['dissolved_oxygen_max_th'] ?? 0).toDouble(),
 
       // feed
       feedCapacityWeight: (json['feed_capacity_weight'] ?? 0).toDouble(),

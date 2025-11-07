@@ -292,6 +292,8 @@ class PondListUiContent extends StatelessWidget {
                 final isActive = pond.status == 1;
                 final feedWeight = pond.currentFeedWeight ?? 0;
                 final temperature = pond.temperature ?? 0;
+                final ph = pond.ph ?? 0;
+                final dissolvedOxygen = pond.dissolvedOxygen ?? 0;
 
                 /* sensor treshold */
                 final phMinTH = pond.phMinTh;
@@ -300,8 +302,9 @@ class PondListUiContent extends StatelessWidget {
                 final currentMaxTH = pond.currentMaxTh;
                 final temperatureMinTH = pond.temperatureMinTh;
                 final temperatureMaxTH = pond.temperatureMaxTh;
+                final dissolvedOxygenMinTH = pond.dissolvedOxygenMinTh;
+                final dissolvedOxygenMaxTH = pond.dissolvedOxygenMaxTh;
 
-                final ph = pond.ph ?? 0;
 
                 return InkWell(
                   onTap: () {
@@ -391,29 +394,29 @@ class PondListUiContent extends StatelessWidget {
                               ),
 
                               // Current (arus listrik)
-                              Column(
-                                children: [
-                                  Icon(
-                                    Icons.flash_on,
-                                    color: !isActive
-                                        ? AppTheme.nonActiveColor
-                                        : (pond.current ?? 0) < currentMinTH ||
-                                              (pond.current ?? 0) > currentMaxTH
-                                        ? AppTheme.dangerColor
-                                        : AppTheme.primaryColor,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    "${isActive ? ((pond.current ?? 0).toDouble()).toStringAsFixed(2) : "0.00"} A",
-                                    style: TextStyle(
-                                      color: isActive
-                                          ? AppTheme.textPrimary
-                                          : AppTheme.nonActiveColor,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                              // Column(
+                              //   children: [
+                              //     Icon(
+                              //       Icons.flash_on,
+                              //       color: !isActive
+                              //           ? AppTheme.nonActiveColor
+                              //           : (pond.current ?? 0) < currentMinTH ||
+                              //                 (pond.current ?? 0) > currentMaxTH
+                              //           ? AppTheme.dangerColor
+                              //           : AppTheme.primaryColor,
+                              //     ),
+                              //     const SizedBox(height: 4),
+                              //     Text(
+                              //       "${isActive ? ((pond.current ?? 0).toDouble()).toStringAsFixed(2) : "0.00"} A",
+                              //       style: TextStyle(
+                              //         color: isActive
+                              //             ? AppTheme.textPrimary
+                              //             : AppTheme.nonActiveColor,
+                              //         fontWeight: FontWeight.bold,
+                              //       ),
+                              //     ),
+                              //   ],
+                              // ),
 
                               // Temperature
                               Column(
@@ -454,6 +457,30 @@ class PondListUiContent extends StatelessWidget {
                                   const SizedBox(height: 4),
                                   Text(
                                     "${isActive ? ph.toStringAsFixed(2) : "0.00"}",
+                                    style: TextStyle(
+                                      color: isActive
+                                          ? AppTheme.textPrimary
+                                          : AppTheme.nonActiveColor,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              //Dissolved Oxygen
+                              Column(
+                                children: [ 
+                                  Icon(
+                                    Icons.bubble_chart,
+                                    color: !isActive
+                                        ? AppTheme.nonActiveColor
+                                        : dissolvedOxygen < dissolvedOxygenMinTH || dissolvedOxygen > dissolvedOxygenMaxTH
+                                        ? AppTheme.dangerColor
+                                        : AppTheme.primaryColor,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    "${isActive ? dissolvedOxygen.toStringAsFixed(2) : "0.00"} ppm",
                                     style: TextStyle(
                                       color: isActive
                                           ? AppTheme.textPrimary

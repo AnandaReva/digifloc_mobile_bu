@@ -526,11 +526,11 @@ class PondMonitoringLogic with ChangeNotifier {
             );
 
             if (isFirstTimeConnecting || _isManualReconnect) {
-              showPopup(
-                status: "error",
-                title: "Gagal Terhubung Ke Perangkat Kolam",
-                message: "Periksa koneksi perangkat kolam Anda.",
-              );
+              // showPopup(
+              //   status: "error",
+              //   title: "Gagal Terhubung Ke Perangkat Kolam",
+              //   message: "Periksa koneksi perangkat kolam Anda.",
+              // );
               _isManualReconnect = false; 
             }
             

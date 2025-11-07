@@ -37,11 +37,20 @@ class FeedScheduleListUiContent extends StatelessWidget {
 
     return Stack(
       children: [
+        const Text(
+          "Jadwal pemberian pakan",
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         Column(
           children: [
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
+            // const SizedBox(height: 8),
 
             // ===================== Schedule List =====================
+            
             NotificationListener<ScrollNotification>(
               // onNotification: (scrollInfo) {
               //   if (!state.isFetchingSchedules &&
@@ -59,13 +68,13 @@ class FeedScheduleListUiContent extends StatelessWidget {
                           Icon(
                             Icons.schedule,
                             size: 48,
-                            color: Colors.grey.shade400,
+                            color: Colors.grey,
                           ),
                           const SizedBox(height: 16),
                           Text(
                             'Tidak ada jadwal ditemukan',
                             style: theme.textTheme.bodyLarge?.copyWith(
-                              color: Colors.grey.shade600,
+                              color: Colors.grey,
                             ),
                           ),
                           const SizedBox(height: 16),

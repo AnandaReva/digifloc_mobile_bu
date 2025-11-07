@@ -57,11 +57,11 @@ class PondMonitoringUiContent extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(Icons.wifi_off_rounded,
-                        size: 48, color: Colors.redAccent),
+                        size: 48, color: Colors.grey),
                     const SizedBox(height: 12),
                     const Text(
                       "Tidak terhubung ke perangkat kolam",
-                      style: TextStyle(fontSize: 14),
+                      style: TextStyle(fontSize: 14, color: Colors.grey),
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton.icon(
