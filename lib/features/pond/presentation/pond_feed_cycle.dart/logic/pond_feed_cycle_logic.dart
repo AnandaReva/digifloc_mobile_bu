@@ -1,4 +1,3 @@
-import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
 import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/loading_spinner/logic/loading_spinner_logic.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
@@ -6,6 +5,7 @@ import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info
 import 'package:digifloc_mobile_service/features/pond/model/pond_feed_cycle_model.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class PondFeedCycleLogic with ChangeNotifier {
   final className = "[PondFeedCycleLogic]";
@@ -37,19 +37,31 @@ class PondFeedCycleLogic with ChangeNotifier {
     return "${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}";
   }
 
-  int get currentDay {
-    if (_cycle?.startDate == null) return 0;
-    return DateTime.now().difference(_cycle!.startDate!).inDays + 1;
+  String get currentDateFormatted {
+    final d = DateTime.now();
+    return "${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}";
   }
 
-  int get totalDay {
+  int get runningDay {
+    if (_cycle?.startDate == null) return 0;
+
+    final now = DateTime.now();
+    final startDate = _cycle!.startDate!;
+
+    final today = DateTime(now.year, now.month, now.day);
+    final cycleStartDate = DateTime(startDate.year, startDate.month, startDate.day);
+
+    return today.difference(cycleStartDate).inDays + 1;
+  }
+
+  int get totalCycleDay {
     if (_cycle?.startDate == null || _cycle?.endDate == null) return 0;
     return _cycle!.endDate!.difference(_cycle!.startDate!).inDays + 1;
   }
 
   double get progressPercentage {
-    if (totalDay == 0) return 0;
-    return (currentDay / totalDay * 100).clamp(0, 100);
+    if (totalCycleDay == 0) return 0;
+    return (runningDay / totalCycleDay * 100).clamp(0, 100);
   }
 
   bool get isCycleEndingSoon {
@@ -155,22 +167,22 @@ class PondFeedCycleLogic with ChangeNotifier {
   Future<void> fetchCycleData(int pondId) async {
     Logger.debug("$className - fetchCycleData", "START - pondId: $pondId, isLoading=$_isLoading");
     _setLoading(true);
+    showLoading();
 
     try {
-      showLoading();
+      final prefs = await SharedPreferences.getInstance();
+      final startDateString = prefs.getString('cycle_start_date_$pondId');
+      final endDateString = prefs.getString('cycle_end_date_$pondId');
 
-      // TODO: ganti API ini sesuai implementasi real
-      final api = ApiMainService();
-      await Future.delayed(const Duration(seconds: 1));
-
-      // sementara mock data
-      final mockCycle = PondFeedCycleModel(
-        startDate: DateTime(2025, 8, 1),
-        endDate: DateTime(2025, 9, 15),
-      );
-
-      _setCycle(mockCycle);
-     // showPopup(status: "success", title: "Berhasil", message: "Data siklus berhasil dimuat");
+      if (startDateString != null && endDateString != null) {
+        final startDate = DateTime.parse(startDateString);
+        final endDate = DateTime.parse(endDateString);
+        _setCycle(PondFeedCycleModel(startDate: startDate, endDate: endDate));
+        Logger.info("$className - fetchCycleData", "Loaded cycle data from SharedPreferences for pondId: $pondId");
+      } else {
+        Logger.info("$className - fetchCycleData", "No cycle data found in SharedPreferences for pondId: $pondId");
+        _setCycle(null);
+      }
     } catch (e, s) {
       Logger.error("$className - fetchCycleData", "EXCEPTION: $e\n$s");
       showPopup(status: "error", title: "Gagal", message: "Tidak bisa memuat data siklus");
@@ -181,25 +193,28 @@ class PondFeedCycleLogic with ChangeNotifier {
     }
   }
 
-  Future<void> startCycle() async {
+  Future<void> startCycle(int pondId) async {
     if (_cycle != null) {
       showPopup(status: "warning", title: "Peringatan", message: "Siklus sudah berjalan");
       return;
     }
 
     _setLoading(true);
+    showLoading();
     try {
-      showLoading();
-      await Future.delayed(const Duration(seconds: 1));
-
       final now = DateTime.now();
       final newCycle = PondFeedCycleModel(
         startDate: now,
         endDate: now.add(const Duration(days: 45)),
       );
 
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('cycle_start_date_$pondId', newCycle.startDate!.toIso8601String());
+      await prefs.setString('cycle_end_date_$pondId', newCycle.endDate!.toIso8601String());
+
       _setCycle(newCycle);
       showPopup(status: "success", title: "Berhasil", message: "Siklus budidaya berhasil dimulai");
+      Logger.info("$className - startCycle", "Saved cycle data to SharedPreferences for pondId: $pondId");
     } catch (e, s) {
       Logger.error("$className - startCycle", "EXCEPTION: $e\n$s");
       showPopup(status: "error", title: "Gagal", message: "Tidak bisa memulai siklus");
@@ -209,29 +224,36 @@ class PondFeedCycleLogic with ChangeNotifier {
     }
   }
 
-  Future<void> stopCycle() async {
+  Future<void> stopCycle(int pondId) async {
     if (_cycle == null) {
       showPopup(status: "warning", title: "Peringatan", message: "Tidak ada siklus aktif");
       return;
     }
 
-    _setLoading(true);
-    try {
-      showLoading();
-      await Future.delayed(const Duration(seconds: 1));
+    showConfirm(
+      title: "Hentikan Siklus",
+      message: "Apakah Anda yakin ingin menghentikan siklus budidaya ini?",
+      onConfirm: () async {
+        _setLoading(true);
+        showLoading();
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.remove('cycle_start_date_$pondId');
+          await prefs.remove('cycle_end_date_$pondId');
 
-      final stopped = _cycle;
-      _setCycle(null);
+          _setCycle(null);
 
-      showPopup(status: "success", title: "Berhasil", message: "Siklus budidaya berhasil dihentikan");
-      Logger.info("$className - stopCycle", "Stopped cycle: $stopped");
-    } catch (e, s) {
-      Logger.error("$className - stopCycle", "EXCEPTION: $e\n$s");
-      showPopup(status: "error", title: "Gagal", message: "Tidak bisa menghentikan siklus");
-    } finally {
-      _setLoading(false);
-      hideLoading();
-    }
+          showPopup(status: "success", title: "Berhasil", message: "Siklus budidaya berhasil dihentikan");
+          Logger.info("$className - stopCycle", "Removed cycle data from SharedPreferences for pondId: $pondId");
+        } catch (e, s) {
+          Logger.error("$className - stopCycle", "EXCEPTION: $e\n$s");
+          showPopup(status: "error", title: "Gagal", message: "Tidak bisa menghentikan siklus");
+        } finally {
+          _setLoading(false);
+          hideLoading();
+        }
+      },
+    );
   }
 
   Future<void> refresh(int pondId) async {
@@ -246,8 +268,8 @@ class PondFeedCycleLogic with ChangeNotifier {
     isInitialized: $_isInitialized
     cycle: $_cycle
     isCycleStarted: $isCycleStarted
-    currentDay: $currentDay
-    totalDay: $totalDay
+    runningDay: $runningDay
+    totalCycleDay: $totalCycleDay
     progressPercentage: $progressPercentage
     isCycleEndingSoon: $isCycleEndingSoon
     daysRemaining: $daysRemaining

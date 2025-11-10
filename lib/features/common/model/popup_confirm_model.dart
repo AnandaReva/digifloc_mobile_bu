@@ -6,6 +6,7 @@ class PopupConfirmModel {
   final String? title;
   final String? message;
   final String? status;
+  final String? confirmText;
   final VoidCallback? onConfirm;
   final VoidCallback? onCancel;
 
@@ -14,6 +15,7 @@ class PopupConfirmModel {
     this.title,
     this.message,
     this.status,
+    this.confirmText,
     this.onConfirm,
     this.onCancel,
   });
@@ -23,6 +25,7 @@ class PopupConfirmModel {
     String? title,
     String? message,
     String? status,
+    String? confirmText,
     VoidCallback? onConfirm,
     VoidCallback? onCancel,
   }) {
@@ -31,6 +34,7 @@ class PopupConfirmModel {
       title: title ?? this.title,
       message: message ?? this.message,
       status: status ?? this.status,
+      confirmText: confirmText ?? this.confirmText,
       onConfirm: onConfirm ?? this.onConfirm,
       onCancel: onCancel ?? this.onCancel,
     );

@@ -10,17 +10,19 @@ class PopupConfirmLogic extends ChangeNotifier {
 
   /// Tampilkan popup
   void show({
-    required String title,
-    required String message,
-    String status = "info",
+    String? title,
+    String? message,
+    String? status,
+    String? confirmText,
     VoidCallback? onConfirm,
-    VoidCallback? onCancel, required String confirmText,
+    VoidCallback? onCancel,
   }) {
     _popup = _popup.copyWith(
       visible: true,
       title: title,
       message: message,
       status: status,
+      confirmText: confirmText,
       onConfirm: onConfirm,
       onCancel: onCancel,
     );

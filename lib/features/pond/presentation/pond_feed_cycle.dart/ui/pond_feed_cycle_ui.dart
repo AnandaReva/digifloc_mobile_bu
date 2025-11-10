@@ -25,7 +25,7 @@ class PondFeedCycleUi extends StatelessWidget {
             }
           });
 
-          return const FeedCycleUiContent();
+          return FeedCycleUiContent(currPondData: currPondData);
         },
       ),
     );
@@ -33,11 +33,13 @@ class PondFeedCycleUi extends StatelessWidget {
 }
 
 class FeedCycleUiContent extends StatelessWidget {
-  const FeedCycleUiContent({super.key});
+  final Map<String, dynamic> currPondData;
+  const FeedCycleUiContent({super.key, required this.currPondData});
 
   @override
   Widget build(BuildContext context) {
     final logic = Provider.of<PondFeedCycleLogic>(context, listen: true);
+    final int pondId = currPondData["id"] as int;
 
     return Card(
       color: AppTheme.backgroundColor,
@@ -59,7 +61,6 @@ class FeedCycleUiContent extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-
             if (logic.isLoading) ...[
               const Center(
                 child: Padding(
@@ -70,9 +71,9 @@ class FeedCycleUiContent extends StatelessWidget {
                 ),
               ),
             ] else if (!logic.isCycleStarted) ...[
-              _buildNotStartedState(logic),
+              _buildNotStartedState(context, logic, pondId),
             ] else ...[
-              _buildActiveCycleState(logic),
+              _buildActiveCycleState(context, logic, pondId),
             ],
           ],
         ),
@@ -80,7 +81,7 @@ class FeedCycleUiContent extends StatelessWidget {
     );
   }
 
-  Widget _buildNotStartedState(PondFeedCycleLogic logic) {
+  Widget _buildNotStartedState(BuildContext context, PondFeedCycleLogic logic, int pondId) {
     return Column(
       children: [
         Text(
@@ -92,7 +93,7 @@ class FeedCycleUiContent extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         ElevatedButton(
-          onPressed: logic.isLoading ? null : logic.startCycle,
+          onPressed: logic.isLoading ? null : () => logic.startCycle(pondId),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.primaryColor,
             foregroundColor: Colors.white,
@@ -117,7 +118,7 @@ class FeedCycleUiContent extends StatelessWidget {
     );
   }
 
-  Widget _buildActiveCycleState(PondFeedCycleLogic logic) {
+  Widget _buildActiveCycleState(BuildContext context, PondFeedCycleLogic logic, int pondId) {
     return Column(
       children: [
         LinearProgressIndicator(
@@ -133,13 +134,6 @@ class FeedCycleUiContent extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Text(
-            //   'Progress: ${logic.progressPercentage.toStringAsFixed(1)}%',
-            //   style: const TextStyle(
-            //     fontSize: 12,
-            //     color: Colors.grey,
-            //   ),
-            // ),
             if (logic.isCycleEndingSoon)
               Text(
                 '${logic.daysRemaining} hari lagi',
@@ -158,9 +152,9 @@ class FeedCycleUiContent extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Hari ${logic.currentDay}',
-                  style: const TextStyle(
+                const Text(
+                  'Hari 1',
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -183,14 +177,14 @@ class FeedCycleUiContent extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  'Hari ${logic.totalDay}',
+                  'Hari ${logic.runningDay}',
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
-                  logic.endDateFormatted,
+                  logic.currentDateFormatted,
                   style: TextStyle(
                     color: Colors.grey[600],
                     fontSize: 12,
@@ -202,7 +196,7 @@ class FeedCycleUiContent extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         ElevatedButton(
-          onPressed: logic.isLoading ? null : logic.stopCycle,
+          onPressed: logic.isLoading ? null : () => logic.stopCycle(pondId),
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.red,
             foregroundColor: Colors.white,
@@ -223,21 +217,6 @@ class FeedCycleUiContent extends StatelessWidget {
                 )
               : const Text('Hentikan Siklus'),
         ),
-        // const SizedBox(height: 8),
-        // TextButton(
-        //   onPressed: logic.isLoading
-        //       ? null
-        //       : () {
-                 
-        //         //  logic.refresh(pondId);
-        //         },
-        //   child: const Text(
-        //     'Refresh Data',
-        //     style: TextStyle(
-        //       color: AppTheme.primaryColor,
-        //     ),
-        //   ),
-        // ),
       ],
     );
   }
