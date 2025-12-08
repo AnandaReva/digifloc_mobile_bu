@@ -47,12 +47,10 @@ class PondFeedUiContent extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (logic.currentFeedWeight == null) {
-      return const Center(child: Text('Data feed belum tersedia'));
-    }
-
-    final isWarning = logic.currentFeedWeight! < 10;
-    final isCritical = logic.currentFeedWeight! < 5;
+    final isWarning =
+        logic.currentFeedWeight != null && logic.currentFeedWeight! < 10;
+    final isCritical =
+        logic.currentFeedWeight != null && logic.currentFeedWeight! < 5;
 
     return Card(
       color: AppTheme.backgroundColor,
@@ -73,129 +71,132 @@ class PondFeedUiContent extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // Feed Status
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(
-                  Icons.set_meal,
-                  color: isCritical
-                      ? Colors.red
-                      : isWarning
-                          ? Colors.orange
-                          : Colors.green,
-                  size: 50,
+            if (logic.currentFeedWeight == null) ...[
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Text('Data feed belum tersedia'),
                 ),
-                const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Estimasi Sisa Pakan',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Kapasitas Total',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                  ],
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${logic.currentFeedWeight?.toStringAsFixed(1)} kg',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: isCritical
-                            ? Colors.red
-                            : isWarning
-                                ? Colors.orange
-                                : Colors.green,
-                      ),
-                    ),
-                    Text(
-                      '${logic.feedCapacity?.toStringAsFixed(1)} kg',
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            // Progress Bar
-            LinearProgressIndicator(
-              value: logic.feedCapacity != null && logic.feedCapacity! > 0
-                  ? (logic.currentFeedWeight! / logic.feedCapacity!)
-                  : 0,
-              backgroundColor: Colors.grey[300],
-              valueColor: AlwaysStoppedAnimation<Color>(
-                isCritical
-                    ? Colors.red
-                    : isWarning
+              ),
+            ] else ...[
+              // Feed Status
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Icon(
+                    Icons.set_meal,
+                    color: isCritical
+                        ? Colors.red
+                        : isWarning
                         ? Colors.orange
                         : Colors.green,
-              ),
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            const SizedBox(height: 15),
-
-            // Dispense Button
-            ElevatedButton(
-              onPressed: logic.isLoading
-                  ? null
-                  : () async {
-                      Logger.debug(
-                        "PondFeedUi",
-                        "'Berikan Pakan Sekarang' clicked.",
-                      );
-
-                      logic.showConfirm(
-                        title: "Konfirmasi",
-                        message: "Apakah Anda yakin ingin memberikan pakan sekarang?",
-                        confirmText: "Ya",
-                        onConfirm: () {
-                          logic.dispenseFeed();
-                        },
-                      );
-                    },
-              style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    logic.isLoading ? Colors.grey : AppTheme.primaryColor,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(double.infinity, 40),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
-                ),
-              ),
-              child: logic.isLoading
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation(Colors.white),
+                    size: 50,
+                  ),
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Estimasi Sisa Pakan',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    )
-                  : const Text('Berikan Pakan Sekarang'),
-            ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Kapasitas Total',
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '${logic.currentFeedWeight?.toStringAsFixed(1)} kg',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: isCritical
+                              ? Colors.red
+                              : isWarning
+                              ? Colors.orange
+                              : Colors.green,
+                        ),
+                      ),
+                      Text(
+                        '${logic.feedCapacity?.toStringAsFixed(1)} kg',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
 
-            // Refresh Button
-            // TextButton(
-            //   onPressed: logic.isLoading
-            //       ? null
-            //       : () => logic.refreshFeedData(currPondData),
-            //   child: const Text(
-            //     'Refresh Data',
-            //     style: TextStyle(color: AppTheme.primaryColor),
-            //   ),
-            // ),
+              // Progress Bar
+              LinearProgressIndicator(
+                value: logic.feedCapacity != null && logic.feedCapacity! > 0
+                    ? (logic.currentFeedWeight! / logic.feedCapacity!)
+                    : 0,
+                backgroundColor: Colors.grey[300],
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  isCritical
+                      ? Colors.red
+                      : isWarning
+                      ? Colors.orange
+                      : Colors.green,
+                ),
+                minHeight: 8,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              const SizedBox(height: 15),
+
+              // Dispense Button
+              ElevatedButton(
+                onPressed: logic.isLoading
+                    ? null
+                    : () async {
+                        Logger.debug(
+                          "PondFeedUi",
+                          "'Berikan Pakan Sekarang' clicked.",
+                        );
+
+                        logic.showConfirm(
+                          title: "Konfirmasi",
+                          message:
+                              "Apakah Anda yakin ingin memberikan pakan sekarang?",
+                          confirmText: "Ya",
+                          onConfirm: () {
+                            logic.dispenseFeed();
+                          },
+                        );
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: logic.isLoading
+                      ? Colors.grey
+                      : AppTheme.primaryColor,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(double.infinity, 40),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+                child: logic.isLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation(Colors.white),
+                        ),
+                      )
+                    : const Text('Berikan Pakan Sekarang'),
+              ),
+            ],
           ],
         ),
       ),

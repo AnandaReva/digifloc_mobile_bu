@@ -48,3 +48,4 @@ app.*.map.json
 
 # tester pond
 multi_pond_websocket_client.py
+diagram.puml

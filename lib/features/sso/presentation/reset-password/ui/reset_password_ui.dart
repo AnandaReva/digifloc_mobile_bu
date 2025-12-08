@@ -131,182 +131,186 @@ class _ResetPasswordContent extends StatelessWidget {
                           topRight: Radius.circular(30),
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Back button + Title
-                          Stack(
-                            children: [
-                              Positioned(
-                                left: 0,
-                                child: GestureDetector(
-                                  onTap: () => logic.toLoginPage(),
-                                  child: Icon(
-                                    Icons.arrow_back_ios,
-                                    size: AppTheme.fontSizeLarge,
-                                    color: AppTheme.textPrimary,
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Back button + Title
+                            Stack(
+                              children: [
+                                Positioned(
+                                  left: 0,
+                                  child: GestureDetector(
+                                    onTap: () => logic.toLoginPage(),
+                                    child: Icon(
+                                      Icons.arrow_back_ios,
+                                      size: AppTheme.fontSizeLarge,
+                                      color: AppTheme.textPrimary,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Center(
-                                child: Text(
-                                  'Reset Password',
-                                  style: TextStyle(
-                                    fontSize: AppTheme.fontSizeLarge,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppTheme.textPrimary,
+                                Center(
+                                  child: Text(
+                                    'Reset Password',
+                                    style: TextStyle(
+                                      fontSize: AppTheme.fontSizeLarge,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.textPrimary,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-
-                          SizedBox(height: AppTheme.paddingXL),
-
-                          Text(
-                            'Masukkan email Anda untuk menerima link reset password',
-                            style: TextStyle(
-                              fontSize: AppTheme.fontSizeRegular,
-                              color: AppTheme.textSecondary,
-                              height: 1.4,
+                              ],
                             ),
-                          ),
 
-                          SizedBox(height: AppTheme.paddingXL),
+                            SizedBox(height: AppTheme.paddingXL),
 
-                          // Label email
-                          Text(
-                            'Email',
-                            style: TextStyle(
-                              fontSize: AppTheme.fontSizeRegular,
-                              fontWeight: FontWeight.w500,
-                              color: AppTheme.textPrimary,
-                            ),
-                          ),
-                          SizedBox(height: AppTheme.paddingSmall),
-
-                          // Input email
-                          TextField(
-                            controller: emailController,
-                            onChanged: logic.emailRules,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration: InputDecoration(
-                              hintText: 'Masukkan email Anda',
-                              hintStyle:
-                                  TextStyle(color: AppTheme.textSecondary),
-                              suffixIcon: Icon(
-                                Icons.email_outlined,
+                            Text(
+                              'Masukkan email Anda untuk menerima link reset password',
+                              style: TextStyle(
+                                fontSize: AppTheme.fontSizeRegular,
                                 color: AppTheme.textSecondary,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFFE0E0E0),
-                                  width: 1,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFFE0E0E0),
-                                  width: 1,
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(
-                                  color: AppTheme.primaryColor,
-                                  width: 2,
-                                ),
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 16,
-                              ),
-                            ),
-                            style: TextStyle(
-                              fontSize: AppTheme.fontSizeRegular,
-                            ),
-                          ),
-
-                          if (logic.emailError.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Text(
-                                logic.emailError,
-                                style: const TextStyle(
-                                  color: Colors.red,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                                height: 1.4,
                               ),
                             ),
 
-                          const Spacer(),
+                            SizedBox(height: AppTheme.paddingXL),
 
-                          // Tombol Kirim Link Reset
-                          SizedBox(
-                            width: double.infinity,
-                            height: 48,
-                            child: ElevatedButton(
-                              onPressed: (logic.isLoading ||
-                                      logic.emailError.isNotEmpty)
-                                  ? null
-                                  : () async {
-                                      await logic.submitResetRequest(
-                                        emailController.text.trim(),
-                                      );
-                                    },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: (logic.isLoading ||
-                                        logic.emailError.isNotEmpty)
-                                    ? Colors.grey
-                                    : AppTheme.primaryColor,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppTheme.paddingXL,
+                            // Label email
+                            Text(
+                              'Email',
+                              style: TextStyle(
+                                fontSize: AppTheme.fontSizeRegular,
+                                fontWeight: FontWeight.w500,
+                                color: AppTheme.textPrimary,
+                              ),
+                            ),
+                            SizedBox(height: AppTheme.paddingSmall),
+                            // SizedBox(height: 8),
+
+
+                            // Input email
+                            TextField(
+                              controller: emailController,
+                              onChanged: logic.emailRules,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: InputDecoration(
+                                hintText: 'Masukkan email Anda',
+                                hintStyle:
+                                    TextStyle(color: AppTheme.textSecondary),
+                                suffixIcon: Icon(
+                                  Icons.email_outlined,
+                                  color: AppTheme.textSecondary,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFE0E0E0),
+                                    width: 1,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFE0E0E0),
+                                    width: 1,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(
+                                    color: AppTheme.primaryColor,
+                                    width: 2,
+                                  ),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 16,
+                                ),
+                              ),
+                              style: TextStyle(
+                                fontSize: AppTheme.fontSizeRegular,
+                              ),
+                            ),
+
+                            if (logic.emailError.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(
+                                  logic.emailError,
+                                  style: const TextStyle(
+                                    color: Colors.red,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
-                              child: logic.isLoading
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(
-                                          Colors.white,
+
+                            SizedBox(height: AppTheme.paddingXL),
+
+                            // Tombol Kirim Link Reset
+                            SizedBox(
+                              width: double.infinity,
+                              height: 48,
+                              child: ElevatedButton(
+                                onPressed: (logic.isLoading ||
+                                        logic.emailError.isNotEmpty)
+                                    ? null
+                                    : () async {
+                                        await logic.submitResetRequest(
+                                          emailController.text.trim(),
+                                        );
+                                      },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: (logic.isLoading ||
+                                          logic.emailError.isNotEmpty)
+                                      ? Colors.grey
+                                      : AppTheme.primaryColor,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      AppTheme.paddingXL,
+                                    ),
+                                  ),
+                                ),
+                                child: logic.isLoading
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor: AlwaysStoppedAnimation<Color>(
+                                            Colors.white,
+                                          ),
+                                        ),
+                                      )
+                                    : Text(
+                                        'Kirim Link Reset',
+                                        style: TextStyle(
+                                          fontSize: AppTheme.fontSizeMedium,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
-                                    )
-                                  : Text(
-                                      'Kirim Link Reset',
-                                      style: TextStyle(
-                                        fontSize: AppTheme.fontSizeMedium,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
+                              ),
                             ),
-                          ),
 
-                          SizedBox(height: AppTheme.paddingLarge),
+                            SizedBox(height: AppTheme.paddingLarge),
 
-                          Center(
-                            child: GestureDetector(
-                              onTap: () => logic.toLoginPage(),
-                              child: Text(
-                                'Kembali ke Login',
-                                style: TextStyle(
-                                  fontSize: AppTheme.fontSizeRegular,
-                                  color: AppTheme.primaryColor,
-                                  fontWeight: FontWeight.w500,
+                            Center(
+                              child: GestureDetector(
+                                onTap: () => logic.toLoginPage(),
+                                child: Text(
+                                  'Kembali ke Login',
+                                  style: TextStyle(
+                                    fontSize: AppTheme.fontSizeRegular,
+                                    color: AppTheme.primaryColor,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

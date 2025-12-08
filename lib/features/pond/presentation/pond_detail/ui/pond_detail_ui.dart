@@ -11,6 +11,8 @@ import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_sch
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_schedule/ui/pond_feed_schedule_list_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_monitoring/ui/pond_monitoring_ui.dart';
 
+import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_settings/ui/pond_feed_settings_ui.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -234,6 +236,10 @@ class PondDetailUiContent extends StatelessWidget {
 
           /// Cultivation Cycle Information
           PondFeedCycleUi(currPondData: currPondData),
+
+          /// Feed Settings
+          PondFeedSettingsUi(currPondData: currPondData),
+          const SizedBox(height: 10),
         ],
       ),
     );
