@@ -2,6 +2,8 @@ import 'package:digifloc_mobile_service/core/utils/logger.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/loading_spinner/logic/loading_spinner_logic.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_confirm/logic/popup_confirm_logic.dart';
 import 'package:digifloc_mobile_service/features/common/presentation/pop_up_info/logic/popup_info_logic.dart';
+import 'package:digifloc_mobile_service/core/api/main/api_main_service.dart';
+import 'package:digifloc_mobile_service/core/repository/main/feed_repository.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_settings/ui/pond_feed_add_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_settings/ui/pond_feed_calibration_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_settings/ui/pond_feed_change_ui.dart';
@@ -97,13 +99,16 @@ class PondFeedSettingsLogic with ChangeNotifier {
 
   // ================= Business Logic =================
 
+  // ================= Business Logic =================
+  final repo = FeedRepository(ApiMainService());
+
   // 1. Calibration
   Future<void> calibrateFeed() async {
     // Trigger dispense for calibration
     _setLoading(true);
     try {
       Logger.debug(className, "Calibrating feed (dispense)...");
-      // Simulate API call
+      // Simulate API call for dispense trigger (not yet implemented in backend)
       await Future.delayed(const Duration(seconds: 2));
       
       showPopup(
@@ -127,8 +132,14 @@ class PondFeedSettingsLogic with ChangeNotifier {
     _setLoading(true);
     try {
       Logger.debug(className, "Saving calibration: $weight gram");
-      // Simulate API call
-      await Future.delayed(const Duration(seconds: 1));
+      
+      final unitId = int.tryParse(currPondData['id'].toString()) ?? 0;
+      if (unitId == 0) throw Exception("Invalid Unit ID");
+
+      await repo.updateFeedData(
+        unitId: unitId, 
+        dispenseWeight: weight
+      );
       
       Navigator.pop(_currentContext!); // Close page
       showPopup(
@@ -148,13 +159,20 @@ class PondFeedSettingsLogic with ChangeNotifier {
     }
   }
 
-  // 2. Change Feed (Reset)
+  // 2. Change Feed (Reset/Set)
   Future<void> changeFeed(double newWeight) async {
     _setLoading(true);
     try {
       Logger.debug(className, "Changing feed to: $newWeight kg");
-      // Simulate API call
-      await Future.delayed(const Duration(seconds: 1));
+      
+      final unitId = int.tryParse(currPondData['id'].toString()) ?? 0;
+      if (unitId == 0) throw Exception("Invalid Unit ID");
+
+      await repo.updateFeedData(
+        unitId: unitId,
+        currentFeedWeight: newWeight,
+        feedCapacity: newWeight // Assuming changing feed resets capacity to the new bag size
+      );
       
       Navigator.pop(_currentContext!); // Close page
       showPopup(
@@ -179,8 +197,17 @@ class PondFeedSettingsLogic with ChangeNotifier {
     _setLoading(true);
     try {
       Logger.debug(className, "Adding feed: $addedWeight kg");
-      // Simulate API call
-      await Future.delayed(const Duration(seconds: 1));
+      
+      final unitId = int.tryParse(currPondData['id'].toString()) ?? 0;
+      if (unitId == 0) throw Exception("Invalid Unit ID");
+
+      final current = double.tryParse(currPondData['current_feed_weight'].toString()) ?? 0;
+      final newTotal = current + addedWeight;
+
+      await repo.updateFeedData(
+        unitId: unitId,
+        currentFeedWeight: newTotal
+      );
       
       Navigator.pop(_currentContext!); // Close page
       showPopup(
