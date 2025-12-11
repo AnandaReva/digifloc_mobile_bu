@@ -170,13 +170,13 @@ class PondDetailLogic with ChangeNotifier {
     Logger.debug("$className - initPondDetail", "END");
   }
 
-  Future<void> getPondDetail(int pondId) async {
+  Future<void> getPondDetail(int pondId, {bool isBackground = false}) async {
     Logger.debug(
       "$className - getPondDetail",
       "START - pondId: $pondId, current pondDetailData: ${_pondDetailData?.id ?? 'null'}",
     );
 
-    showLoading();
+    if (!isBackground) showLoading();
 
     try {
       final api = ApiMainService();
@@ -225,9 +225,13 @@ class PondDetailLogic with ChangeNotifier {
       // Parse data
       _pondDetailData = PondModel.fromJson(pondDetailJson);
 
+      // Logger.info(
+      //   "$className - getPondDetail",
+      //   "SUCCESS - Pond detail loaded: ${_pondDetailData?.id}, name: ${_pondDetailData?.name}",
+      // );
       Logger.info(
-        "$className - getPondDetail",
-        "SUCCESS - Pond detail loaded: ${_pondDetailData?.id}, name: ${_pondDetailData?.name}",
+        className,
+        " CCTV 7: Data diterima dari Server. Berat Pakan: ${_pondDetailData?.currentFeedWeight} kg",
       );
 
       safeNotifyListeners();
@@ -245,7 +249,9 @@ class PondDetailLogic with ChangeNotifier {
       );
     } finally {
       Logger.debug("$className - getPondDetail", "END - pondId: $pondId");
-      hideLoading();
+      if (!isBackground) {
+         hideLoading();
+      }
     }
   }
 

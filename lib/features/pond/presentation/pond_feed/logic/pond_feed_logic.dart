@@ -155,12 +155,28 @@ class PondFeedLogic with ChangeNotifier {
 
   Future<void> refreshFeedData(Map<String, dynamic> currPondData) async {
     try {
-      _currentFeedWeight = (currPondData['current_feed_weight'] ?? 0)
-          .toDouble();
-      _feedCapacity = (currPondData['feed_capacity_weight'] ?? 0).toDouble();
-      _dispenseWeight = (currPondData['dispense_weight'] ?? 0).toDouble();
+      final newCurrentWeight = (currPondData['current_feed_weight'] ?? 0).toDouble();
+      final newCapacity = (currPondData['feed_capacity_weight'] ?? 0).toDouble();
+      final newDispense = (currPondData['dispense_weight'] ?? 0).toDouble();
+      bool hasChanged = false;
 
-      safeNotifyListeners();
+      if (_currentFeedWeight != newCurrentWeight) {
+        _currentFeedWeight = newCurrentWeight;
+        hasChanged = true;
+      }
+      if (_feedCapacity != newCapacity) {
+        _feedCapacity = newCapacity;
+        hasChanged = true;
+      }
+      if (_dispenseWeight != newDispense) {
+        _dispenseWeight = newDispense;
+        hasChanged = true;
+      }
+
+      if (hasChanged) {
+        Logger.info(className, "Data pakan diperbarui: $_currentFeedWeight kg");
+        safeNotifyListeners();
+      }
     } catch (e, stackTrace) {
       Logger.error("$className - refreshFeedData", "Error: $e\n$stackTrace");
     }

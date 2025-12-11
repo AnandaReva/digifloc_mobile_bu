@@ -102,30 +102,6 @@ class PondDetailUi extends StatelessWidget {
                                     );
                                   },
                                 ),
-                                // ListTile(
-                                //   contentPadding: EdgeInsets.zero,
-                                //   leading: const Icon(
-                                //     Icons.note_alt_outlined,
-                                //     color: AppTheme.primaryColor,
-                                //   ),
-                                //   title: const Text("Catatan"),
-                                //   onTap: () {
-                                //     Navigator.pop(ctx);
-                                //     // logic.toPondNoteList(context);
-                                //   },
-                                // ),
-                                // ListTile(
-                                //   contentPadding: EdgeInsets.zero,
-                                //   leading: const Icon(
-                                //     Icons.dataset_outlined,
-                                //     color: AppTheme.primaryColor,
-                                //   ),
-                                //   title: const Text("Data"),
-                                //   onTap: () {
-                                //     Navigator.pop(ctx);
-                                //     // logic.toPondData(context);
-                                //   },
-                                // ),
                               ],
                             ),
                           ),
@@ -159,12 +135,13 @@ class PondDetailUiContent extends StatelessWidget {
   Widget build(BuildContext context) {
     // ✅ Ambil logic langsung dari Provider
     final logic = context.watch<PondDetailLogic>();
+    final displayData = logic.pondDetailData?.toJson() ?? currPondData;
 
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PondFeedUi(currPondData: currPondData),
+          PondFeedUi(currPondData: displayData),
           const SizedBox(height: 10),
 
           /// Schedule Section
@@ -211,17 +188,17 @@ class PondDetailUiContent extends StatelessWidget {
                             key: const ValueKey('addForm'),
                             onNavigateBack: logic
                                 .resetScheduleForm, // ✅ gunakan fungsi logic
-                            /*  onRefreshSchedules: () {
+                            /* onRefreshSchedules: () {
                               final listLogic = context
                                   .read<PondFeedScheduleListLogic>();
                               listLogic
                                   .getScheduleList(); // 🔥 panggil refresh list
                             }, */
-                            currPondData: currPondData,
+                            currPondData: displayData,
                           )
                         : PondFeedScheduleListUi(
                             key: const ValueKey('listView'),
-                            currPondData: currPondData,
+                            currPondData: displayData,
                           ),
                   ),
                 ],
@@ -231,14 +208,14 @@ class PondDetailUiContent extends StatelessWidget {
           const SizedBox(height: 10),
 
           /// Real-time Monitoring
-          PondMonitoringUi(currPondData: currPondData),
+          PondMonitoringUi(currPondData: displayData),
           const SizedBox(height: 10),
 
           /// Cultivation Cycle Information
-          PondFeedCycleUi(currPondData: currPondData),
+          PondFeedCycleUi(currPondData: displayData),
 
           /// Feed Settings
-          PondFeedSettingsUi(currPondData: currPondData),
+          PondFeedSettingsUi(currPondData: displayData),
           const SizedBox(height: 10),
         ],
       ),

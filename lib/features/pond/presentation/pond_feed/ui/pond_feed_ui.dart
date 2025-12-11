@@ -25,23 +25,57 @@ class PondFeedUi extends StatelessWidget {
   }
 }
 
-class PondFeedUiContent extends StatelessWidget {
+// ✅ UBAH JADI STATEFUL WIDGET (Agar bisa mendeteksi perubahan data dari parent)
+class PondFeedUiContent extends StatefulWidget {
   final Map<String, dynamic> currPondData;
 
   const PondFeedUiContent({super.key, required this.currPondData});
 
   @override
-  Widget build(BuildContext context) {
-    final logic = context.watch<PondFeedLogic>();
+  State<PondFeedUiContent> createState() => _PondFeedUiContentState();
+}
 
-    // Inject context supaya bisa akses popup/confirm/loading dari root
+class _PondFeedUiContentState extends State<PondFeedUiContent> {
+  
+  @override
+  void initState() {
+    super.initState();
+    // Pindahkan inisialisasi ke sini agar rapi
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      final logic = context.read<PondFeedLogic>();
       logic.setContext(context);
 
       if (!logic.isInitialized) {
-        logic.init(currPondData);
+        logic.init(widget.currPondData);
       }
     });
+  }
+
+  // 🔥 FUNGSI KUNCI: Mendeteksi saat Parent mengirim data baru
+@override
+  void didUpdateWidget(covariant PondFeedUiContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    
+    // Jika data kolam dari parent berbeda dengan data sebelumnya...
+    if (widget.currPondData != oldWidget.currPondData) {
+      Logger.debug("[PondFeedUi]", "Data baru terdeteksi. Menjadwalkan update logic...");
+      
+      // 👇👇 PERBAIKAN DI SINI 👇👇
+      // Jangan paksa update sekarang. Tunggu frame selesai dulu.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) { // Cek apakah widget masih hidup
+           context.read<PondFeedLogic>().refreshFeedData(widget.currPondData);
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final logic = context.watch<PondFeedLogic>();
+
+    // Inject context dihapus dari sini karena sudah dipindah ke initState/didUpdateWidget
+    // supaya tidak looping saat build
 
     if (!logic.isInitialized) {
       return const Center(child: CircularProgressIndicator());

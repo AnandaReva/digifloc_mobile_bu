@@ -7,6 +7,7 @@ import 'package:digifloc_mobile_service/core/repository/main/feed_repository.dar
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_settings/ui/pond_feed_add_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_settings/ui/pond_feed_calibration_ui.dart';
 import 'package:digifloc_mobile_service/features/pond/presentation/pond_feed_settings/ui/pond_feed_change_ui.dart';
+import 'package:digifloc_mobile_service/features/pond/presentation/pond_detail/logic/pond_detail_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -45,10 +46,10 @@ class PondFeedSettingsLogic with ChangeNotifier {
   }) {
     if (_currentContext == null) return;
     _currentContext!.read<PopupInfoLogic>().show(
-          status: status,
-          title: title,
-          message: message,
-        );
+      status: status,
+      title: title,
+      message: message,
+    );
   }
 
   void showConfirm({
@@ -59,14 +60,49 @@ class PondFeedSettingsLogic with ChangeNotifier {
   }) {
     if (_currentContext == null) return;
     _currentContext!.read<PopupConfirmLogic>().show(
-          title: title,
-          message: message,
-          onConfirm: onConfirm,
-          confirmText: confirmText,
-        );
+      title: title,
+      message: message,
+      onConfirm: onConfirm,
+      confirmText: confirmText,
+    );
   }
 
   // ================= Navigation =================
+  void _refreshParent() {
+    if (_currentContext != null) {
+      Logger.info(className, "Data berubah, merefresh halaman Detail Kolam (Silent Mode)...");
+
+      final pondId = int.tryParse(currPondData['id'].toString()) ?? 0;
+
+      if (pondId != 0) {
+        Provider.of<PondDetailLogic>(
+          _currentContext!,
+          listen: false,
+        ).getPondDetail(pondId, isBackground: true); // 👈 TAMBAHKAN parameter ini
+      }
+    }
+  }
+  // alat abntu cek
+  // void _refreshParent() {
+  //   if (_currentContext != null) {
+  //     Logger.info(className, " CCTV 4: Masuk ke _refreshParent. Context ada."); // 👈 Log Baru
+      
+  //     final pondId = int.tryParse(currPondData['id'].toString()) ?? 0;
+  //     Logger.info(className, " CCTV 5: Pond ID yang akan direfresh: $pondId"); // 👈 Log Baru
+      
+  //     if (pondId != 0) {
+  //       Provider.of<PondDetailLogic>(
+  //         _currentContext!,
+  //         listen: false,
+  //       ).getPondDetail(pondId);
+  //       Logger.info(className, " CCTV 6: Perintah getPondDetail dikirim!"); // 👈 Log Baru
+  //     }
+  //   } else {
+  //     Logger.error(className, " CCTV 4: Context NULL, gagal refresh!"); // 👈 Log Baru
+  //   }
+  // }
+
+
   void navigateToCalibration() {
     if (_currentContext == null) return;
     Navigator.push(
@@ -74,27 +110,64 @@ class PondFeedSettingsLogic with ChangeNotifier {
       MaterialPageRoute(
         builder: (context) => PondFeedCalibrationUi(logic: this),
       ),
-    );
+    ).then((value) {
+      if (value == true) {
+        // 👇 TAMBAHKAN DELAY 500ms (Setengah detik)
+        // Biarkan animasi tutup popup selesai dulu, baru refresh data
+        Future.delayed(const Duration(milliseconds: 500), () {
+          _refreshParent();
+        });
+      }
+    });
   }
 
-  void navigateToChangeFeed() {
+void navigateToChangeFeed() {
     if (_currentContext == null) return;
     Navigator.push(
       _currentContext!,
-      MaterialPageRoute(
-        builder: (context) => PondFeedChangeUi(logic: this),
-      ),
-    );
+      MaterialPageRoute(builder: (context) => PondFeedChangeUi(logic: this)),
+    ).then((value) {
+      if (value == true) {
+        // 👇 TAMBAHKAN DELAY DI SINI JUGA
+        Future.delayed(const Duration(milliseconds: 500), () {
+          _refreshParent();
+        });
+      }
+    });
   }
+  // void navigateToChangeFeed() {
+  //   if (_currentContext == null) return;
+    
+  //   Logger.info(className, " CCTV 1: Membuka halaman Ganti Pakan..."); // 👈 Log Baru
 
-  void navigateToAddFeed() {
+  //   Navigator.push(
+  //     _currentContext!,
+  //     MaterialPageRoute(builder: (context) => PondFeedChangeUi(logic: this)),
+  //   ).then((value) {
+  //     // 👇👇 LOG BARU 👇👇
+  //     Logger.info(className, " CCTV 2: Halaman ditutup. Nilai value: $value"); 
+      
+  //     if (value == true) {
+  //       Logger.info(className, " CCTV 3: Value true, memanggil _refreshParent()...");
+  //       _refreshParent();
+  //     } else {
+  //       Logger.warning(className, " CCTV 3: Value bukan true, refresh tidak dipanggil.");
+  //     }
+  //   });
+  // }
+void navigateToAddFeed() {
     if (_currentContext == null) return;
     Navigator.push(
       _currentContext!,
-      MaterialPageRoute(
-        builder: (context) => PondFeedAddUi(logic: this),
-      ),
-    );
+      MaterialPageRoute(builder: (context) => PondFeedAddUi(logic: this)),
+    ).then((value) {
+      if (value == true) {
+        // 👇 TAMBAHKAN DELAY DI SINI JUGA
+        Future.delayed(const Duration(milliseconds: 500), () {
+          _refreshParent();
+        });
+      }
+    });
   }
 
   // ================= Business Logic =================
@@ -109,12 +182,13 @@ class PondFeedSettingsLogic with ChangeNotifier {
     try {
       Logger.debug(className, "Calibrating feed (dispense)...");
       // Simulate API call for dispense trigger (not yet implemented in backend)
-      await Future.delayed(const Duration(seconds: 2));
-      
+      await Future.delayed(const Duration(milliseconds: 1500));
+
       showPopup(
         status: "success",
         title: "Berhasil",
-        message: "Pakan berhasil dikeluarkan. Silakan timbang dan masukkan hasilnya.",
+        message:
+            "Pakan berhasil dikeluarkan. Silakan timbang dan masukkan hasilnya.",
       );
     } catch (e) {
       Logger.error(className, "Calibration error: $e");
@@ -132,16 +206,13 @@ class PondFeedSettingsLogic with ChangeNotifier {
     _setLoading(true);
     try {
       Logger.debug(className, "Saving calibration: $weight gram");
-      
+
       final unitId = int.tryParse(currPondData['id'].toString()) ?? 0;
       if (unitId == 0) throw Exception("Invalid Unit ID");
 
-      await repo.updateFeedData(
-        unitId: unitId, 
-        dispenseWeight: weight
-      );
-      
-      Navigator.pop(_currentContext!); // Close page
+      await repo.updateFeedData(unitId: unitId, dispenseWeight: weight);
+
+      Navigator.pop(_currentContext!, true); // Close page
       showPopup(
         status: "success",
         title: "Berhasil",
@@ -164,17 +235,19 @@ class PondFeedSettingsLogic with ChangeNotifier {
     _setLoading(true);
     try {
       Logger.debug(className, "Changing feed to: $newWeight kg");
-      
+
       final unitId = int.tryParse(currPondData['id'].toString()) ?? 0;
       if (unitId == 0) throw Exception("Invalid Unit ID");
 
       await repo.updateFeedData(
         unitId: unitId,
         currentFeedWeight: newWeight,
-        feedCapacity: newWeight // Assuming changing feed resets capacity to the new bag size
+        feedCapacity:
+            newWeight, // Assuming changing feed resets capacity to the new bag size
       );
-      
-      Navigator.pop(_currentContext!); // Close page
+
+      // Tambahkan koma dan true
+    Navigator.pop(_currentContext!, true); // Close page
       showPopup(
         status: "success",
         title: "Berhasil",
@@ -197,19 +270,18 @@ class PondFeedSettingsLogic with ChangeNotifier {
     _setLoading(true);
     try {
       Logger.debug(className, "Adding feed: $addedWeight kg");
-      
+
       final unitId = int.tryParse(currPondData['id'].toString()) ?? 0;
       if (unitId == 0) throw Exception("Invalid Unit ID");
 
-      final current = double.tryParse(currPondData['current_feed_weight'].toString()) ?? 0;
+      final current =
+          double.tryParse(currPondData['current_feed_weight'].toString()) ?? 0;
       final newTotal = current + addedWeight;
 
-      await repo.updateFeedData(
-        unitId: unitId,
-        currentFeedWeight: newTotal
-      );
-      
-      Navigator.pop(_currentContext!); // Close page
+      await repo.updateFeedData(unitId: unitId, currentFeedWeight: newTotal);
+
+      // Tambahkan koma dan true
+    Navigator.pop(_currentContext!, true); // Close page
       showPopup(
         status: "success",
         title: "Berhasil",
